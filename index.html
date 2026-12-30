@@ -128,13 +128,13 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 <div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">OPEN NOW נטען…</h2>
 <p class="mut" style="margin:0">אם המסך נשאר כך יותר מכמה שניות, יופיעו כאן כפתורי שחזור.</p>
-<p class="mut small" style="margin:8px 0 0">גרסה v15 · role-claim-error-fix</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v17 · booking-flow-complete</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Boot guard (v15): the page must never sit blank. If the main script
+/* Boot guard (v17): the page must never sit blank. If the main script
    fails to parse/run on this browser, or first render throws, show a
    recovery card with a cache-busting reload instead of an empty screen. */
 window.__onBooted=false;window.__onBootError='';
@@ -147,7 +147,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v15 · role-claim-error-fix</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v17 · booking-flow-complete</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -872,6 +872,28 @@ function nextSlotDefault(){var d=new Date(Date.now()+60*60*1000);
  return{date:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),
   time:('0'+d.getHours()).slice(-2)+':00'}}
 function freeSlots(serviceId){return S.slots.filter(function(s){return s.serviceId===serviceId&&s.booked<s.capacity&&!slotPast(s)}).sort(slotSort)}
+/* booking-flow guards shared by customer + business sides */
+function activeReqFor(serviceId,slotId){ /* one active request per customer
+   account + service + slot: a second submit (new idempotency key, another
+   device) must not take a second place on the same slot */
+ return S.requests.filter(function(r){return r.serviceId===serviceId&&r.slotId===slotId
+  &&['Pending','Confirmed','InProgress'].indexOf(r.status)>-1})[0]||null}
+function altCandidates(r){ /* alternative times the business may offer:
+   same service, future, with a free place, not the current slot */
+ return S.slots.filter(function(x){return x.serviceId===r.serviceId&&x.id!==r.slotId
+  &&x.booked<x.capacity&&!slotPast(x)}).sort(slotSort)}
+function reqErrorMessage(e){var he=S.lang==='he',m=(e&&e.message)||'';
+ if(/SLOT_FULL/.test(m))return t('full');
+ if(/DUPLICATE_REQUEST/.test(m))return he?'כבר יש לך בקשה פעילה למועד הזה — לא נוצרה הזמנה כפולה.':'You already have an active request for this time — no duplicate booking was created.';
+ if(/SLOT_PAST/.test(m))return he?'המועד הזה כבר עבר — בחר מועד עתידי.':'That time has already passed — choose a future time.';
+ return null}
+function mergeServerHistory(req,rows){ /* on_request_history is the durable
+   record: after refresh / re-login the full action history comes back
+   from the server instead of only the current status */
+ if(!rows||!rows.length)return req.history||[];
+ req.history=rows.slice().sort(function(a,b){return a.id-b.id}).map(function(h){
+  return{time:String(h.created_at||'').replace('T',' ').slice(0,16),status:h.to_status}});
+ return req.history}
 function localDate(offset){var d=new Date();d.setDate(d.getDate()+(offset||0));
  return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function intentSlots(serviceId){var list=freeSlots(serviceId);
@@ -1000,8 +1022,10 @@ function drawRequest(serviceId,presetSlotId){
   else if(all.length)note=he?'אין משבצת פנויה במועד שביקשת — אלה המועדים הפנויים הקרובים:'
    :'No free slot at the time you asked for — these are the nearest free times:'}
  var slotHtml=slots.length?slots.map(function(x){
-  var full=x.booked>=x.capacity;
-  return '<button type="button" id="slot-'+x.id+'" '+(full?'disabled':'')+' onclick="pickSlot(\''+x.id+'\')">'+esc(x.date)+' · '+esc(x.time)+(full?' · '+t('full'):' · '+(x.capacity-x.booked)+' '+t('placesLeft'))+'</button>';
+  var full=x.booked>=x.capacity,mine=activeReqFor(serviceId,x.id);
+  return '<button type="button" id="slot-'+x.id+'" '+((full||mine)?'disabled':'')+' onclick="pickSlot(\''+x.id+'\')">'+esc(x.date)+' · '+esc(x.time)
+   +(mine?' · '+(he?'כבר שלחת בקשה למועד זה ('+esc(mine.code)+')':'You already requested this time ('+esc(mine.code)+')')
+     :full?' · '+t('full'):' · '+(x.capacity-x.booked)+' '+t('placesLeft'))+'</button>';
  }).join(''):'<span class="mut">'+t('noSlots')+(he?' — העסק טרם פרסם מועד עתידי פנוי.':' — the business has not published a future free time yet.')+'</span>';
  var own=p.ownerId==='local-user'&&p.status!=='demo';
  var needAuth=p.status!=='demo'&&(p.serverId||s.serverId||ON_BACKEND.connected)&&!serverReady();
@@ -1023,7 +1047,8 @@ function drawRequest(serviceId,presetSlotId){
  +'<label>'+t('phone')+'</label><input type="tel" id="rq-phone" required value="'+esc(prePhone)+'">'
  +'<label>'+t('note')+'</label><textarea id="rq-note">'+esc(own&&!S.query?(he?'בקשת בדיקה כלקוח':'Test request as a customer'):S.query)+'</textarea>'
  +'<p class="small mut">'+t('idem')+': '+pendingReq.idem+'</p>'
- +'<button class="btn" id="rq-submit" style="width:100%" type="submit"'+(slots.some(function(x){return x.booked<x.capacity})?'':' disabled')+'>'+t('submit')+'</button></form></div></div>';
+ +'<p class="small mut">'+(he?'שליחת הבקשה אינה אישור הזמנה: ההזמנה מאושרת רק אחרי שהעסק מאשר, והסטטוס יופיע ב״הזמנות״.':'Sending a request is not a confirmed booking: it is confirmed only after the business approves, and the status appears under Bookings.')+'</p>'
+ +'<button class="btn" id="rq-submit" style="width:100%" type="submit"'+(slots.some(function(x){return x.booked<x.capacity&&!activeReqFor(serviceId,x.id)})?'':' disabled')+'>'+t('submit')+'</button></form></div></div>';
  if(presetSlotId){var ps=slot(presetSlotId);
   if(ps&&ps.serviceId===serviceId&&!slotPast(ps)&&ps.booked<ps.capacity)pickSlot(presetSlotId)}}
 function pickSlot(id){pendingReq.slotId=id;
@@ -1040,6 +1065,10 @@ function submitRequest(ev){
  var s=svc(pendingReq.serviceId),pv=prov(s.providerId);
  var dup=S.requests.some(function(r){return r.idem===pendingReq.idem});
  if(dup){toast(t('reqSent'));closeModal();return false}
+ var activeDup=activeReqFor(pendingReq.serviceId,pendingReq.slotId);
+ if(activeDup){toast(S.lang==='he'?'כבר יש לך בקשה פעילה למועד הזה ('+activeDup.code+') — לא נוצרה הזמנה כפולה.'
+   :'You already have an active request for this time ('+activeDup.code+') — no duplicate booking was created.');
+  closeModal();S.mode='app';S.view='bookings';render();return false}
  if(pv.status!=='demo'&&(pv.serverId||s.serverId||sl.serverId||ON_BACKEND.connected)){ /* real/server business: the request must reach the server */
   if(!serverReady()){
    toast(S.lang==='he'?'כדי לשלוח בקשה לעסק אמיתי יש להתחבר לחשבון (מסך מערכת ← Backend)':'Sign in first to send a request to a real business (System screen, Backend)');
@@ -1068,7 +1097,8 @@ function submitRequest(ev){
    S.mode='app';S.view='bookings';render();pullSoon()})
   .catch(function(e){var b=document.getElementById('rq-submit');
    if(b){b.disabled=false;b.textContent=t('submit')}
-   if(/SLOT_FULL/.test(e.message))toast(t('full'));else serverErr(e);
+   var friendly=reqErrorMessage(e);
+   if(friendly)toast(friendly);else serverErr(e);
    pullSoon()});
   return false}
  var btn=document.getElementById('rq-submit');if(btn){if(btn.disabled)return false;btn.disabled=true;btn.textContent=t('doubleGuard')}
@@ -1100,20 +1130,33 @@ function setReqStatus(id,status,actor){
  audit(actor||'business','Request '+r.code+' → '+status,r.idem);notify(r.code+' → '+t(status));
  toast(r.code+' → '+t(status));runSearch(S.query,true);render();
 }
-function offerAlt(id){
+function offerAlt(id,altSlotId){
  var r=null;S.requests.forEach(function(x){if(x.id===id)r=x});if(!r)return;
- var cands=S.slots.filter(function(x){return x.serviceId===r.serviceId&&x.id!==r.slotId&&x.booked<x.capacity}).sort(slotSort);
- var alt=cands.filter(function(x){return x.id!==r.altSlotId})[0]||cands[0];
+ var he=S.lang==='he',cands=altCandidates(r);
+ if(!altSlotId){ /* the business picks the alternative date+time itself */
+  if(!cands.length){toast(he?'אין מועד חלופי פנוי בעתיד לשירות זה — הוסף זמינות במסך הזמינות ונסה שוב.'
+    :'No future free alternative for this service — add availability first.');return}
+  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-modal="true">'
+  +'<div class="row spread"><h2 style="margin:0">'+t('altTime')+'</h2>'
+  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
+  +'<p class="small mut">'+esc(r.code)+' · '+(he?'בחר מועד חלופי להציע ללקוח. המועד המקורי נשאר תפוס עד שהלקוח מאשר את החלופה.'
+    :'Choose an alternative time to offer. The original time stays held until the customer accepts.')+'</p>'
+  +'<div class="slotpick">'+cands.map(function(x){
+    return '<button type="button" onclick="offerAlt(\''+r.id+'\',\''+x.id+'\')">'+esc(x.date)+' · '+esc(x.time)
+     +' · '+(x.capacity-x.booked)+' '+t('placesLeft')+'</button>'}).join('')+'</div></div></div>';
+  return}
+ var alt=null;cands.forEach(function(x){if(x.id===altSlotId)alt=x});
  if(!alt){toast(t('noSlots'));return}
+ closeModal();
  if(r.serverId){
-  if(!serverReady()||!alt.serverId){toast(S.lang==='he'?'יש להתחבר לחשבון העסק כדי להציע מועד חלופי מהשרת':'Sign in as the business to offer an alternative on the server');return}
+  if(!serverReady()||!alt.serverId){toast(he?'יש להתחבר לחשבון העסק כדי להציע מועד חלופי מהשרת':'Sign in as the business to offer an alternative on the server');return}
   ON_BACKEND.rpc('on_offer_alt',{p_request_id:r.serverId,p_alt_slot_id:alt.serverId})
   .then(function(){r.altSlotId=alt.id;
    r.history=r.history||[];r.history.push({time:nowStr(),status:'AltProposed'});
    audit('business','Alternative time proposed for '+r.code+' (server, awaiting customer)',alt.date+' '+alt.time);
    notify(r.code+': '+t('altProposed')+' '+alt.date+' '+alt.time);
    toast(t('altProposed')+': '+alt.date+' '+alt.time);render();pullSoon()})
-  .catch(function(e){serverErr(e);pullSoon()});
+  .catch(function(e){var f=reqErrorMessage(e);if(f)toast(f);else serverErr(e);pullSoon()});
   return}
  r.altSlotId=alt.id; /* proposal only — original slot stays held until customer accepts */
  r.history=r.history||[];r.history.push({time:nowStr(),status:'AltProposed'});
@@ -1127,12 +1170,13 @@ function acceptAlt(id){var r=null;S.requests.forEach(function(x){if(x.id===id)r=
   if(!serverReady()){toast(S.lang==='he'?'יש להתחבר לחשבון כדי לאשר מועד חלופי':'Sign in to accept the alternative');return}
   ON_BACKEND.rpc('on_accept_alt',{p_request_id:r.serverId})
   .then(function(row){var alt=slot(r.altSlotId);
+   if(alt)r.slotId=alt.id;r.altSlotId=null;
    r.history=r.history||[];r.history.push({time:nowStr(),status:'AltAccepted'});
    audit('customer','Alternative accepted for '+r.code+' (server)',alt?alt.date+' '+alt.time:'');
    toast(alt?alt.date+' '+alt.time:r.code);render();pullSoon()})
-  .catch(function(e){if(/SLOT_FULL/.test(e.message))toast(t('full'));else serverErr(e);pullSoon()});
+  .catch(function(e){var f=reqErrorMessage(e);if(f)toast(f);else serverErr(e);pullSoon()});
   return}
- var alt=slot(r.altSlotId);if(!alt||alt.booked>=alt.capacity){toast(t('full'));r.altSlotId=null;render();return}
+ var alt=slot(r.altSlotId);if(!alt||alt.booked>=alt.capacity||slotPast(alt)){toast(t('full'));r.altSlotId=null;render();return}
  var old=slot(r.slotId);if(old&&old.booked>0)old.booked--;alt.booked++;r.slotId=alt.id;r.altSlotId=null;
  r.history=r.history||[];r.history.push({time:nowStr(),status:'AltAccepted'});
  audit('customer','Alternative accepted for '+r.code,alt.date+' '+alt.time);notify(r.code+': '+alt.date+' '+alt.time);
@@ -1349,6 +1393,8 @@ function viewBookings(){
   return '<article class="card"><div class="row spread"><b>'+esc(p?p.name:'')+'</b>'+statusBadge(r.status)+'</div>'
   +'<div class="mut">'+esc(s?s.name:'')+' · '+esc(sl?sl.date+' '+sl.time:'')+(r.price?' · ₪'+r.price:'')+'</div>'
   +'<div class="small mut">'+t('reqCode')+': '+esc(r.code)+' · '+esc(r.created)+'</div>'
+  +(r.status==='Pending'?'<p><span class="badge demo">'+(S.lang==='he'?'ממתינה לאישור העסק — זו עדיין לא הזמנה מאושרת':'Awaiting business approval — not a confirmed booking yet')+'</span></p>':'')
+  +(r.status==='Confirmed'?'<p><span class="badge">'+(S.lang==='he'?'✓ אישור הזמנה מהעסק':'✓ Booking confirmed by the business')+'</span></p>':'')
   +(r.note?'<p>'+esc(r.note)+'</p>':'')
   +(r.altSlotId&&slot(r.altSlotId)?'<p><span class="badge demo">'+t('altProposed')+': '+esc(slot(r.altSlotId).date+' '+slot(r.altSlotId).time)+'</span></p>'
     +'<div class="row"><button class="btn" onclick="acceptAlt(\''+r.id+'\')">'+t('acceptAlt')+'</button>'
@@ -1502,14 +1548,14 @@ function firstBizChecklist(p){ /* honest end-to-end state from real server
  if(!p||p.ownerId!=='local-user'||p.status==='demo')return '';
  var he=S.lang==='he',u=S.backend.user||{};
  var svcOk=S.services.some(function(x){return x.providerId===p.id&&x.serverId});
- var slotOk=S.slots.some(function(x){return x.providerId===p.id&&x.serverId});
+ var slotOk=S.slots.some(function(x){return x.providerId===p.id&&x.serverId&&!slotPast(x)});
  var rows=[
   [!!(u.email_confirmed_at||u.confirmed_at),he?'דוא״ל מאומת':'Email confirmed'],
   [canCreateBusinessRole(S.backend.role),he?'השרת הקצה business_owner':'Server assigned business_owner'],
   [!!p.serverId,he?'העסק שמור ב־on_businesses עם owner_id שלך':'Business saved in on_businesses with your owner_id'],
   [bizMissingDetails(p).length===0,he?'פרטי העסק הושלמו':'Business details completed'],
   [svcOk,he?'שירות ראשון פורסם בשרת':'First service published on the server'],
-  [slotOk,he?'זמינות נשמרה בשרת':'Availability saved on the server']];
+  [slotOk,he?'זמינות עתידית נשמרה בשרת (לקוח יכול להזמין)':'Future availability saved on the server (a customer can book)']];
  return '<section class="card"><h3>✅ '+(he?'בדיקת רישום עסק ראשון':'First business registration check')+'</h3>'
  +rows.map(function(r){return '<div class="row" style="padding:5px 0">'
    +'<span class="badge '+(r[0]?'':'demo')+'">'+(r[0]?'✓':'○')+'</span><span>'+esc(r[1])+'</span></div>'}).join('')
@@ -1848,11 +1894,22 @@ function bizAvail(){
  var ed=editingSlotId?slot(editingSlotId):null;
  if(ed&&ed.providerId!==p.id){ed=null;editingSlotId=null}
  var nd=nextSlotDefault(),he=S.lang==='he';
- return '<section class="card"><h3>🗓️ '+t('availT')+' — '+esc(p.name)+'</h3><p class="small mut">'+t('availNote')+'</p>'
+ var futureServer=list.filter(function(x){return x.serverId&&!slotPast(x)&&x.booked<x.capacity});
+ var banner='';
+ if(p.status!=='demo'&&p.serverId&&!futureServer.length)
+  banner='<p><span class="badge warn">'+(he?'⚠ אין זמינות עתידית בשרת — לקוחות רואים את העסק והשירות אבל לא יכולים לשלוח בקשה. הוסף משבצת עתידית למטה; היא נשמרת בשרת ומופיעה ללקוחות מיד.'
+   :'⚠ No future availability on the server — customers see the business and service but cannot send a request. Add a future slot below; it is saved on the server and shown to customers at once.')+'</span></p>';
+ if(p.status!=='demo'&&!serverReady())
+  banner+='<p><span class="badge warn">'+(he?'לא מחובר לחשבון העסק: משבצת שתוסיף עכשיו תישאר מקומית בלבד ולא תופיע ללקוחות. התחבר כעסק קודם.'
+   :'Not signed in as the business: a slot added now stays local only and customers will not see it. Sign in as the business first.')+'</span> '
+   +'<button type="button" class="btn soft sm" onclick="goAuth(\'business\')">'+(he?'התחברות כעסק':'Sign in as business')+'</button></p>';
+ return '<section class="card"><h3>🗓️ '+t('availT')+' — '+esc(p.name)+'</h3><p class="small mut">'+t('availNote')+'</p>'+banner
  +(list.length?'<table><tr><th>'+t('date')+'</th><th>'+t('time')+'</th><th>'+t('svcName')+'</th><th>'+t('capacity')+'</th><th></th></tr>'
   +list.map(function(s){var sv=svc(s.serviceId);return '<tr><td>'+esc(s.date)+'</td><td>'+esc(s.time)+'</td><td>'+esc(sv?sv.name:'')
    +'</td><td>'+s.booked+'/'+s.capacity+' '+t('booked')+(s.booked>=s.capacity?' <span class="badge warn">'+t('full')+'</span>':'')
    +(slotPast(s)?' <span class="badge warn">'+(he?'עברה':'Past')+'</span>':'')
+   +(p.status==='demo'?'':(s.serverId?' <span class="badge">'+(he?'בשרת':'On server')+'</span>'
+     :' <span class="badge warn">'+(he?'מקומי בלבד — לא בשרת':'Local only — not on server')+'</span>'))
    +'</td><td>'+(!slotPast(s)&&s.booked<s.capacity?'<button class="btn sm" onclick="openRequest(\''+s.serviceId+'\',\''+s.id+'\')">'
      +(he?'שלח בקשה כלקוח':'Send request as customer')+'</button> ':'')
    +'<button class="btn soft sm" onclick="editSlot(\''+s.id+'\')">'+t('editSlot')+'</button> '
@@ -1865,11 +1922,27 @@ function bizAvail(){
   +'<div><label>'+t('time')+'</label><input type="time" id="sl-time" value="'+(ed?ed.time:nd.time)+'" required></div></div>'
   +'<p class="small mut">'+(he?'ברירת המחדל היא השעה העתידית הקרובה. משבצת שעברה לא מוצגת ללקוחות ולא ניתן להזמין אותה. אחרי הוספת משבצת, ״שלח בקשה כלקוח״ בודק את כל התהליך מהחשבון שלך.'
     :'The default is the nearest future hour. A past slot is not shown to customers and cannot be booked. After adding a slot, “Send request as customer” tests the whole flow from your account.')+'</p>'
+  +(ed?'':'<div class="row" style="margin-top:10px"><span class="small mut">'+(he?'הוספה מהירה:':'Quick add:')+'</span>'
+    +[[1,'09:00'],[1,'12:00'],[2,'09:00']].map(function(q){
+      return '<button type="button" class="btn soft sm" onclick="quickSlot('+q[0]+',\''+q[1]+'\')">'
+       +(he?(q[0]===1?'מחר':'מחרתיים'):(q[0]===1?'Tomorrow':'In 2 days'))+' '+q[1]+'</button>'}).join('')+'</div>')
   +'<div class="row" style="margin-top:12px"><button class="btn">'+t(ed?'saveSlot':'addSlot')+'</button>'
   +(ed?'<button type="button" class="btn soft" onclick="cancelEditSlot()">'+t('cancelEdit')+'</button>':'')
   +'</div></form>'
   :'<p class="mut">'+t('svcT')+' ←</p>')+'</section>';
 }
+function quickSlot(offsetDays,time){ /* one-tap future availability for the
+   first service; goes through addSlot so it is saved on the server and
+   confirmed only after the server answers */
+ var p=myBiz();if(!p)return;
+ var svcs=S.services.filter(function(x){return x.providerId===p.id&&x.active});
+ if(!svcs.length){toast(S.lang==='he'?'פרסם שירות קודם':'Publish a service first');return}
+ editingSlotId=null;S.mode='biz';S.bizView='avail';render();
+ document.getElementById('sl-svc').value=svcs[0].id;
+ document.getElementById('sl-cap').value='1';
+ document.getElementById('sl-date').value=localDate(offsetDays);
+ document.getElementById('sl-time').value=time;
+ addSlot({preventDefault:function(){}})}
 function addSlot(ev){ev.preventDefault();var p=myBiz();
  var serviceId=document.getElementById('sl-svc').value,
   date=document.getElementById('sl-date').value,time=document.getElementById('sl-time').value,
@@ -1903,8 +1976,12 @@ function addSlot(ev){ev.preventDefault();var p=myBiz();
     and would upsert over an existing server slot instead of adding one */
  var sl={id:'slot-'+newIdem(),providerId:p.id,serviceId:serviceId,
   date:date,time:time,capacity:capacity,booked:0};
- S.slots.push(sl);audit('business','Slot added '+sl.date+' '+sl.time,sl.id);toast(t('added'));
+ S.slots.push(sl);audit('business','Slot added '+sl.date+' '+sl.time,sl.id);
  runSearch(S.query,true);render();
+ if(p.status!=='demo'&&!serverReady())
+  toast(S.lang==='he'?'המשבצת נוספה מקומית בלבד — לא נשמרה בשרת ולא תופיע ללקוחות. התחבר כעסק והוסף שוב.'
+   :'Slot added locally only — not saved on the server, customers will not see it. Sign in as the business and add it again.');
+ else if(p.status==='demo')toast(t('added'));
  if(serverReady()&&p.status!=='demo')ensureSlot(sl).then(function(){
    toast(S.lang==='he'?'הזמינות נשמרה בשרת':'Availability saved on server');pullSoon()},
   function(e){S.slots=S.slots.filter(function(x){return x.id!==sl.id});
@@ -1956,6 +2033,7 @@ function bizReq(){
   +'<div class="small mut">'+esc(r.code)+' · '+esc(r.phone)+' · '+esc(r.created)+'</div>'
   +(r.note?'<p>'+esc(r.note)+'</p>':'')
   +(r.altSlotId&&slot(r.altSlotId)?'<p><span class="badge demo">'+t('altProposed')+': '+esc(slot(r.altSlotId).date+' '+slot(r.altSlotId).time)+'</span></p>':'')
+  +((r.history&&r.history.length)?'<div class="small mut">'+t('history')+': '+r.history.map(function(h){return esc(h.time)+' '+esc(T[S.lang][h.status]||h.status)}).join(' ← ')+'</div>':'')
   +'<div class="row">'
   +(r.status==='Pending'?'<button class="btn" onclick="setReqStatus(\''+r.id+'\',\'Confirmed\')">'+t('approve')+'</button>'
     +'<button class="btn soft" onclick="offerAlt(\''+r.id+'\')">'+t('altTime')+'</button>'
@@ -2623,7 +2701,7 @@ function applyCatalog(rows,opts){
   local.price=Math.round((x.price_agorot||0)/100);local.duration=x.duration_min||60;
   local.area=x.area||'';local.active=x.active!==false;local.demo=b.status==='demo';
   svcLocal[x.id]=local;seenSvc[x.id]=1});
- var slotLocal={};
+ var slotLocal={},seenSlot={};
  if(rows.slots)(rows.slots||[]).forEach(function(x){
   var b=bizLocal[x.business_id],sv=svcLocal[x.service_id];
   if(!b||!sv||sv.providerId!==b.id)return; /* slot must belong to its service's business */
@@ -2636,7 +2714,7 @@ function applyCatalog(rows,opts){
   local.serverId=x.id;local.providerId=b.id;local.serviceId=sv.id;
   local.date=x.slot_date;local.time=String(x.slot_time||'').slice(0,5);
   local.capacity=x.capacity;local.booked=x.booked||0;
-  slotLocal[x.id]=local});
+  slotLocal[x.id]=local;seenSlot[x.id]=1});
  if(rows.reviews){var revByBiz={};
   (rows.reviews||[]).forEach(function(x){(revByBiz[x.business_id]=revByBiz[x.business_id]||[])
    .push({stars:x.stars,text:x.body||'',by:'',time:String(x.created_at||'').slice(0,10)})});
@@ -2651,7 +2729,14 @@ function applyCatalog(rows,opts){
    if(goneBiz[s.providerId])return false;
    return !(s.serverId&&!seenSvc[s.serverId])});
   var liveSvc={};S.services.forEach(function(s){liveSvc[s.id]=1});
-  S.slots=S.slots.filter(function(s){return liveSvc[s.serviceId]&&!goneBiz[s.providerId]});
+  S.slots=S.slots.filter(function(s){
+   if(!liveSvc[s.serviceId]||goneBiz[s.providerId])return false;
+   /* a server slot the server no longer returns was deleted upstream:
+      drop the stale copy so customers never book ghost availability;
+      local-only (unsaved) slots stay, labeled */
+   if(rows.slots&&s.serverId&&!seenSlot[s.serverId]
+      &&!S.requests.some(function(r){return r.slotId===s.id||r.altSlotId===s.id}))return false;
+   return true});
  }
  var realBiz=Object.keys(bizLocal).filter(function(id){var x=bizLocal[id];
   return x.status!=='demo'&&bizLifecycle(x)!=='draft'&&bizLifecycle(x)!=='suspended'}).length;
@@ -2676,7 +2761,8 @@ ON_SYNC.pull=function(){
   settle(ON_BACKEND.call('/rest/v1/on_services?select=*')),
   settle(ON_BACKEND.call('/rest/v1/on_availability_slots?select=*')),
   settle(ON_BACKEND.call('/rest/v1/on_reviews?select=*'))];
- if(S.backend.token)jobs.push(settle(ON_BACKEND.call('/rest/v1/on_requests?select=*&order=created_at.desc')));
+ if(S.backend.token){jobs.push(settle(ON_BACKEND.call('/rest/v1/on_requests?select=*&order=created_at.desc')));
+  jobs.push(settle(ON_BACKEND.call('/rest/v1/on_request_history?select=*&order=id.asc')))}
  return Promise.all(jobs).then(function(all){
   if(!all[0].ok||!all[1].ok){ /* core catalog failed: error state, keep old catalog, never report zero */
    var err=(!all[0].ok?all[0]:all[1]).error;
@@ -2684,7 +2770,7 @@ ON_SYNC.pull=function(){
    S.backend.lastError=err.message;throw err}
   ON_BACKEND.connected=true;S.backend.status='connected';S.backend.lastCheck=nowStr();
   var warnings=[];
-  ['availability','reviews','requests'].forEach(function(name,i){
+  ['availability','reviews','requests','history'].forEach(function(name,i){
    if(all[i+2]&&!all[i+2].ok)warnings.push(name+': '+all[i+2].error.message)});
   var applied=applyCatalog({businesses:all[0].value||[],services:all[1].value||[],
    slots:all[2].ok?all[2].value:null,reviews:all[3].ok?all[3].value:null},{prune:true});
@@ -2710,6 +2796,15 @@ ON_SYNC.pull=function(){
      created:String(x.created_at||'').replace('T',' ').slice(0,16),
      idem:x.idempotency_key,price:Math.round((x.price_agorot||0)/100),
      altSlotId:altId,history:[{time:String(x.created_at||'').slice(0,16),status:x.status}]})}});
+  if(all[4]&&all[4].ok){ /* server is the truth for server requests:
+     one deleted upstream disappears here too; local/demo stay */
+   var seenReq={};reqRows.forEach(function(x){seenReq[x.id]=1});
+   S.requests=S.requests.filter(function(r){return !r.serverId||seenReq[r.serverId]})}
+  if(all[5]&&all[5].ok){var histByReq={};
+   (all[5].value||[]).forEach(function(h){
+    (histByReq[h.request_id]=histByReq[h.request_id]||[]).push(h)});
+   S.requests.forEach(function(r){
+    if(r.serverId&&histByReq[r.serverId])mergeServerHistory(r,histByReq[r.serverId])})}
   return{businesses:applied.businesses,services:applied.services,
    requests:reqRows.length,warnings:warnings}})};
 function refreshCatalog(){ /* search entry points always re-pull the real catalog first */
@@ -2891,8 +2986,11 @@ function runSelfTests(){
   check('שליחה כפולה נחסמת (idempotency)',
    S.requests.length===1&&slot(mySlots[1].id).booked===0);
   offerAlt(req.id);
+  check('הצעת מועד חלופי: העסק בוחר מועד מהרשימה, לא נבחר אוטומטית',
+   !req.altSlotId&&document.getElementById('modal').innerHTML.indexOf(mySlots[1].date)>-1);
+  offerAlt(req.id,mySlots[1].id);
   check('הצעת מועד חלופי: המשבצת המקורית עדיין תפוסה',
-   !!req.altSlotId&&slot(mySlots[0].id).booked===1);
+   req.altSlotId===mySlots[1].id&&slot(mySlots[0].id).booked===1);
   acceptAlt(req.id);
   check('אישור חלופה מעביר את התפוסה למשבצת החדשה',
    req.slotId===mySlots[1].id&&slot(mySlots[0].id).booked===0&&slot(mySlots[1].id).booked===1);
@@ -2989,6 +3087,38 @@ function runSelfTests(){
   check('זרימה: אין משבצת להיום — מוצגים מועדים עתידיים במקום מבוי סתום',
    document.getElementById('modal').innerHTML.indexOf(mySlots[0].date)>-1);
   closeModal();S.query='';S.intent=null;
+  /* --- booking-flow completion: duplicates, alt candidates, history --- */
+  S.slots.push({id:'dup-slot-test',providerId:realId,serviceId:svcId,
+   date:localDate(3),time:'09:00',capacity:5,booked:0});
+  openRequest(svcId,'dup-slot-test');set('rq-name','לקוח כפול');set('rq-phone','1');set('rq-note','');
+  submitRequest({preventDefault:function(){}});
+  var dupReq=S.requests[0],dupCount=S.requests.length;
+  check('הזמנה: בקשה ראשונה למועד עם קיבולת פנויה מתקבלת כממתינה',
+   !!dupReq&&dupReq.slotId==='dup-slot-test'&&dupReq.status==='Pending'
+   &&slot('dup-slot-test').booked===1);
+  openRequest(svcId,'dup-slot-test');
+  check('הזמנה כפולה: המועד שכבר ביקשת מסומן וחסום בחלון הבקשה',
+   document.getElementById('modal').innerHTML.indexOf('כבר שלחת בקשה למועד זה')>-1
+   &&document.getElementById('slot-dup-slot-test').disabled);
+  pendingReq={serviceId:svcId,slotId:'dup-slot-test',idem:newIdem()};
+  submitRequest({preventDefault:function(){}});
+  check('הזמנה כפולה: שליחה שנייה עם מפתח חדש לא תופסת מקום נוסף',
+   S.requests.length===dupCount&&slot('dup-slot-test').booked===1);
+  S.slots.push({id:'alt-past-test',providerId:realId,serviceId:svcId,
+   date:localDate(-1),time:'09:00',capacity:5,booked:0});
+  check('חלופה: מועדים שעברו והמועד הנוכחי לא מוצעים כחלופה',
+   altCandidates(dupReq).every(function(x){return x.id!=='alt-past-test'&&x.id!=='dup-slot-test'}));
+  mergeServerHistory(dupReq,[{id:2,created_at:'2026-12-30T10:00:00Z',to_status:'Confirmed'},
+   {id:1,created_at:'2026-12-30T09:00:00Z',to_status:'Pending'}]);
+  check('היסטוריה: נטענת מהשרת בסדר פעולות מלא אחרי רענון',
+   dupReq.history.length===2&&dupReq.history[0].status==='Pending'
+   &&dupReq.history[1].status==='Confirmed');
+  check('שגיאות שרת: כפילות/מועד שעבר/מלא מתורגמות לעברית ברורה',
+   reqErrorMessage(new Error('DUPLICATE_REQUEST')).indexOf('כפולה')>-1
+   &&reqErrorMessage(new Error('SLOT_PAST')).indexOf('עבר')>-1
+   &&reqErrorMessage(new Error('SLOT_FULL'))===t('full'));
+  setReqStatus(dupReq.id,'Cancelled','customer');
+  S.slots=S.slots.filter(function(x){return x.id!=='dup-slot-test'&&x.id!=='alt-past-test'});
   /* --- catalog pipeline: Supabase rows -> catalog -> search results --- */
   var applied=applyCatalog({
    businesses:[
