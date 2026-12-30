@@ -128,13 +128,13 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 <div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">OPEN NOW נטען…</h2>
 <p class="mut" style="margin:0">אם המסך נשאר כך יותר מכמה שניות, יופיעו כאן כפתורי שחזור.</p>
-<p class="mut small" style="margin:8px 0 0">גרסה v17 · booking-flow-complete</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v18 · availability-09-17</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Boot guard (v17): the page must never sit blank. If the main script
+/* Boot guard (v18): the page must never sit blank. If the main script
    fails to parse/run on this browser, or first render throws, show a
    recovery card with a cache-busting reload instead of an empty screen. */
 window.__onBooted=false;window.__onBootError='';
@@ -147,7 +147,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v17 · booking-flow-complete</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v18 · availability-09-17</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -356,11 +356,21 @@ function onStore(k,v){try{if(v==null)localStorage.removeItem(k);else localStorag
 function onLoad(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 var S={lang:'he',mode:'app',view:'home',bizView:'dash',providers:[],services:[],slots:[],staff:[],requests:[],audit:[],addresses:[],
  myCity:'beersheba',query:'',intent:null,results:null,sort:'rel',onlyAvail:false,bookFilter:'All',activeBiz:null,plan:'Starter',
- prefs:{notif:true,loc:false,save:true},country:'IL · ₪ ILS',attachName:'',attachImg:'',attachSize:0,seq:100,outbox:[],backend:{url:onLoad('on_url')||ON_DEFAULT_URL,anon:onLoad('on_anon')||ON_DEFAULT_KEY,token:'',refresh:onLoad('on_refresh'),user:null,role:'guest',accountType:null,status:'configured',lastCheck:'',lastError:''},demo:true,showDemo:true,notifications:[],online:navigator.onLine,selfTest:null,
+ prefs:{notif:true,loc:false,save:true},country:'IL · ₪ ILS',attachName:'',attachImg:'',attachSize:0,seq:100,outbox:[],backend:{url:onLoad('on_url')||ON_DEFAULT_URL,anon:onLoad('on_anon')||ON_DEFAULT_KEY,token:'',refresh:onLoad('on_refresh'),user:null,role:'guest',accountType:null,status:'configured',lastCheck:'',lastError:''},demo:true,showDemo:true,notifications:[],online:navigator.onLine,selfTest:null,availReport:null,availBusy:false,
  catalog:{state:'idle',businesses:0,services:0,error:'',at:''},authIntent:(onLoad('on_auth_intent')==='business'?'business':'customer'),authMode:'signup',bizDraft:null,bizSaving:false,authBusy:false,pendingEmail:onLoad('on_pending_email'),emailMailAt:0,recovery:false,
  authMethod:'email', /* email | sms — email/password always stays available */
  sms:{step:'phone',phone:'',code:'',busy:false,error:'',attempts:0,lastSentAt:0,sends:[],provider:'unknown',providerName:''},
  linkSms:{step:'phone',phone:'',code:'',busy:false,error:'',attempts:0,lastSentAt:0}};
+/* Owner-requested availability (2026-12-30): Thursday 31.12.2026,
+   09:00-17:00, one 60-minute slot per hour (09:00..16:00) for the first
+   service of the first saved business. Writing slots requires the
+   business owner's signed-in session (RLS on on_availability_slots), so
+   this runs automatically, once per session, right after the owner signs
+   in and the catalog is pulled — no extra tap needed. It is idempotent:
+   slots already on the server are adopted, never duplicated, and success
+   is reported only after a re-pull verifies the rows on the server. */
+var ON_PENDING_AVAIL={date:'2026-12-31',from:'09:00',to:'17:00',stepMin:60};
+var pendingAvailTried=false;
 var pendingBizPhotos=[]; /* File objects for the registration form; uploaded only after the business row is saved */ /* server catalog pipeline state: idle|loading|ok|error — 'ok with 0' is a true empty state, never conflated with a server error */
 /* Data layer: entities separated; backend adapter is an interface only until endpoint+auth exist */
 /* Backend client: real Supabase REST/Auth/RPC calls, active ONLY after the
@@ -1592,6 +1602,7 @@ function bizDash(){
    :'')
  +'<div class="small mut">'+t('kCap')+': '+used+'/'+totalCap+' ('+pct+'%)</div>'
  +'<div class="progress"><i style="width:'+pct+'%"></i></div></section>'
+ +pendingAvailHtml(p)+availReportHtml()
  +firstBizChecklist(p);
 }
 function bizFormFields(prefix,v){
@@ -1904,6 +1915,7 @@ function bizAvail(){
    :'Not signed in as the business: a slot added now stays local only and customers will not see it. Sign in as the business first.')+'</span> '
    +'<button type="button" class="btn soft sm" onclick="goAuth(\'business\')">'+(he?'התחברות כעסק':'Sign in as business')+'</button></p>';
  return '<section class="card"><h3>🗓️ '+t('availT')+' — '+esc(p.name)+'</h3><p class="small mut">'+t('availNote')+'</p>'+banner
+ +pendingAvailHtml(p)+availReportHtml()+(svcs.length?rangeFormHtml(p,svcs):'')
  +(list.length?'<table><tr><th>'+t('date')+'</th><th>'+t('time')+'</th><th>'+t('svcName')+'</th><th>'+t('capacity')+'</th><th></th></tr>'
   +list.map(function(s){var sv=svc(s.serviceId);return '<tr><td>'+esc(s.date)+'</td><td>'+esc(s.time)+'</td><td>'+esc(sv?sv.name:'')
    +'</td><td>'+s.booked+'/'+s.capacity+' '+t('booked')+(s.booked>=s.capacity?' <span class="badge warn">'+t('full')+'</span>':'')
@@ -1987,6 +1999,212 @@ function addSlot(ev){ev.preventDefault();var p=myBiz();
   function(e){S.slots=S.slots.filter(function(x){return x.id!==sl.id});
    serverErr(e);runSearch(S.query,true);render()});
  return false}
+/* ---- availability range: a whole day 09:00-17:00 in hourly slots ---- */
+function rangeTimes(from,to,stepMin){
+ function mins(v){var m=/^(\d{1,2}):(\d{2})$/.exec(String(v||''));return m?(+m[1])*60+(+m[2]):null}
+ var a=mins(from),b=mins(to),step=Math.max(5,+stepMin||60),out=[];
+ if(a==null||b==null||b<=a)return out;
+ for(var m=a;m<b;m+=step)
+  out.push(('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2));
+ return out}
+function serviceCapacity(serviceId){ /* capacity follows the service's
+   existing setting: the latest slot already published for it, else 1 */
+ var list=S.slots.filter(function(s){return s.serviceId===serviceId}).sort(slotSort);
+ return list.length?Math.max(1,list[list.length-1].capacity||1):1}
+function planRangeSlots(serviceId,date,times){
+ return times.map(function(time){
+  var ex=null;S.slots.forEach(function(s){
+   if(s.serviceId===serviceId&&s.date===date&&s.time===time)ex=s});
+  return{time:time,existing:ex}})}
+function availStatusLabel(st){
+ var he=S.lang==='he';
+ return{saved:he?'נשמרה בשרת':'Saved on server',
+  'exists-server':he?'כבר קיימת בשרת':'Already on server',
+  'exists-local':he?'קיימת מקומית בלבד':'Exists locally only',
+  local:he?'נוספה מקומית בלבד — לא בשרת':'Added locally only — not on server',
+  past:he?'המועד עבר — לא נוצרה':'Time passed — not created',
+  failed:he?'נכשלה':'Failed'}[st]||st}
+function availReportHtml(){
+ var r=S.availReport;if(!r)return '';
+ var he=S.lang==='he';
+ var ok=r.rows.filter(function(x){return x.status==='saved'||x.status==='exists-server'}).length;
+ return '<div style="border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:14px 0">'
+  +'<b>🧾 '+(he?'דוח זמינות':'Availability report')+' — '+esc(r.bizName)+' · '+esc(r.serviceName)
+  +' · '+esc(r.date)+' · '+esc(r.from)+'–'+esc(r.to)+'</b>'
+  +'<div class="small mut">'+esc(r.at)+' · '+ok+'/'+r.rows.length+' '
+  +(he?'משבצות בשרת':'slots on the server')
+  +(r.verified?(he?' · אומת בטעינה מחדש מהשרת ✓':' · verified by re-pull from the server ✓')
+    :(he?' · טרם אומת בטעינה מחדש':' · not yet verified by re-pull'))+'</div>'
+  +'<table><tr><th>'+t('time')+'</th><th>'+t('capacity')+'</th><th>'+(he?'תוצאה':'Result')+'</th></tr>'
+  +r.rows.map(function(x){return '<tr><td>'+esc(x.time)+'</td><td>'+x.capacity+'</td><td>'
+   +'<span class="badge '+((x.status==='saved'||x.status==='exists-server')?'':'warn')+'">'
+   +esc(availStatusLabel(x.status))+(x.verified?' ✓':'')+'</span>'
+   +(x.error?' <span class="small mono">'+esc(x.error)+'</span>':'')+'</td></tr>'}).join('')
+  +'</table>'
+  +(ok?'<div class="row" style="margin-top:10px"><button type="button" class="btn soft sm" '
+    +'onclick="S.mode=\'app\';S.view=\'home\';refreshCatalog()">'
+    +(he?'בדוק כלקוח — חיפוש ובחירת מועד':'Check as customer — search & pick a time')+'</button></div>':'')
+  +'</div>'}
+function pendingAvailState(p){
+ if(!p||p.status==='demo'||ON_PENDING_AVAIL.date<localDate(0))return null;
+ var svcs=S.services.filter(function(x){return x.providerId===p.id&&x.active});
+ if(!svcs.length)return null;
+ var times=rangeTimes(ON_PENDING_AVAIL.from,ON_PENDING_AVAIL.to,ON_PENDING_AVAIL.stepMin);
+ var have=planRangeSlots(svcs[0].id,ON_PENDING_AVAIL.date,times)
+  .filter(function(x){return x.existing&&x.existing.serverId}).length;
+ return{service:svcs[0],times:times,have:have,total:times.length}}
+function pendingAvailHtml(p){
+ var st=pendingAvailState(p);if(!st)return '';
+ var he=S.lang==='he',done=st.have>=st.total;
+ return '<div style="border:1.5px solid var(--brand);border-radius:14px;padding:14px;margin:14px 0">'
+  +'<b>🗓️ '+(he?'זמינות מבוקשת: חמישי 31.12.2026, 09:00–17:00'
+    :'Requested availability: Thursday 31.12.2026, 09:00–17:00')+'</b>'
+  +'<div class="small mut" style="margin:6px 0">'
+  +(he?'שירות: ':'Service: ')+esc(st.service.name)+' · '
+  +(he?'משבצת כל 60 דקות: ':'One slot every 60 minutes: ')+st.times.join(', ')
+  +' · '+(he?'קיבולת לפי הגדרת השירות: ':'Capacity per service setting: ')
+  +serviceCapacity(st.service.id)+' · '+st.have+'/'+st.total+' '
+  +(he?'כבר בשרת':'already on the server')+'</div>'
+  +(done?'<span class="badge">✓ '+(he?'כל שמונה המשבצות בשרת — לקוח יכול לבחור מועד'
+      :'All eight slots are on the server — a customer can pick a time')+'</span>'
+    :serverReady()&&p.ownerId==='local-user'
+     ?'<button type="button" class="btn" '+(S.availBusy?'disabled':'')
+      +' onclick="addPendingAvailNow()">'
+      +(S.availBusy?(he?'מוסיף ושומר בשרת…':'Adding & saving on server…')
+        :(he?'הוסף עכשיו 09:00–17:00 ושמור בשרת':'Add 09:00–17:00 now & save on server'))
+      +'</button>'
+     :'<span class="badge warn">'+(he?'ממתין לכניסת בעל העסק: הכתיבה לשרת מותרת רק לחשבון העסק (RLS). מיד אחרי הכניסה שמונה המשבצות ייווצרו אוטומטית וייאמתו מהשרת — בלי פעולה נוספת.'
+        :'Waiting for the business owner sign-in: only the business account may write to the server (RLS). Right after sign-in the eight slots are created automatically and verified from the server — no extra step.')+'</span> '
+      +'<button type="button" class="btn soft sm" onclick="goAuth(\'business\')">'
+      +(he?'התחברות כעסק':'Sign in as business')+'</button>')
+  +'</div>'}
+function rangeFormHtml(p,svcs){
+ var he=S.lang==='he';
+ var defDate=ON_PENDING_AVAIL.date>=localDate(0)?ON_PENDING_AVAIL.date:localDate(1);
+ return '<form onsubmit="return addRangeFromForm(event)" '
+  +'style="border-top:1px dashed var(--line);margin-top:14px;padding-top:6px">'
+  +'<h4 style="margin:10px 0 4px">🕘 '+(he?'הוספת טווח שעות ביום אחד':'Add an hours range in one day')+'</h4>'
+  +'<p class="small mut" style="margin:0 0 6px">'
+  +(he?'למשל 09:00–17:00 יוצר 8 משבצות שעתיות: 09:00, 10:00, …, 16:00. משבצת שכבר קיימת לא נוצרת שוב. שמירה בשרת מאושרת רק אחרי תשובת Supabase וטעינה מחדש.'
+      :'For example 09:00–17:00 creates 8 hourly slots: 09:00, 10:00, …, 16:00. An existing slot is never created twice. Server saving is confirmed only after Supabase answers and a re-pull verifies it.')
+  +'</p><div class="grid grid2">'
+  +'<div><label>'+t('svcName')+'</label><select id="rg-svc">'+svcs.map(function(s){
+     return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')+'</select></div>'
+  +'<div><label>'+t('capacity')+'</label><input type="number" id="rg-cap" min="1" value="'
+  +serviceCapacity(svcs[0].id)+'"></div>'
+  +'<div><label>'+t('date')+'</label><input type="date" id="rg-date" min="'+localDate(0)
+  +'" value="'+defDate+'" required></div>'
+  +'<div><label>'+(he?'משעה':'From')+'</label><input type="time" id="rg-from" value="09:00" required></div>'
+  +'<div><label>'+(he?'עד שעה':'Until')+'</label><input type="time" id="rg-to" value="17:00" required></div>'
+  +'</div><div class="row" style="margin-top:12px"><button class="btn" '
+  +(S.availBusy?'disabled':'')+'>'
+  +(S.availBusy?(he?'שומר בשרת…':'Saving on server…')
+    :(he?'הוסף את כל הטווח':'Add the whole range'))+'</button></div></form>'}
+function addRangeFromForm(ev){ev.preventDefault();
+ addSlotRange({serviceId:document.getElementById('rg-svc').value,
+  date:document.getElementById('rg-date').value,
+  from:document.getElementById('rg-from').value,
+  to:document.getElementById('rg-to').value,stepMin:60,
+  capacity:Math.max(1,+document.getElementById('rg-cap').value||1),
+  source:'manual'});
+ return false}
+function addPendingAvailNow(){
+ var p=myBiz();if(!p)return;
+ var st=pendingAvailState(p);if(!st)return;
+ addSlotRange({providerId:p.id,serviceId:st.service.id,
+  date:ON_PENDING_AVAIL.date,from:ON_PENDING_AVAIL.from,to:ON_PENDING_AVAIL.to,
+  stepMin:ON_PENDING_AVAIL.stepMin,capacity:serviceCapacity(st.service.id),
+  source:'pending'})}
+function addSlotRange(opts){
+ var he=S.lang==='he';
+ if(S.availBusy)return Promise.resolve(null);
+ var p=opts.providerId?prov(opts.providerId):myBiz();
+ if(!p){toast(t('noBiz'));return Promise.resolve(null)}
+ var svcs=S.services.filter(function(x){return x.providerId===p.id&&x.active});
+ var x=opts.serviceId?svc(opts.serviceId):svcs[0];
+ if(!x||x.providerId!==p.id){toast(he?'פרסם שירות קודם':'Publish a service first');
+  return Promise.resolve(null)}
+ var times=rangeTimes(opts.from,opts.to,opts.stepMin||60);
+ if(!opts.date||!times.length){
+  toast(he?'טווח שעות לא תקין — שעת הסיום חייבת להיות אחרי שעת ההתחלה'
+          :'Invalid hours range — end must be after start');
+  return Promise.resolve(null)}
+ var capacity=Math.max(1,+opts.capacity||serviceCapacity(x.id));
+ var onServer=p.status!=='demo'&&serverReady();
+ S.availBusy=true;render();
+ var rows=[],chain=Promise.resolve();
+ planRangeSlots(x.id,opts.date,times).forEach(function(item){
+  chain=chain.then(function(){
+   if(slotPast({date:opts.date,time:item.time})){
+    rows.push({time:item.time,status:'past',capacity:capacity});return null}
+   var ex=item.existing;
+   if(ex){
+    if(ex.serverId||!onServer){
+     rows.push({time:item.time,capacity:ex.capacity,
+      status:ex.serverId?'exists-server':'exists-local'});return null}
+    return ensureSlot(ex).then(function(){
+      rows.push({time:item.time,capacity:ex.capacity,status:'saved'})},
+     function(e){rows.push({time:item.time,capacity:ex.capacity,
+      status:'failed',error:e.message})})}
+   var sl={id:'slot-'+newIdem(),providerId:p.id,serviceId:x.id,
+    date:opts.date,time:item.time,capacity:capacity,booked:0};
+   S.slots.push(sl);
+   if(!onServer){rows.push({time:item.time,capacity:capacity,status:'local'});
+    return null}
+   return ensureSlot(sl).then(function(){
+     rows.push({time:item.time,capacity:capacity,status:'saved'})},
+    function(e){S.slots=S.slots.filter(function(y){return y.id!==sl.id});
+     rows.push({time:item.time,capacity:capacity,status:'failed',
+      error:e.message})})})});
+ return chain.then(function(){
+  audit('business','Availability range '+opts.date+' '+opts.from+'-'+opts.to
+   +' for '+x.name+': '+rows.map(function(r){return r.time+'='+r.status}).join(' '),x.id);
+  runSearch(S.query,true);
+  var verify=onServer?ON_SYNC.pull().then(function(){
+    rows.forEach(function(r){
+     if(r.status==='saved'||r.status==='exists-server')
+      r.verified=S.slots.some(function(s){return s.serviceId===x.id
+       &&s.date===opts.date&&s.time===r.time&&!!s.serverId})});
+    return true},function(){return false})
+   :Promise.resolve(false);
+  return verify.then(function(verified){
+   S.availBusy=false;
+   S.availReport={date:opts.date,from:opts.from,to:opts.to,bizName:p.name,
+    serviceName:x.name,serviceId:x.id,rows:rows,at:nowStr(),
+    source:opts.source||'manual',verified:verified};
+   var saved=rows.filter(function(r){return r.status==='saved'}).length,
+    exist=rows.filter(function(r){return r.status==='exists-server'}).length,
+    failed=rows.filter(function(r){return r.status==='failed'}).length;
+   toast(he?('זמינות '+opts.date+' '+opts.from+'–'+opts.to+': נוספו '+saved
+     +', כבר היו בשרת '+exist+(failed?', נכשלו '+failed:'')
+     +(verified?', אומת מהשרת ✓':onServer?', לא אומת בטעינה מחדש':' — מקומי בלבד, לא בשרת'))
+    :('Availability '+opts.date+' '+opts.from+'–'+opts.to+': added '+saved
+     +', already on server '+exist+(failed?', failed '+failed:'')
+     +(verified?', verified from server ✓':onServer?', not verified by re-pull':' — local only, not on server')));
+   render();
+   return S.availReport})})}
+function maybeRunPendingAvail(){ /* after every catalog pull: the moment
+   the signed-in owner of a saved business is known, fulfil the requested
+   31.12.2026 09:00-17:00 availability once, then verify from the server */
+ if(pendingAvailTried||S.availBusy||!serverReady())return;
+ if(ON_PENDING_AVAIL.date<localDate(0))return;
+ var own=ownBusinesses()[0];if(!own||!own.serverId)return;
+ var st=pendingAvailState(own);if(!st||!st.service.serverId)return;
+ pendingAvailTried=true;
+ if(st.have>=st.total){ /* already fulfilled on the server: show the report */
+  S.availReport={date:ON_PENDING_AVAIL.date,from:ON_PENDING_AVAIL.from,
+   to:ON_PENDING_AVAIL.to,bizName:own.name,serviceName:st.service.name,
+   serviceId:st.service.id,at:nowStr(),source:'pending',verified:true,
+   rows:st.times.map(function(time){return{time:time,verified:true,
+    capacity:serviceCapacity(st.service.id),status:'exists-server'}})};
+  return}
+ S.activeBiz=own.id;
+ toast(S.lang==='he'?'מוסיף זמינות חמישי 31.12.2026, 09:00–17:00, ושומר בשרת…'
+  :'Adding Thursday 31.12.2026, 09:00–17:00 availability and saving on the server…');
+ addSlotRange({providerId:own.id,serviceId:st.service.id,
+  date:ON_PENDING_AVAIL.date,from:ON_PENDING_AVAIL.from,to:ON_PENDING_AVAIL.to,
+  stepMin:ON_PENDING_AVAIL.stepMin,capacity:serviceCapacity(st.service.id),
+  source:'pending'})}
 function delSlot(id){var sl=slot(id);
  if(sl&&slotActiveRefs(id)){toast(t('inUse'));return}
  if(editingSlotId===id)editingSlotId=null;
@@ -2805,6 +3023,8 @@ ON_SYNC.pull=function(){
     (histByReq[h.request_id]=histByReq[h.request_id]||[]).push(h)});
    S.requests.forEach(function(r){
     if(r.serverId&&histByReq[r.serverId])mergeServerHistory(r,histByReq[r.serverId])})}
+  maybeRunPendingAvail(); /* owner signed in + catalog known: fulfil the
+     requested 31.12.2026 09:00-17:00 availability (once, idempotent) */
   return{businesses:applied.businesses,services:applied.services,
    requests:reqRows.length,warnings:warnings}})};
 function refreshCatalog(){ /* search entry points always re-pull the real catalog first */
@@ -2873,12 +3093,12 @@ function dataLayerHtml(){
 function report4Html(){
  var he=S.lang==='he';
  var cols=[
-  ['doneCode',he?['הוסרה תלות CDN: גופנים מהמערכת, תרשים מיקום מקומי במקום Leaflet.','נתוני דוגמה מופרדים, מסומנים, ניתנים להסתרה/הסרה/החזרה בלי לפגוע בנתונים אמיתיים.','שכבת נתונים עם ישויות נפרדות וממשק Backend לא־מחובר מוצהר.','ייצוא/ייבוא JSON של ההפעלה.','דחייה משחררת משבצת; מועד חלופי דורש אישור לקוח; מניעת שליחה כפולה; היסטוריית סטטוס ועדכונים.','הבנת כוונה: תחום, עיר, זמן, דחיפות, תקציב, רב־שירותים.','14 השלבים מוצגים עם סטטוס לכל שלב.','תהליך לקוח↔עסק מול טבלאות on_ ב-Supabase: רישום/עריכת עסק, שירות, זמינות, חיפוש מהשרת, בקשה ב-RPC אטומי, אישור/דחייה/מועד חלופי/ביטול ב-RPC, משיכה ומיזוג מהשרת ורענון תקופתי. החיבור וההתחברות נשמרים אחרי רענון.','יומן זמינות: כמה משבצות לאותו שירות ובאותו יום בשעות שונות, בלי כפילות של אותה משבצת (שירות+תאריך+שעה ייחודי), עריכת משבצת, וחסימת עריכה/מחיקה כשיש הזמנה פעילה — בלקוח ובטריגר שרת.','בקרת צירוף קבצים תוקנה לכפתור נגיש (מחשב+מקלדת) עם בדיקת סוג/גודל והסרה.','תהליך רישום עסק מלא: כניסה כלקוח/כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל), פרטי עסק מלאים (כתובת, תמונות, שעות פעילות, אזורי שירות), שמירה ב־on_businesses עם owner_id ומניעת כפילות, אישור רק אחרי תשובת שרת, כניסה אוטומטית ל־OPEN NOW BUSINESS, וסטטוס Draft/Pending Verification/Active/Suspended בלי סימון מאומת ללא אימות.','התחברות SMS בקוד OTP (Supabase Auth): לשונית ״התחברות באמצעות SMS״ לצד דוא״ל/סיסמה, מספר עם קידומת מדינה (E.164), שליחה עם create_user=false כדי לא ליצור חשבון כפול, קישור מספר לחשבון הקיים ב״החשבון שלי״ (phone_change), אימות קוד ו־Session לאותו חשבון עם אותו סוג והרשאות, שגיאות בעברית, והגנת שימוש לרעה (המתנה/מגבלת שליחות/ניסיונות).']
-    :['CDN dependency removed: system fonts, local schematic instead of Leaflet.','Demo data separated, labeled, hide/remove/restore without harming real data.','Data layer with separated entities and a declared disconnected backend interface.','Session JSON export/import.','Rejection releases the slot; alternatives need customer approval; double-submit lock; status history and updates.','Intent: field, city, time, urgency, budget, multi-service.','All 14 stages shown with per-stage status.','Customer↔business flow on Supabase on_ tables: register/edit business, service, availability, server search, atomic RPC request, approve/reject/alternative/cancel RPCs, pull-merge and periodic refresh. Connection and sign-in persist across refresh.','Availability calendar: several slots per service and per day at different times, no duplicate of the same slot (service+date+time unique), slot editing, and edit/delete blocked under active bookings — in the client and in a server guard trigger.','File attachment fixed to an accessible button (desktop+keyboard) with type/size validation and removal.','Full business registration flow: customer/business entry (full name, email, phone, password, email confirmation), full business details (address, photos, opening hours, service areas), save to on_businesses with owner_id and duplicate prevention, confirmation only after the server responds, straight into OPEN NOW BUSINESS, Draft/Pending Verification/Active/Suspended status with no verified mark without verification.','SMS OTP sign-in (Supabase Auth): an SMS tab beside email/password, E.164 phone with country code, create_user=false so no duplicate account is created, phone linking to the existing account under My account (phone_change), code verification into a session for the same account/type/permissions, Hebrew errors, and abuse brakes (cooldown/send cap/attempt cap).']],
+  ['doneCode',he?['הוסרה תלות CDN: גופנים מהמערכת, תרשים מיקום מקומי במקום Leaflet.','נתוני דוגמה מופרדים, מסומנים, ניתנים להסתרה/הסרה/החזרה בלי לפגוע בנתונים אמיתיים.','שכבת נתונים עם ישויות נפרדות וממשק Backend לא־מחובר מוצהר.','ייצוא/ייבוא JSON של ההפעלה.','דחייה משחררת משבצת; מועד חלופי דורש אישור לקוח; מניעת שליחה כפולה; היסטוריית סטטוס ועדכונים.','הבנת כוונה: תחום, עיר, זמן, דחיפות, תקציב, רב־שירותים.','14 השלבים מוצגים עם סטטוס לכל שלב.','תהליך לקוח↔עסק מול טבלאות on_ ב-Supabase: רישום/עריכת עסק, שירות, זמינות, חיפוש מהשרת, בקשה ב-RPC אטומי, אישור/דחייה/מועד חלופי/ביטול ב-RPC, משיכה ומיזוג מהשרת ורענון תקופתי. החיבור וההתחברות נשמרים אחרי רענון.','יומן זמינות: כמה משבצות לאותו שירות ובאותו יום בשעות שונות, בלי כפילות של אותה משבצת (שירות+תאריך+שעה ייחודי), עריכת משבצת, וחסימת עריכה/מחיקה כשיש הזמנה פעילה — בלקוח ובטריגר שרת.','בקרת צירוף קבצים תוקנה לכפתור נגיש (מחשב+מקלדת) עם בדיקת סוג/גודל והסרה.','תהליך רישום עסק מלא: כניסה כלקוח/כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל), פרטי עסק מלאים (כתובת, תמונות, שעות פעילות, אזורי שירות), שמירה ב־on_businesses עם owner_id ומניעת כפילות, אישור רק אחרי תשובת שרת, כניסה אוטומטית ל־OPEN NOW BUSINESS, וסטטוס Draft/Pending Verification/Active/Suspended בלי סימון מאומת ללא אימות.','זמינות טווח שעות: הוספת יום שלם 09:00–17:00 כ־8 משבצות שעתיות (09:00–16:00) לשירות הראשון, קיבולת לפי הגדרת השירות, בלי כפילויות, נשמר ב־on_availability_slots ומאומת בטעינה מחדש מהשרת עם דוח לכל משבצת. הבקשה לחמישי 31.12.2026 מתבצעת אוטומטית בכניסת בעל העסק (כתיבה לשרת מותרת רק לחשבון העסק לפי RLS).','התחברות SMS בקוד OTP (Supabase Auth): לשונית ״התחברות באמצעות SMS״ לצד דוא״ל/סיסמה, מספר עם קידומת מדינה (E.164), שליחה עם create_user=false כדי לא ליצור חשבון כפול, קישור מספר לחשבון הקיים ב״החשבון שלי״ (phone_change), אימות קוד ו־Session לאותו חשבון עם אותו סוג והרשאות, שגיאות בעברית, והגנת שימוש לרעה (המתנה/מגבלת שליחות/ניסיונות).']
+    :['CDN dependency removed: system fonts, local schematic instead of Leaflet.','Demo data separated, labeled, hide/remove/restore without harming real data.','Data layer with separated entities and a declared disconnected backend interface.','Session JSON export/import.','Rejection releases the slot; alternatives need customer approval; double-submit lock; status history and updates.','Intent: field, city, time, urgency, budget, multi-service.','All 14 stages shown with per-stage status.','Customer↔business flow on Supabase on_ tables: register/edit business, service, availability, server search, atomic RPC request, approve/reject/alternative/cancel RPCs, pull-merge and periodic refresh. Connection and sign-in persist across refresh.','Availability calendar: several slots per service and per day at different times, no duplicate of the same slot (service+date+time unique), slot editing, and edit/delete blocked under active bookings — in the client and in a server guard trigger.','File attachment fixed to an accessible button (desktop+keyboard) with type/size validation and removal.','Full business registration flow: customer/business entry (full name, email, phone, password, email confirmation), full business details (address, photos, opening hours, service areas), save to on_businesses with owner_id and duplicate prevention, confirmation only after the server responds, straight into OPEN NOW BUSINESS, Draft/Pending Verification/Active/Suspended status with no verified mark without verification.','Hours-range availability: add a whole 09:00–17:00 day as 8 hourly slots (09:00–16:00) for the first service, capacity per the service setting, no duplicates, saved to on_availability_slots and verified by re-pull from the server with a per-slot report. The Thursday 31.12.2026 request runs automatically at the business owner sign-in (server writes are owner-only per RLS).','SMS OTP sign-in (Supabase Auth): an SMS tab beside email/password, E.164 phone with country code, create_user=false so no duplicate account is created, phone linking to the existing account under My account (phone_change), code verification into a session for the same account/type/permissions, Hebrew errors, and abuse brakes (cooldown/send cap/attempt cap).']],
   ['testedOk',he?['בדיקות אינטראקטיביות מובנות במסך מערכת (כפתור הרצה): חיפוש, רישום עסק, שירות וזמינות, בקשה, חלופה, אישור/דחייה/ביטול, מניעת כפילויות, 11 אזורי עסקים, 14 שלבים — בזיכרון ההפעלה.','עברית RTL ואנגלית LTR.']
     :['Built-in interactive tests in the System screen (run button): search, business registration, service & availability, request, alternative, approve/reject/cancel, duplicate prevention, 11 business areas, 14 stages — in session memory.','Hebrew RTL and English LTR.']],
-  ['pendingInfra',he?['בדיקת הרשמה מלאה עם דוא״ל מאומת של הבעלים מקצה לקצה (הרשמה כעסק ← אימות מייל ← כניסה ← הקצאת business_owner ← שמירת עסק ב־on_businesses ← יציאה וכניסה מחדש ← שירות ראשון). הפריסה עצמה אומתה חי ב־30.12.2026: GRANT ו־ADDENDUM 2/3/4 פעילים, on_claim_business_owner קיימת וסגורה ל־anon, ועדיין אין עסק אמיתי בשרת.','סליקה ותשלומים.','CONNECT: CRM/POS/ERP/API/Webhooks.','זמינות מאומתת ואימות מסמכים.','הגדרת ספק SMS ב־Supabase (Authentication ← Providers ← Phone: Twilio/MessageBird/Vonage/Textlocal + מפתחות בסודות הפרויקט) ובדיקת שליחה/אימות אמיתית ב־Safari באייפון — עד אז SMS אינו מוצג כפעיל.','BRAIN חיצוני, התראות Push והתראות SMS (נפרד מכניסת OTP).','שלבים 5–14.']
-    :['Full registration test with an owner verified email end to end (business signup, email confirmation, sign-in, business_owner assignment, on_businesses save, sign-out/re-sign-in, first service). Deployment itself was verified live on 2026-12-30: GRANTs and ADDENDUM 2/3/4 are active, on_claim_business_owner exists and is closed to anon, and there is still no real business on the server.','Clearing and payments.','CONNECT: CRM/POS/ERP/API/Webhooks.','Verified availability and document verification.','Configuring an SMS provider in Supabase (Authentication → Providers → Phone: Twilio/MessageBird/Vonage/Textlocal + keys in project secrets) and a real send/verify test in iPhone Safari — until then SMS is not shown as active.','External BRAIN, Push and SMS notifications (separate from OTP sign-in).','Stages 5–14.']],
+  ['pendingInfra',he?['בדיקת הרשמה מלאה עם דוא״ל מאומת של הבעלים מקצה לקצה (הרשמה כעסק ← אימות מייל ← כניסה ← הקצאת business_owner ← שמירת עסק ב־on_businesses ← יציאה וכניסה מחדש ← שירות ראשון). הפריסה עצמה אומתה חי ב־30.12.2026: GRANT ו־ADDENDUM 2/3/4 פעילים, on_claim_business_owner קיימת וסגורה ל־anon. ב־30.12.2026 נבדק חי: עסק ראשון (ע.ב גרר) ושירות ראשון (גרירה) כבר שמורים בשרת, וטבלת הזמינות עדיין ריקה — שמונה משבצות 31.12.2026 09:00–17:00 ייווצרו אוטומטית בכניסת בעל העסק הבאה וייאמתו מהשרת.','סליקה ותשלומים.','CONNECT: CRM/POS/ERP/API/Webhooks.','זמינות מאומתת ואימות מסמכים.','הגדרת ספק SMS ב־Supabase (Authentication ← Providers ← Phone: Twilio/MessageBird/Vonage/Textlocal + מפתחות בסודות הפרויקט) ובדיקת שליחה/אימות אמיתית ב־Safari באייפון — עד אז SMS אינו מוצג כפעיל.','BRAIN חיצוני, התראות Push והתראות SMS (נפרד מכניסת OTP).','שלבים 5–14.']
+    :['Full registration test with an owner verified email end to end (business signup, email confirmation, sign-in, business_owner assignment, on_businesses save, sign-out/re-sign-in, first service). Deployment itself was verified live on 2026-12-30: GRANTs and ADDENDUM 2/3/4 are active, on_claim_business_owner exists and is closed to anon. Checked live on 2026-12-30: the first business and first service are already saved on the server and the availability table is still empty — the eight 31.12.2026 09:00–17:00 slots are created automatically at the next owner sign-in and verified from the server.','Clearing and payments.','CONNECT: CRM/POS/ERP/API/Webhooks.','Verified availability and document verification.','Configuring an SMS provider in Supabase (Authentication → Providers → Phone: Twilio/MessageBird/Vonage/Textlocal + keys in project secrets) and a real send/verify test in iPhone Safari — until then SMS is not shown as active.','External BRAIN, Push and SMS notifications (separate from OTP sign-in).','Stages 5–14.']],
   ['notDone',he?['אין ספקים אמיתיים עדיין — רק דוגמאות מסומנות ומה שתזין בהפעלה.','מיקום לפי מרכז עיר בקירוב, לא כתובת מדויקת.','GPS עלול להיחסם במסגרת; בחירת עיר ידנית קיימת.']
     :['No real providers yet — only labeled demos and what you enter this session.','City-center approximate location, not exact address.','GPS may be blocked in-frame; manual city choice exists.']]];
  return '<h2 class="sec">📋 '+t('report4')+'</h2><div class="grid grid2">'
@@ -3059,6 +3279,21 @@ function runSelfTests(){
   check('יומן: עריכת משבצת פנויה עובדת',slot(cal[1].id).time==='10:30');
   delSlot(cal[0].id);delSlot(cal[1].id);
   check('יומן: מחיקה מותרת בלי הזמנות פעילות',!slot(cal[0].id)&&!slot(cal[1].id));
+  /* --- availability range 09:00-17:00: 8 hourly slots, no duplicates --- */
+  var range9to17=rangeTimes('09:00','17:00',60);
+  check('טווח: 09:00–17:00 יוצר 8 משבצות שעתיות 09:00 עד 16:00',
+   range9to17.length===8&&range9to17[0]==='09:00'&&range9to17[7]==='16:00'
+   &&rangeTimes('17:00','09:00',60).length===0);
+  var rangePlan=planRangeSlots(svcId,localDate(1),range9to17);
+  check('טווח: משבצות קיימות מזוהות ולא נוצרות שוב (11:00 ו־13:00 כבר קיימות)',
+   rangePlan.filter(function(x){return x.existing}).length===2
+   &&rangePlan.filter(function(x){return !x.existing}).length===6);
+  S.mode='biz';S.bizView='avail';S.activeBiz=realId;
+  var rangeHtml=bizAvail();
+  check('טווח: מסך הזמינות מציג הוספת טווח שעות ובקשת 31.12.2026 09:00–17:00',
+   rangeHtml.indexOf('rg-date')>-1&&rangeHtml.indexOf('rg-from')>-1
+   &&rangeHtml.indexOf('09:00–17:00')>-1
+   &&(ON_PENDING_AVAIL.date<localDate(0)||rangeHtml.indexOf('31.12.2026')>-1));
   /* --- availability -> request flow fix --- */
   var pastBefore=S.slots.length;
   S.mode='biz';S.bizView='avail';S.activeBiz=realId;render();
