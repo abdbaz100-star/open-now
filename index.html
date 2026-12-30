@@ -110,7 +110,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .choice{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:16px;text-align:start;width:100%}
 .choice.on{border-color:var(--brand);background:var(--chip)}
 .choice b{font-size:17px;display:block;margin-bottom:4px}.choice span{color:var(--mut);font-size:14px}
-.steps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.steps .badge{padding:7px 12px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.steps .badge{padding:7px 12px;align-self:center}
+.stepbtn{border:1.5px solid var(--brandText);background:var(--chip);color:var(--ink);border-radius:999px;padding:10px 16px;font-weight:800;min-height:48px;font-size:15px}
+.stepbtn:active{background:var(--brand);color:#fff}
+.bizaccount{border:2px solid var(--brandText)}
+.bizaccount .btn{flex:1;min-height:54px;font-size:16px;min-width:min(100%,220px)}
 .authtabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.authtabs button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:11px 16px;font-weight:800}
 .authtabs button.on{background:var(--navy);color:var(--lime);border-color:var(--navy)}
 input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
@@ -128,13 +132,13 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 <div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">OPEN NOW נטען…</h2>
 <p class="mut" style="margin:0">אם המסך נשאר כך יותר מכמה שניות, יופיעו כאן כפתורי שחזור.</p>
-<p class="mut small" style="margin:8px 0 0">גרסה v18 · availability-09-17</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v19 · biz-login-fix</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Boot guard (v18): the page must never sit blank. If the main script
+/* Boot guard (v19): the page must never sit blank. If the main script
    fails to parse/run on this browser, or first render throws, show a
    recovery card with a cache-busting reload instead of an empty screen. */
 window.__onBooted=false;window.__onBootError='';
@@ -147,7 +151,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v18 · availability-09-17</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v19 · biz-login-fix</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -1049,7 +1053,7 @@ function drawRequest(serviceId,presetSlotId){
    +(he?'בקשת בדיקה כלקוח מהחשבון שלך: היא תישמר בשרת ותופיע ב״עסקים ← בקשות והזמנות״ לאישור או דחייה, והסטטוס יופיע ב״הזמנות״.'
        :'A test request as a customer from your own account: it is saved on the server, appears under Business → Requests for approve/reject, and its status shows under Bookings.')+'</span></p>':'')
  +(needAuth?'<p><span class="badge warn">'+(he?'יש להתחבר כדי לשלוח בקשה לעסק אמיתי':'Sign in to send a request to a real business')+'</span> '
-   +'<button type="button" class="btn soft sm" onclick="closeModal();goAuth(\'customer\')">'+(he?'התחברות / הרשמה':'Sign in / register')+'</button></p>':'')
+   +'<button type="button" class="btn soft sm" onclick="closeModal();goAuth(\'customer\',\'signin\')">'+(he?'התחברות / הרשמה':'Sign in / register')+'</button></p>':'')
  +(note?'<p class="small mut">'+esc(note)+'</p>':'')
  +'<form onsubmit="return submitRequest(event)">'
  +'<label>'+t('chooseSlot')+'</label><div class="slotpick">'+slotHtml+'</div>'
@@ -1333,8 +1337,8 @@ function viewHome(){
   +'<button class="btn soft" onclick="restoreDemo()">'+t('restoreDemo')+'</button></div></div>';
  if(!S.backend.token)html+='<div class="card" style="margin-bottom:14px"><div class="row spread">'
   +'<b>'+(S.lang==='he'?'חדש כאן?':'New here?')+'</b><span class="row">'
-  +'<button class="btn soft" onclick="goAuth(\'customer\')">🙋 '+(S.lang==='he'?'הרשמה כלקוח':'Register as a customer')+'</button>'
-  +'<button class="btn" onclick="goAuth(\'business\')">🏢 '+(S.lang==='he'?'הרשמה כעסק':'Register as a business')+'</button>'
+  +'<button class="btn soft" onclick="goAuth(\'customer\',\'signup\')">🙋 '+(S.lang==='he'?'הרשמה כלקוח':'Register as a customer')+'</button>'
+  +'<button class="btn" onclick="goBizAuth(\'signup\')">🏢 '+(S.lang==='he'?'הרשמה כעסק':'Register as a business')+'</button>'
   +'</span></div></div>';
  html+=intentCard()+filtersHtml();
  html+='<h2 class="sec" id="results">'+t('results')+' ('+res.length+')</h2>';
@@ -1544,7 +1548,32 @@ function bizNav(){
  var items=[['dash','bizDash'],['reg','bizReg'],['svc','bizSvc'],['avail','bizAvail'],['staff','bizStaff'],
   ['req','bizReq'],['ai','bizAI'],['connect','bizConnect'],['fin','bizFin'],['trust','bizTrust'],['plans','bizPlans']];
  var pending=S.requests.filter(function(r){return r.status==='Pending'}).length;
+ var he=S.lang==='he',b=S.backend;
+ var account=isBizAccount()
+  ?'<div class="card bizaccount" style="margin-bottom:14px"><div class="row spread">'
+   +'<span><span class="badge">✓ '+(he?'מחובר לחשבון עסק':'Signed in to business account')+'</span> '
+   +'<b dir="ltr">'+esc((b.user&&b.user.email)||'')+'</b> <span class="small mut">'+esc(b.role)+'</span></span>'
+   +'<button type="button" class="btn soft" onclick="S.mode=\'app\';S.view=\'profile\';render();var el=document.getElementById(\'authcard\');if(el)el.scrollIntoView({behavior:\'smooth\'})">'
+   +(he?'החשבון שלי':'My account')+'</button></div></div>'
+  :b.token
+  ?'<div class="card bizaccount" style="margin-bottom:14px">'
+   +'<b>'+(he?'מחובר כלקוח':'Signed in as a customer')+':</b> <b dir="ltr">'
+   +esc((b.user&&b.user.email)||'')+'</b>'
+   +'<p class="small mut" style="margin:4px 0 12px">'
+   +(he?'לקוח ועסק הם חשבונות נפרדים. כדי לנהל את העסק, עבור לחשבון העסק (הלקוח יתנתק).'
+     :'Customer and business are separate accounts. To manage the business, switch to the business account (the customer will be signed out.')+'</p>'
+   +'<div class="row"><button type="button" class="btn" onclick="switchToBizAccount()">🔐 '
+   +(he?'מעבר לחשבון העסק':'Switch to business account')+'</button></div></div>'
+  :'<div class="card bizaccount" style="margin-bottom:14px">'
+   +'<b>'+(he?'חשבון עסקי':'Business account')+'</b>'
+   +'<p class="small mut" style="margin:4px 0 12px">'+(he?'כבר יש לך עסק? התחבר כדי לנהל שירותים, זמינות ובקשות. עסק חדש? פתח חשבון.'
+     :'Already have a business? Sign in to manage services, availability and requests. New business? Open an account.')+'</p>'
+   +'<div class="row"><button type="button" class="btn" onclick="goBizAuth(\'signin\')">🔐 '
+   +(he?'התחבר לחשבון העסק':'Sign in to business account')+'</button>'
+   +'<button type="button" class="btn soft" onclick="goBizAuth(\'signup\')">🏢 '
+   +(he?'פתח חשבון עסק חדש':'Open a new business account')+'</button></div></div>';
  return '<h2 class="sec" style="margin-top:0">🏢 OPEN NOW BUSINESS</h2>'
+ +account
  +'<div class="card" style="margin-bottom:14px"><div class="row"><b>'+t('selectBiz')+':</b>'
  +(S.providers.length?'<select style="width:auto;flex:1" onchange="S.activeBiz=this.value;render()">'
    +S.providers.map(function(p){return '<option value="'+p.id+'"'+(S.activeBiz===p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select>'
@@ -1719,9 +1748,14 @@ function bizReg(){
     :'<span class="small mut">'+(he?'ברישום העסק השרת יקצה business_owner בצורה מאובטחת ורק אז ייווצר העסק; אם ההקצאה נכשלת תוצג הסיבה המדויקת ושום דבר לא יישמר.':'On registration the server securely assigns business_owner and only then creates the business; if assignment fails you get the exact reason and nothing is saved.')+'</span>')
   +'</p>';
  return edit+'<section class="card"><h3>📝 '+t('regT')+'</h3>'
- +'<div class="steps"><span class="badge">1 · '+(he?'חשבון עסקי':'Business account')+'</span>'
- +'<span class="badge">2 · '+(he?'פרטי העסק':'Business details')+'</span>'
- +'<span class="badge">3 · '+(he?'שירות וזמינות':'Service & availability')+'</span>'
+ +'<div class="steps"><button type="button" class="stepbtn" onclick="bizStepAccount()">'
+ +(isBizAccount()?'✓ ':(S.backend.token?'⇄ ':'🔐 '))+'1 · '+(he?'חשבון עסקי':'Business account')
+ +(isBizAccount()?'':(S.backend.token?(he?' — מעבר לחשבון עסק':' — switch account')
+                                      :(he?' — התחבר':' — sign in')))+'</button>'
+ +'<button type="button" class="stepbtn" onclick="bizStepDetails()">2 · '
+ +(he?'פרטי העסק':'Business details')+'</button>'
+ +'<button type="button" class="stepbtn" onclick="bizStepService()">3 · '
+ +(he?'שירות וזמינות':'Service & availability')+'</button>'
  +'<span class="badge demo">Draft → Pending Verification → Active</span></div>'
  +'<form onsubmit="return registerBiz(event)">'+bizFormFields('bz',d)
  +'<label>'+t('docName')+'</label><input type="text" id="bz-doc" value="'+esc(d.doc||'')+'">'
@@ -1913,7 +1947,7 @@ function bizAvail(){
  if(p.status!=='demo'&&!serverReady())
   banner+='<p><span class="badge warn">'+(he?'לא מחובר לחשבון העסק: משבצת שתוסיף עכשיו תישאר מקומית בלבד ולא תופיע ללקוחות. התחבר כעסק קודם.'
    :'Not signed in as the business: a slot added now stays local only and customers will not see it. Sign in as the business first.')+'</span> '
-   +'<button type="button" class="btn soft sm" onclick="goAuth(\'business\')">'+(he?'התחברות כעסק':'Sign in as business')+'</button></p>';
+   +'<button type="button" class="btn soft sm" onclick="goBizAuth(\'signin\')">'+(he?'התחברות כעסק':'Sign in as business')+'</button></p>';
  return '<section class="card"><h3>🗓️ '+t('availT')+' — '+esc(p.name)+'</h3><p class="small mut">'+t('availNote')+'</p>'+banner
  +pendingAvailHtml(p)+availReportHtml()+(svcs.length?rangeFormHtml(p,svcs):'')
  +(list.length?'<table><tr><th>'+t('date')+'</th><th>'+t('time')+'</th><th>'+t('svcName')+'</th><th>'+t('capacity')+'</th><th></th></tr>'
@@ -2075,7 +2109,7 @@ function pendingAvailHtml(p){
       +'</button>'
      :'<span class="badge warn">'+(he?'ממתין לכניסת בעל העסק: הכתיבה לשרת מותרת רק לחשבון העסק (RLS). מיד אחרי הכניסה שמונה המשבצות ייווצרו אוטומטית וייאמתו מהשרת — בלי פעולה נוספת.'
         :'Waiting for the business owner sign-in: only the business account may write to the server (RLS). Right after sign-in the eight slots are created automatically and verified from the server — no extra step.')+'</span> '
-      +'<button type="button" class="btn soft sm" onclick="goAuth(\'business\')">'
+      +'<button type="button" class="btn soft sm" onclick="goBizAuth(\'signin\')">'
       +(he?'התחברות כעסק':'Sign in as business')+'</button>')
   +'</div>'}
 function rangeFormHtml(p,svcs){
@@ -2414,10 +2448,42 @@ function setAuthIntent(i){S.authIntent=i;onStore('on_auth_intent',i);render()}
 function setAuthMode(m){S.authMode=m;S.authMethod='email';render()}
 function setAuthMethod(m){S.authMethod=m;render();
  if(m==='sms')checkSmsProvider()}
-function goAuth(intent){S.authIntent=intent;onStore('on_auth_intent',intent);
- S.authMethod='email';
+function goAuth(intent,mode){S.authIntent=intent;onStore('on_auth_intent',intent);
+ S.authMethod='email';if(mode)S.authMode=mode;
  S.mode='app';S.view='profile';render();
  var el=document.getElementById('authcard');if(el)el.scrollIntoView({behavior:'smooth'})}
+function captureBizDraft(){ /* keep typed business details when jumping to sign-in */
+ try{if(document.getElementById('bz-name')){var v=readBizForm('bz');
+  if(v.name||v.phone||v.desc)S.bizDraft=v}}catch(e){}}
+function goBizAuth(mode){ /* business sign-in/up stays inside OPEN NOW BUSINESS:
+   the form is at the top of Registration & verification, email focused */
+ captureBizDraft();
+ S.authIntent='business';onStore('on_auth_intent','business');
+ S.authMethod='email';S.authMode=mode==='signup'?'signup':'signin';
+ S.mode='biz';S.bizView='reg';render();
+ setTimeout(function(){var el=document.getElementById('authcard');
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+  var em=document.getElementById('au-email');if(em)em.focus()},60)}
+function isBizAccount(){var b=S.backend;return !!b.token&&(
+ b.accountType==='business'||canCreateBusinessRole(b.role)
+ ||b.role==='business_staff'
+ ||ownBusinesses().some(function(x){return !!x.serverId}))}
+function switchToBizAccount(){ /* customer and business are separate accounts:
+   sign the customer out, then open the business sign-in form in place */
+ signOutBackend();goBizAuth('signin')}
+function bizStepAccount(){if(isBizAccount()){
+  S.mode='app';S.view='profile';render();
+  var el=document.getElementById('authcard');if(el)el.scrollIntoView({behavior:'smooth'})}
+ else if(S.backend.token)switchToBizAccount();
+ else goBizAuth('signin')}
+function bizStepDetails(){var el=document.getElementById('bz-name')
+  ||document.getElementById('eb-name');
+ if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}}
+function bizStepService(){var he=S.lang==='he';
+ if(ownBusinesses().length){S.mode='biz';S.bizView='svc';render();window.scrollTo(0,0)}
+ else{toast(he?'קודם מלא את פרטי העסק ורשום אותו — אחר כך שירות וזמינות.'
+   :'First fill in and register the business details — then service & availability.');
+  bizStepDetails()}}
 function ownBusinesses(){return S.providers.filter(function(x){
  return x.ownerId==='local-user'&&x.status!=='demo'})}
 function routeAfterAuth(){ /* the SERVER account_type decides the landing
@@ -2507,7 +2573,10 @@ function authCardHtml(){
  var sms=S.authMethod==='sms';
  return '<section class="card" id="authcard"><h3>👤 '
  +(sms?(he?'התחברות באמצעות SMS':'Sign in with SMS')
-      :(signup?(he?'הרשמה ל־OPEN NOW':'Join OPEN NOW'):(he?'התחברות ל־OPEN NOW':'Sign in to OPEN NOW')))+'</h3>'
+      :(signup?(S.authIntent==='business'?(he?'פתיחת חשבון עסקי':'Open a business account')
+                                        :(he?'הרשמה ל־OPEN NOW':'Join OPEN NOW'))
+              :(S.authIntent==='business'?(he?'התחברות לחשבון עסק':'Sign in to business account')
+                                        :(he?'התחברות ל־OPEN NOW':'Sign in to OPEN NOW'))))+'</h3>'
  +'<div class="authtabs" role="group" aria-label="'+(he?'שיטת התחברות':'Sign-in method')+'">'
  +'<button type="button" class="'+(sms?'':'on')+'" onclick="setAuthMethod(\'email\')">✉️ '
  +(he?'דוא״ל וסיסמה':'Email & password')+'</button>'
@@ -2516,12 +2585,17 @@ function authCardHtml(){
  +(sms?smsLoginHtml(he)
   :'<div class="choices" role="group" aria-label="'+(he?'סוג חשבון':'Account type')+'">'
  +'<button type="button" class="choice'+(S.authIntent==='customer'?' on':'')+'" onclick="setAuthIntent(\'customer\')">'
- +'<b>🙋 '+(he?'הרשמה כלקוח':'Register as a customer')+'</b><span>'
+ +'<b>🙋 '+(signup?(he?'הרשמה כלקוח':'Register as a customer')
+                 :(he?'כניסה כלקוח':'Sign in as a customer'))+'</b><span>'
  +(he?'חיפוש שירותים, שליחת בקשות ומעקב אחר סטטוס.':'Search services, send requests and track status.')+'</span></button>'
  +'<button type="button" class="choice'+(S.authIntent==='business'?' on':'')+'" onclick="setAuthIntent(\'business\')">'
- +'<b>🏢 '+(he?'הרשמה כעסק / נותן שירות':'Register as a business / provider')+'</b><span>'
- +(he?'פתיחת חשבון עסקי, פרסום שירותים, זמינות וניהול בקשות ב־OPEN NOW BUSINESS.'
-   :'Open a business account, publish services and availability, manage requests in OPEN NOW BUSINESS.')+'</span></button></div>'
+ +'<b>🏢 '+(signup?(he?'הרשמה כעסק / נותן שירות':'Register as a business / provider')
+                 :(he?'כניסה כעסק / נותן שירות':'Sign in as a business / provider'))+'</b><span>'
+ +(signup?(he?'פתיחת חשבון עסקי, פרסום שירותים, זמינות וניהול בקשות ב־OPEN NOW BUSINESS.'
+   :'Open a business account, publish services and availability, manage requests in OPEN NOW BUSINESS.')
+  :(he?'כניסה לחשבון העסק הקיים — שירותים, זמינות ובקשות ב־OPEN NOW BUSINESS.'
+   :'Sign in to your existing business account — services, availability and requests.'))
+ +'</span></button></div>'
  +'<form onsubmit="return submitAuth(event)">'
  +(signup?'<div class="grid grid2"><div><label>'+(he?'שם מלא':'Full name')+'</label>'
    +'<input type="text" id="au-name" required autocomplete="name"></div>'
@@ -2534,7 +2608,8 @@ function authCardHtml(){
  +(signup?'new-password':'current-password')+'"></div></div>'
  +'<div class="row" style="margin-top:12px"><button class="btn" id="au-submit" '+(S.authBusy?'disabled':'')+'>'
  +(signup?(S.authIntent==='business'?(he?'הרשם כעסק':'Sign up as a business'):(he?'הרשם כלקוח':'Sign up as a customer'))
-         :(he?'התחבר':'Sign in'))+'</button>'
+         :(S.authIntent==='business'?(he?'🔐 התחבר כעסק':'🔐 Sign in as a business')
+                                    :(he?'התחבר כלקוח':'Sign in as a customer')))+'</button>'
  +'<button type="button" class="btn soft" onclick="setAuthMode(\''+(signup?'signin':'signup')+'\')">'
  +(signup?(he?'כבר יש לי חשבון — התחברות':'I already have an account — sign in')
          :(he?'אין לי חשבון — הרשמה':'No account yet — sign up'))+'</button></div>'
@@ -3093,8 +3168,8 @@ function dataLayerHtml(){
 function report4Html(){
  var he=S.lang==='he';
  var cols=[
-  ['doneCode',he?['הוסרה תלות CDN: גופנים מהמערכת, תרשים מיקום מקומי במקום Leaflet.','נתוני דוגמה מופרדים, מסומנים, ניתנים להסתרה/הסרה/החזרה בלי לפגוע בנתונים אמיתיים.','שכבת נתונים עם ישויות נפרדות וממשק Backend לא־מחובר מוצהר.','ייצוא/ייבוא JSON של ההפעלה.','דחייה משחררת משבצת; מועד חלופי דורש אישור לקוח; מניעת שליחה כפולה; היסטוריית סטטוס ועדכונים.','הבנת כוונה: תחום, עיר, זמן, דחיפות, תקציב, רב־שירותים.','14 השלבים מוצגים עם סטטוס לכל שלב.','תהליך לקוח↔עסק מול טבלאות on_ ב-Supabase: רישום/עריכת עסק, שירות, זמינות, חיפוש מהשרת, בקשה ב-RPC אטומי, אישור/דחייה/מועד חלופי/ביטול ב-RPC, משיכה ומיזוג מהשרת ורענון תקופתי. החיבור וההתחברות נשמרים אחרי רענון.','יומן זמינות: כמה משבצות לאותו שירות ובאותו יום בשעות שונות, בלי כפילות של אותה משבצת (שירות+תאריך+שעה ייחודי), עריכת משבצת, וחסימת עריכה/מחיקה כשיש הזמנה פעילה — בלקוח ובטריגר שרת.','בקרת צירוף קבצים תוקנה לכפתור נגיש (מחשב+מקלדת) עם בדיקת סוג/גודל והסרה.','תהליך רישום עסק מלא: כניסה כלקוח/כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל), פרטי עסק מלאים (כתובת, תמונות, שעות פעילות, אזורי שירות), שמירה ב־on_businesses עם owner_id ומניעת כפילות, אישור רק אחרי תשובת שרת, כניסה אוטומטית ל־OPEN NOW BUSINESS, וסטטוס Draft/Pending Verification/Active/Suspended בלי סימון מאומת ללא אימות.','זמינות טווח שעות: הוספת יום שלם 09:00–17:00 כ־8 משבצות שעתיות (09:00–16:00) לשירות הראשון, קיבולת לפי הגדרת השירות, בלי כפילויות, נשמר ב־on_availability_slots ומאומת בטעינה מחדש מהשרת עם דוח לכל משבצת. הבקשה לחמישי 31.12.2026 מתבצעת אוטומטית בכניסת בעל העסק (כתיבה לשרת מותרת רק לחשבון העסק לפי RLS).','התחברות SMS בקוד OTP (Supabase Auth): לשונית ״התחברות באמצעות SMS״ לצד דוא״ל/סיסמה, מספר עם קידומת מדינה (E.164), שליחה עם create_user=false כדי לא ליצור חשבון כפול, קישור מספר לחשבון הקיים ב״החשבון שלי״ (phone_change), אימות קוד ו־Session לאותו חשבון עם אותו סוג והרשאות, שגיאות בעברית, והגנת שימוש לרעה (המתנה/מגבלת שליחות/ניסיונות).']
-    :['CDN dependency removed: system fonts, local schematic instead of Leaflet.','Demo data separated, labeled, hide/remove/restore without harming real data.','Data layer with separated entities and a declared disconnected backend interface.','Session JSON export/import.','Rejection releases the slot; alternatives need customer approval; double-submit lock; status history and updates.','Intent: field, city, time, urgency, budget, multi-service.','All 14 stages shown with per-stage status.','Customer↔business flow on Supabase on_ tables: register/edit business, service, availability, server search, atomic RPC request, approve/reject/alternative/cancel RPCs, pull-merge and periodic refresh. Connection and sign-in persist across refresh.','Availability calendar: several slots per service and per day at different times, no duplicate of the same slot (service+date+time unique), slot editing, and edit/delete blocked under active bookings — in the client and in a server guard trigger.','File attachment fixed to an accessible button (desktop+keyboard) with type/size validation and removal.','Full business registration flow: customer/business entry (full name, email, phone, password, email confirmation), full business details (address, photos, opening hours, service areas), save to on_businesses with owner_id and duplicate prevention, confirmation only after the server responds, straight into OPEN NOW BUSINESS, Draft/Pending Verification/Active/Suspended status with no verified mark without verification.','Hours-range availability: add a whole 09:00–17:00 day as 8 hourly slots (09:00–16:00) for the first service, capacity per the service setting, no duplicates, saved to on_availability_slots and verified by re-pull from the server with a per-slot report. The Thursday 31.12.2026 request runs automatically at the business owner sign-in (server writes are owner-only per RLS).','SMS OTP sign-in (Supabase Auth): an SMS tab beside email/password, E.164 phone with country code, create_user=false so no duplicate account is created, phone linking to the existing account under My account (phone_change), code verification into a session for the same account/type/permissions, Hebrew errors, and abuse brakes (cooldown/send cap/attempt cap).']],
+  ['doneCode',he?['הוסרה תלות CDN: גופנים מהמערכת, תרשים מיקום מקומי במקום Leaflet.','נתוני דוגמה מופרדים, מסומנים, ניתנים להסתרה/הסרה/החזרה בלי לפגוע בנתונים אמיתיים.','שכבת נתונים עם ישויות נפרדות וממשק Backend לא־מחובר מוצהר.','ייצוא/ייבוא JSON של ההפעלה.','דחייה משחררת משבצת; מועד חלופי דורש אישור לקוח; מניעת שליחה כפולה; היסטוריית סטטוס ועדכונים.','הבנת כוונה: תחום, עיר, זמן, דחיפות, תקציב, רב־שירותים.','14 השלבים מוצגים עם סטטוס לכל שלב.','תהליך לקוח↔עסק מול טבלאות on_ ב-Supabase: רישום/עריכת עסק, שירות, זמינות, חיפוש מהשרת, בקשה ב-RPC אטומי, אישור/דחייה/מועד חלופי/ביטול ב-RPC, משיכה ומיזוג מהשרת ורענון תקופתי. החיבור וההתחברות נשמרים אחרי רענון.','יומן זמינות: כמה משבצות לאותו שירות ובאותו יום בשעות שונות, בלי כפילות של אותה משבצת (שירות+תאריך+שעה ייחודי), עריכת משבצת, וחסימת עריכה/מחיקה כשיש הזמנה פעילה — בלקוח ובטריגר שרת.','בקרת צירוף קבצים תוקנה לכפתור נגיש (מחשב+מקלדת) עם בדיקת סוג/גודל והסרה.','תהליך רישום עסק מלא: כניסה כלקוח/כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל), פרטי עסק מלאים (כתובת, תמונות, שעות פעילות, אזורי שירות), שמירה ב־on_businesses עם owner_id ומניעת כפילות, אישור רק אחרי תשובת שרת, כניסה אוטומטית ל־OPEN NOW BUSINESS, וסטטוס Draft/Pending Verification/Active/Suspended בלי סימון מאומת ללא אימות.','זמינות טווח שעות: הוספת יום שלם 09:00–17:00 כ־8 משבצות שעתיות (09:00–16:00) לשירות הראשון, קיבולת לפי הגדרת השירות, בלי כפילויות, נשמר ב־on_availability_slots ומאומת בטעינה מחדש מהשרת עם דוח לכל משבצת. הבקשה לחמישי 31.12.2026 מתבצעת אוטומטית בכניסת בעל העסק (כתיבה לשרת מותרת רק לחשבון העסק לפי RLS).','תיקון התחברות עסק: כפתור ״התחבר לחשבון העסק״ בולט בכל מסכי OPEN NOW BUSINESS, שלבי הרישום (1 חשבון עסקי / 2 פרטי העסק / 3 שירות וזמינות) הם כפתורים לחיצים, והתחברות כעסק פותחת טופס כניסה (דוא״ל+סיסמה) בתוך מסך העסקים בלי לאבד פרטים שהוקלדו.','התחברות SMS בקוד OTP (Supabase Auth): לשונית ״התחברות באמצעות SMS״ לצד דוא״ל/סיסמה, מספר עם קידומת מדינה (E.164), שליחה עם create_user=false כדי לא ליצור חשבון כפול, קישור מספר לחשבון הקיים ב״החשבון שלי״ (phone_change), אימות קוד ו־Session לאותו חשבון עם אותו סוג והרשאות, שגיאות בעברית, והגנת שימוש לרעה (המתנה/מגבלת שליחות/ניסיונות).']
+    :['CDN dependency removed: system fonts, local schematic instead of Leaflet.','Demo data separated, labeled, hide/remove/restore without harming real data.','Data layer with separated entities and a declared disconnected backend interface.','Session JSON export/import.','Rejection releases the slot; alternatives need customer approval; double-submit lock; status history and updates.','Intent: field, city, time, urgency, budget, multi-service.','All 14 stages shown with per-stage status.','Customer↔business flow on Supabase on_ tables: register/edit business, service, availability, server search, atomic RPC request, approve/reject/alternative/cancel RPCs, pull-merge and periodic refresh. Connection and sign-in persist across refresh.','Availability calendar: several slots per service and per day at different times, no duplicate of the same slot (service+date+time unique), slot editing, and edit/delete blocked under active bookings — in the client and in a server guard trigger.','File attachment fixed to an accessible button (desktop+keyboard) with type/size validation and removal.','Full business registration flow: customer/business entry (full name, email, phone, password, email confirmation), full business details (address, photos, opening hours, service areas), save to on_businesses with owner_id and duplicate prevention, confirmation only after the server responds, straight into OPEN NOW BUSINESS, Draft/Pending Verification/Active/Suspended status with no verified mark without verification.','Hours-range availability: add a whole 09:00–17:00 day as 8 hourly slots (09:00–16:00) for the first service, capacity per the service setting, no duplicates, saved to on_availability_slots and verified by re-pull from the server with a per-slot report. The Thursday 31.12.2026 request runs automatically at the business owner sign-in (server writes are owner-only per RLS).','Business sign-in fix: a prominent Sign in to business account button on every OPEN NOW BUSINESS screen, the registration steps (1 Business account / 2 Business details / 3 Service & availability) are tappable buttons, and business sign-in opens an email+password sign-in form inside the business area without losing typed details.','SMS OTP sign-in (Supabase Auth): an SMS tab beside email/password, E.164 phone with country code, create_user=false so no duplicate account is created, phone linking to the existing account under My account (phone_change), code verification into a session for the same account/type/permissions, Hebrew errors, and abuse brakes (cooldown/send cap/attempt cap).']],
   ['testedOk',he?['בדיקות אינטראקטיביות מובנות במסך מערכת (כפתור הרצה): חיפוש, רישום עסק, שירות וזמינות, בקשה, חלופה, אישור/דחייה/ביטול, מניעת כפילויות, 11 אזורי עסקים, 14 שלבים — בזיכרון ההפעלה.','עברית RTL ואנגלית LTR.']
     :['Built-in interactive tests in the System screen (run button): search, business registration, service & availability, request, alternative, approve/reject/cancel, duplicate prevention, 11 business areas, 14 stages — in session memory.','Hebrew RTL and English LTR.']],
   ['pendingInfra',he?['בדיקת הרשמה מלאה עם דוא״ל מאומת של הבעלים מקצה לקצה (הרשמה כעסק ← אימות מייל ← כניסה ← הקצאת business_owner ← שמירת עסק ב־on_businesses ← יציאה וכניסה מחדש ← שירות ראשון). הפריסה עצמה אומתה חי ב־30.12.2026: GRANT ו־ADDENDUM 2/3/4 פעילים, on_claim_business_owner קיימת וסגורה ל־anon. ב־30.12.2026 נבדק חי: עסק ראשון (ע.ב גרר) ושירות ראשון (גרירה) כבר שמורים בשרת, וטבלת הזמינות עדיין ריקה — שמונה משבצות 31.12.2026 09:00–17:00 ייווצרו אוטומטית בכניסת בעל העסק הבאה וייאמתו מהשרת.','סליקה ותשלומים.','CONNECT: CRM/POS/ERP/API/Webhooks.','זמינות מאומתת ואימות מסמכים.','הגדרת ספק SMS ב־Supabase (Authentication ← Providers ← Phone: Twilio/MessageBird/Vonage/Textlocal + מפתחות בסודות הפרויקט) ובדיקת שליחה/אימות אמיתית ב־Safari באייפון — עד אז SMS אינו מוצג כפעיל.','BRAIN חיצוני, התראות Push והתראות SMS (נפרד מכניסת OTP).','שלבים 5–14.']
@@ -3153,6 +3228,23 @@ function runSelfTests(){
    &&bizStatusBadge(real).indexOf('Pending Verification')>-1
    &&bizStatusBadge(real).indexOf('✓ מאומת')<0);
   var authHtml=authCardHtml();
+  check('התחברות עסק: כפתור בולט בכל מסכי העסקים ושלבי הרישום לחיצים',
+   bizNav().indexOf("goBizAuth('signin')")>-1
+   &&bizNav().indexOf('התחבר לחשבון העסק')>-1
+   &&bizReg().indexOf('onclick="bizStepAccount()"')>-1
+   &&bizReg().indexOf('onclick="bizStepDetails()"')>-1
+   &&bizReg().indexOf('onclick="bizStepService()"')>-1);
+  S.authMode='signin';S.authIntent='business';
+  var signinHtml=authCardHtml();
+  check('התחברות עסק: טופס כניסה כעסק (לא הרשמה) עם דוא״ל וסיסמה',
+   signinHtml.indexOf('כניסה כעסק')>-1&&signinHtml.indexOf('התחבר כעסק')>-1
+   &&signinHtml.indexOf('au-email')>-1&&signinHtml.indexOf('au-name')<0);
+  S.backend={url:'',anon:'',token:'t',user:{email:'c@test'},role:'customer',accountType:'customer',status:'connected',lastCheck:'',lastError:''};
+  check('לקוח מחובר בעסקים: לא מסומן חשבון עסק, יש מעבר לחשבון העסק',
+   bizNav().indexOf('מחובר כלקוח')>-1&&bizNav().indexOf('מחובר לחשבון עסק')<0
+   &&bizNav().indexOf('switchToBizAccount()')>-1&&!isBizAccount());
+  S.backend.token='';S.backend.user=null;S.backend.role='guest';S.backend.accountType=null;
+  S.authMode='signup';
   check('מסך כניסה: שתי אפשרויות — הרשמה כלקוח / הרשמה כעסק, עם שם מלא וטלפון',
    authHtml.indexOf('הרשמה כלקוח')>-1&&authHtml.indexOf('הרשמה כעסק')>-1
    &&authHtml.indexOf('au-name')>-1&&authHtml.indexOf('au-phone')>-1
