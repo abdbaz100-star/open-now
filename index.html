@@ -128,13 +128,13 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 <div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">OPEN NOW נטען…</h2>
 <p class="mut" style="margin:0">אם המסך נשאר כך יותר מכמה שניות, יופיעו כאן כפתורי שחזור.</p>
-<p class="mut small" style="margin:8px 0 0">גרסה v12 · boot-fix</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v13 · business-registration</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Boot guard (v12): the page must never sit blank. If the main script
+/* Boot guard (v13): the page must never sit blank. If the main script
    fails to parse/run on this browser, or first render throws, show a
    recovery card with a cache-busting reload instead of an empty screen. */
 window.__onBooted=false;window.__onBootError='';
@@ -147,7 +147,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v12 · boot-fix</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v13 · business-registration</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -572,6 +572,25 @@ function bizLifecycle(p){if(!p)return 'pending_verification';
  if(p.status==='rejected'||p.status==='suspended')return 'suspended';
  if(p.status==='draft')return 'draft';
  return 'pending_verification'}
+function bizMissingDetails(p){ /* step 8: what the owner still has to complete */
+ if(!p)return['name'];
+ return[['name',p.name],['desc',p.desc],['address',p.address],['phone',p.phone],
+  ['hours',p.hours],['areas',p.areas]].filter(function(f){
+   return !String(f[1]||'').trim()}).map(function(f){return f[0]})}
+function pruneServerOwnData(){ /* sign-out: server-backed own rows leave local
+   memory, so re-sign-in must reload the business from Supabase (and another
+   user on this device never sees the previous owner's dashboard). Local-only
+   unsaved rows and demo data stay, labeled as before. */
+ var gone={};
+ S.providers=S.providers.filter(function(x){
+  if(x.ownerId==='local-user'&&x.serverId){gone[x.id]=1;return false}return true});
+ S.services=S.services.filter(function(x){return !gone[x.providerId]});
+ S.slots=S.slots.filter(function(x){return !gone[x.providerId]});
+ S.staff=S.staff.filter(function(x){return !gone[x.providerId]});
+ S.requests=S.requests.filter(function(r){return !r.serverId&&!gone[r.providerId]});
+ if(gone[S.activeBiz]){var mine=ownBusinesses();
+  S.activeBiz=mine.length?mine[0].id:(S.providers[0]?S.providers[0].id:null)}
+ runSearch(S.query,true);return Object.keys(gone).length}
 function bizStatusBadge(p){var he=S.lang==='he',lc=bizLifecycle(p);
  if(lc==='demo')return '<span class="badge demo">'+t('demo')+'</span>';
  var map={draft:['Draft — '+(he?'בהקמה, לא מוצג ללקוחות':'being set up, not shown to customers'),'off'],
@@ -1364,7 +1383,8 @@ function bizDash(){
  +(p.phone?'<br>☎️ '+esc(p.phone):'')+'</p>'
  +(p.ownerId==='local-user'&&p.status!=='demo'
    ?'<div class="steps">'
-    +[['svc',S.services.some(function(x){return x.providerId===p.id}),S.lang==='he'?'הוסף שירות':'Add a service'],
+    +[['reg',bizMissingDetails(p).length===0,S.lang==='he'?'השלם פרטי עסק':'Complete business details'],
+      ['svc',S.services.some(function(x){return x.providerId===p.id}),S.services.some(function(x){return x.providerId===p.id})?(S.lang==='he'?'שירותים':'Services'):(S.lang==='he'?'פרסם שירות ראשון':'Publish your first service')],
       ['avail',S.slots.some(function(x){return x.providerId===p.id}),S.lang==='he'?'הגדר זמינות':'Set availability'],
       ['staff',S.staff.some(function(x){return x.providerId===p.id}),S.lang==='he'?'הוסף עובדים':'Add staff'],
       ['req',reqs.length>0,S.lang==='he'?'בקשות מלקוחות':'Customer requests']]
@@ -1602,15 +1622,31 @@ function bizSvc(){
  +'<label>'+t('svcArea')+'</label><input type="text" id="sv-area" value="'+esc(city(p.city)[S.lang])+'">'
  +'<button class="btn" style="margin-top:12px">'+t('addSvc')+'</button></form></section>';
 }
-function addSvc(ev){ev.preventDefault();var p=myBiz();
- var s={id:uid('svc'),providerId:p.id,name:document.getElementById('sv-name').value,cat:document.getElementById('sv-cat').value,
+var svcSaving=false;
+function addSvc(ev){ev.preventDefault();var p=myBiz();if(!p||svcSaving)return false;
+ var he=S.lang==='he';
+ var s={id:'svc-'+newIdem(),providerId:p.id,name:document.getElementById('sv-name').value.trim(),cat:document.getElementById('sv-cat').value,
   price:+document.getElementById('sv-price').value||0,duration:+document.getElementById('sv-dur').value||60,
   area:document.getElementById('sv-area').value,active:true,demo:p.status==='demo'};
- S.services.push(s);audit('business','Service added: '+s.name,s.id);toast(t('added'));
- runSearch(S.query,true);render();
- if(serverReady()&&p.status!=='demo')ensureSvc(s).then(function(){
-   toast(S.lang==='he'?'השירות נשמר בשרת':'Service saved on server');pullSoon()},
-  function(e){serverErr(e)});
+ if(!s.name)return false;
+ if(S.services.some(function(x){return x.providerId===p.id&&x.active
+   &&x.name.trim().toLowerCase()===s.name.toLowerCase()})){
+  toast(he?'כבר קיים שירות פעיל בשם הזה בעסק — לא נוצר כפול.':'An active service with this name already exists — no duplicate created.');return false}
+ if(!serverReady()||p.status==='demo'){ /* local only, labeled as such */
+  S.services.push(s);audit('business','Service added locally only: '+s.name,s.id);
+  toast(he?'השירות נוסף בהפעלה זו בלבד — לא נשמר בשרת. התחבר כעסק כדי לפרסם ב־Supabase.'
+           :'Service added this session only — not saved on the server. Sign in as a business to publish on Supabase.');
+  runSearch(S.query,true);render();return false}
+ /* signed in: publish only after the server confirms the on_services row;
+    on failure the local copy is rolled back and the exact error shown */
+ svcSaving=true;S.services.push(s);render();
+ ensureSvc(s).then(function(){svcSaving=false;
+   audit('business','Service published on server: '+s.name,s.id);
+   toast(he?'השירות פורסם ונשמר בשרת':'Service published and saved on the server');
+   runSearch(S.query,true);render();pullSoon()},
+  function(e){svcSaving=false;
+   S.services=S.services.filter(function(x){return x.id!==s.id});
+   serverErr(e);runSearch(S.query,true);render()});
  return false}
 function toggleSvc(id){var s=svc(id);s.active=!s.active;audit('business','Service '+(s.active?'enabled':'disabled')+': '+s.name,id);
  runSearch(S.query,true);render();
@@ -1850,13 +1886,13 @@ function viewSystem(){
    'Stage 3: natural search with intent, results, map, filters, bookings center, MY OPEN NOW, profile, Hebrew/English RTL/LTR.',
    'Stage 4: dashboard, registration & verification, services, double-booking-proof capacity, staff & shifts, approve/reject/alternative, Business AI, finance, trust, plans.',
    'Connected flow: a registered business appears in search; a customer request lands in the business inbox; business approval updates the bookings center.'];
- var pend=he?['פריסת ה־Backend בפרויקט Supabase של הבעלים ובדיקת חיבור חיה; עד אז הנתונים בהפעלה זו בלבד ואינם מסונכרנים.',
+ var pend=he?['בדיקת הרשמת עסק מלאה עם דוא״ל מאומת של הבעלים (ה־Backend עצמו פרוס ואומת חי ב־30.12.2026, כולל ADDENDUM 4).',
    'סליקה ותשלומים — TRUST & PAY ממתין לספק מורשה. לא מתבצע חיוב.',
    'OPEN NOW CONNECT: CRM / POS / ERP / API / Webhooks — ללא חיבור פעיל.',
    'זמינות מאומתת ואימות מסמכי עסק בשרת.',
    'התראות Push/SMS, מודל AI חיצוני לניתוח תמונה ומסמך.',
    'שלב 5 — LIVE CAPACITY NETWORK: רשת קיבולת חיה בין ספקים.']
-  :['Deploying the backend to the owner Supabase project with a live health check; until then data lives in this session only and is not synced.',
+  :['A full business-registration test with an owner verified email (the backend itself is deployed and was verified live on 2026-12-30, including ADDENDUM 4).',
    'Clearing and payments — TRUST & PAY awaits an authorized provider. No charges occur.',
    'OPEN NOW CONNECT: CRM / POS / ERP / API / Webhooks — no active connection.',
    'Verified availability and server-side business document verification.',
@@ -2161,14 +2197,14 @@ function backendHtml(){
  var pend=S.outbox.filter(function(o){return o.status!=='synced'}).length;
  var rows=[
   [he?'מסד נתונים (Postgres)':'Database (Postgres)','on_profiles · on_businesses · on_business_members · on_services · on_availability_slots · on_requests · on_request_history · on_payments · on_reviews · on_attachments · on_audit_log · on_idempotency_keys'+(he?' — קידומת on_ בכל הטבלאות, כדי לחלוק פרויקט Supabase אחד עם DO IT בלי התנגשות שמות':' — on_ prefix on every table, so one Supabase project can be shared with DO IT with no name conflicts')],
-  [he?'הרשמה והתחברות':'Auth',he?'Supabase Auth (דוא״ל/סיסמה). בהרשמה נשמר account_type (לקוח/עסק) ב־on_profiles והתפקיד תמיד מתחיל customer. בהרשמת עסק, לאחר אימות דוא״ל והתחברות, השרת מקצה business_owner דרך on_claim_business_owner והפרופיל נטען מחדש מהשרת. לקוח נשאר customer. אין שינוי תפקיד בצד הלקוח, ב־user_metadata או ב־PATCH, ואין מפתח service-role בדפדפן. דורש הרצה חד־פעמית של ADDENDUM 4 בסוף schema.sql. התחברות SMS: קוד OTP דרך Supabase Auth עם create_user=false — רק מספר שכבר קושר לחשבון קיים (קישור ב״החשבון שלי״ אחרי כניסת דוא״ל, אימות phone_change) נכנס לאותו חשבון, אותו account_type ואותו role, בלי חשבון כפול. הגנה: המתנה 60 שנ׳ בין שליחות, עד 5 שליחות ב־15 דק׳ ו־5 ניסיונות קוד בלקוח, ובנוסף מגבלות הקצב של Supabase. SMS אינו מוצג כפעיל עד שספק SMS מוגדר ב־Supabase (Authentication ← Providers ← Phone) ונבדקה שליחה אמיתית.'
-   :'Supabase Auth (email/password). Signup persists account_type (customer/business) on on_profiles and role always starts as customer. For a business account, after email confirmation and sign-in the server assigns business_owner via on_claim_business_owner and the profile is reloaded from the server. Customers stay customer. No client-side role flip, no user_metadata/PATCH role change, no service-role key in the browser. Requires the one-time ADDENDUM 4 at the end of schema.sql. SMS sign-in: Supabase Auth OTP with create_user=false — only a number already linked to an existing account (linked under My account after email sign-in, phone_change verification) enters that same account, same account_type and role, no duplicate. Abuse brakes: 60s between sends, max 5 sends/15min and 5 code attempts client-side, plus Supabase rate limits. SMS is not shown as active until an SMS provider is configured in Supabase (Authentication → Providers → Phone) and a real send is tested.'],
-  [he?'רישום עסק':'Business registration',he?'כניסה: הרשמה כלקוח או כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל) ← פרטי עסק (שם, קטגוריה, תיאור, כתובת, טלפון עסקי, תמונות, שעות פעילות, אזורי שירות) ← שמירה ב־on_businesses עם owner_id, בלי כפילות, אישור רק אחרי תשובת שרת ← כניסה אוטומטית ל־OPEN NOW BUSINESS. סטטוס: Draft / Pending Verification / Active / Suspended; מאומת רק לאחר אימות. שדות הכתובת/שעות/אזורים/תמונות והסטטוס דורשים הרצה חד־פעמית של ADDENDUM 3 בסוף schema.sql.'
-   :'Entry: register as customer or as business (full name, email, phone, password, email confirmation) → business details (name, category, description, address, business phone, photos, opening hours, service areas) → saved to on_businesses with owner_id, no duplicates, confirmation only after the server responds → straight into OPEN NOW BUSINESS. Status: Draft / Pending Verification / Active / Suspended; verified only after verification. Address/hours/areas/photos/status need the one-time ADDENDUM 3 at the end of schema.sql.'],
+  [he?'הרשמה והתחברות':'Auth',he?'Supabase Auth (דוא״ל/סיסמה). בהרשמה נשמר account_type (לקוח/עסק) ב־on_profiles והתפקיד תמיד מתחיל customer. בהרשמת עסק, לאחר אימות דוא״ל והתחברות, השרת מקצה business_owner דרך on_claim_business_owner והפרופיל נטען מחדש מהשרת. לקוח נשאר customer. אין שינוי תפקיד בצד הלקוח, ב־user_metadata או ב־PATCH, ואין מפתח service-role בדפדפן. ADDENDUM 4 נפרס ואומת חי בפרויקט ב־30.12.2026 (הפונקציה קיימת; ל־anon אין הרשאת ביצוע, כמתוכנן). התחברות SMS: קוד OTP דרך Supabase Auth עם create_user=false — רק מספר שכבר קושר לחשבון קיים (קישור ב״החשבון שלי״ אחרי כניסת דוא״ל, אימות phone_change) נכנס לאותו חשבון, אותו account_type ואותו role, בלי חשבון כפול. הגנה: המתנה 60 שנ׳ בין שליחות, עד 5 שליחות ב־15 דק׳ ו־5 ניסיונות קוד בלקוח, ובנוסף מגבלות הקצב של Supabase. SMS אינו מוצג כפעיל עד שספק SMS מוגדר ב־Supabase (Authentication ← Providers ← Phone) ונבדקה שליחה אמיתית.'
+   :'Supabase Auth (email/password). Signup persists account_type (customer/business) on on_profiles and role always starts as customer. For a business account, after email confirmation and sign-in the server assigns business_owner via on_claim_business_owner and the profile is reloaded from the server. Customers stay customer. No client-side role flip, no user_metadata/PATCH role change, no service-role key in the browser. ADDENDUM 4 is deployed and was verified live on 2026-12-30 (function exists; anon has no execute grant, as designed). SMS sign-in: Supabase Auth OTP with create_user=false — only a number already linked to an existing account (linked under My account after email sign-in, phone_change verification) enters that same account, same account_type and role, no duplicate. Abuse brakes: 60s between sends, max 5 sends/15min and 5 code attempts client-side, plus Supabase rate limits. SMS is not shown as active until an SMS provider is configured in Supabase (Authentication → Providers → Phone) and a real send is tested.'],
+  [he?'רישום עסק':'Business registration',he?'כניסה: הרשמה כלקוח או כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל) ← פרטי עסק (שם, קטגוריה, תיאור, כתובת, טלפון עסקי, תמונות, שעות פעילות, אזורי שירות) ← שמירה ב־on_businesses עם owner_id, בלי כפילות, אישור רק אחרי תשובת שרת ← כניסה אוטומטית ל־OPEN NOW BUSINESS. סטטוס: Draft / Pending Verification / Active / Suspended; מאומת רק לאחר אימות. שדות הכתובת/שעות/אזורים/תמונות והסטטוס (ADDENDUM 3) נפרסו ואומתו חי ב־30.12.2026.'
+   :'Entry: register as customer or as business (full name, email, phone, password, email confirmation) → business details (name, category, description, address, business phone, photos, opening hours, service areas) → saved to on_businesses with owner_id, no duplicates, confirmation only after the server responds → straight into OPEN NOW BUSINESS. Status: Draft / Pending Verification / Active / Suspended; verified only after verification. Address/hours/areas/photos/status (ADDENDUM 3) are deployed and were verified live on 2026-12-30.'],
   [he?'הרשאות':'Roles / RLS',he?'customer · business_owner · business_staff · admin — RLS: לקוח רואה רק את שלו, עסק רק את שלו. יצירת עסק ב־on_businesses דורשת בשרת owner_id של המשתמש המחובר + role=business_owner/admin; משתמש רגיל לא יכול ליצור עסק בשם אחר ולא יכול להפוך את עצמו ל־admin (אין הרשאת כתיבה לעמודת role + טריגר הגנה). כניסה מחדש משחזרת את התפקיד האמיתי מ־on_profiles.'
    :'customer · business_owner · business_staff · admin — RLS: customers see only their own, a business only its own. Creating an on_businesses row requires owner_id = the authenticated user AND server role business_owner/admin; a regular user cannot create a business for someone else and cannot make themselves admin (no write grant on the role column + guard trigger). Re-sign-in restores the true role from on_profiles.'],
   [he?'מניעת כפילויות אטומית':'Atomic idempotency','on_create_request: idempotency_key + FOR UPDATE על המשבצת + booked<=capacity'],
-  [he?'מודל זמינות':'Availability model',he?'משבצת = שירות+תאריך+שעה (ייחודי בשרת): כמה משבצות לאותו שירות ובאותו יום, בלי כפילות של אותה משבצת. עריכה/מחיקה חסומות עם הזמנה פעילה, ו־booked נכתב רק דרך RPC. נדרש להריץ פעם אחת את ADDENDUM 2 בסוף schema.sql ב־SQL Editor.':'A slot is service+date+time (unique on the server): many slots per service and per day, never the same slot twice. Edit/delete are blocked under active bookings and booked is RPC-only. Run ADDENDUM 2 at the end of schema.sql once in the SQL Editor.'],
+  [he?'מודל זמינות':'Availability model',he?'משבצת = שירות+תאריך+שעה (ייחודי בשרת): כמה משבצות לאותו שירות ובאותו יום, בלי כפילות של אותה משבצת. עריכה/מחיקה חסומות עם הזמנה פעילה, ו־booked נכתב רק דרך RPC. ADDENDUM 2 נפרס ואומת חי ב־30.12.2026.':'A slot is service+date+time (unique on the server): many slots per service and per day, never the same slot twice. Edit/delete are blocked under active bookings and booked is RPC-only. ADDENDUM 2 is deployed and was verified live on 2026-12-30.'],
   [he?'סנכרון':'Sync',(he?'Push: עסקים/שירותים/משבצות/בקשות/סטטוסים/ביקורות + Pull ומיזוג מהשרת. פעולה מסומנת synced רק אחרי שהועלתה בפועל; עובדים בלי חשבון נשארים ממתינים. ממתינות: ':'Push businesses/services/slots/requests/statuses/reviews + pull & merge. Synced only after actual upload; staff without accounts stay pending. Pending: ')+pend],
   [he?'יומן ביקורת':'Audit',(he?'שרשרת Hash מקומית + on_audit_log append-only בשרת. רשומות: ':'Local hash chain + append-only server on_audit_log. Records: ')+S.audit.length],
   [he?'קבצים':'Files',he?'Bucket פרטי on-attachments, עד 10MB, מטא־דאטה ב־on_attachments':'Private bucket on-attachments, 10MB cap, metadata in on_attachments'],
@@ -2409,7 +2445,12 @@ function refreshCatalog(){ /* search entry points always re-pull the real catalo
 function signOutBackend(){ON_BACKEND.signOut();
  S.sms.step='phone';S.sms.code='';S.sms.error='';S.sms.attempts=0;
  S.linkSms.step='phone';S.linkSms.code='';S.linkSms.error='';S.linkSms.attempts=0;
- audit('system','Signed out','');render()}
+ pruneServerOwnData(); /* business returns only via a fresh server pull */
+ S.mode='app';S.view='home';
+ audit('system','Signed out; server-backed own data cleared locally','');
+ toast(S.lang==='he'?'התנתקת — העסק נשמר בשרת ויחזור בכניסה הבאה לחשבון העסקי'
+                    :'Signed out — your business stays on the server and returns at next sign-in');
+ render();pullSoon()}
 function syncNow(){var he=S.lang==='he';
  ON_SYNC.flush().then(function(r){return ON_SYNC.pull().then(function(pl){
    audit('system','Sync done: '+r.done+' ok, '+r.failed+' failed, pulled '+pl.businesses+' businesses/'+pl.requests+' requests','');
@@ -2467,8 +2508,8 @@ function report4Html(){
     :['CDN dependency removed: system fonts, local schematic instead of Leaflet.','Demo data separated, labeled, hide/remove/restore without harming real data.','Data layer with separated entities and a declared disconnected backend interface.','Session JSON export/import.','Rejection releases the slot; alternatives need customer approval; double-submit lock; status history and updates.','Intent: field, city, time, urgency, budget, multi-service.','All 14 stages shown with per-stage status.','Customer↔business flow on Supabase on_ tables: register/edit business, service, availability, server search, atomic RPC request, approve/reject/alternative/cancel RPCs, pull-merge and periodic refresh. Connection and sign-in persist across refresh.','Availability calendar: several slots per service and per day at different times, no duplicate of the same slot (service+date+time unique), slot editing, and edit/delete blocked under active bookings — in the client and in a server guard trigger.','File attachment fixed to an accessible button (desktop+keyboard) with type/size validation and removal.','Full business registration flow: customer/business entry (full name, email, phone, password, email confirmation), full business details (address, photos, opening hours, service areas), save to on_businesses with owner_id and duplicate prevention, confirmation only after the server responds, straight into OPEN NOW BUSINESS, Draft/Pending Verification/Active/Suspended status with no verified mark without verification.','SMS OTP sign-in (Supabase Auth): an SMS tab beside email/password, E.164 phone with country code, create_user=false so no duplicate account is created, phone linking to the existing account under My account (phone_change), code verification into a session for the same account/type/permissions, Hebrew errors, and abuse brakes (cooldown/send cap/attempt cap).']],
   ['testedOk',he?['בדיקות אינטראקטיביות מובנות במסך מערכת (כפתור הרצה): חיפוש, רישום עסק, שירות וזמינות, בקשה, חלופה, אישור/דחייה/ביטול, מניעת כפילויות, 11 אזורי עסקים, 14 שלבים — בזיכרון ההפעלה.','עברית RTL ואנגלית LTR.']
     :['Built-in interactive tests in the System screen (run button): search, business registration, service & availability, request, alternative, approve/reject/cancel, duplicate prevention, 11 business areas, 14 stages — in session memory.','Hebrew RTL and English LTR.']],
-  ['pendingInfra',he?['הרצה חד-פעמית של קטע ה-GRANT ופונקציות המועד החלופי בסוף schema.sql ב-SQL Editor (הטבלאות קיימות בשרת; בבדיקה חיה 30.12.2026 הוחזר permission denied), ואז בדיקת שני חשבונות אמיתיים (לקוח ועסק) מקצה לקצה.','הרצה חד-פעמית של ADDENDUM 2 (מודל משבצות הזמינות) בסוף schema.sql ב-SQL Editor — עד אז האכיפה בשרת היא מהגרסה הקודמת והלקוח מונע כפילות מקומית.','סליקה ותשלומים.','CONNECT: CRM/POS/ERP/API/Webhooks.','זמינות מאומתת ואימות מסמכים.','הגדרת ספק SMS ב־Supabase (Authentication ← Providers ← Phone: Twilio/MessageBird/Vonage/Textlocal + מפתחות בסודות הפרויקט) ובדיקת שליחה/אימות אמיתית ב־Safari באייפון — עד אז SMS אינו מוצג כפעיל.','BRAIN חיצוני, התראות Push והתראות SMS (נפרד מכניסת OTP).','שלבים 5–14.']
-    :['One-time run of the GRANT + alternative-time functions section at the end of schema.sql in the SQL Editor (tables exist on the server; a live check on 2026-12-30 returned permission denied), then a real two-account (customer + business) end-to-end test.','One-time run of ADDENDUM 2 (availability-slot model) at the end of schema.sql in the SQL Editor — until then server enforcement is the previous version and the client prevents duplicates locally.','Clearing and payments.','CONNECT: CRM/POS/ERP/API/Webhooks.','Verified availability and document verification.','Configuring an SMS provider in Supabase (Authentication → Providers → Phone: Twilio/MessageBird/Vonage/Textlocal + keys in project secrets) and a real send/verify test in iPhone Safari — until then SMS is not shown as active.','External BRAIN, Push and SMS notifications (separate from OTP sign-in).','Stages 5–14.']],
+  ['pendingInfra',he?['בדיקת הרשמה מלאה עם דוא״ל מאומת של הבעלים מקצה לקצה (הרשמה כעסק ← אימות מייל ← כניסה ← הקצאת business_owner ← שמירת עסק ב־on_businesses ← יציאה וכניסה מחדש ← שירות ראשון). הפריסה עצמה אומתה חי ב־30.12.2026: GRANT ו־ADDENDUM 2/3/4 פעילים, on_claim_business_owner קיימת וסגורה ל־anon, ועדיין אין עסק אמיתי בשרת.','סליקה ותשלומים.','CONNECT: CRM/POS/ERP/API/Webhooks.','זמינות מאומתת ואימות מסמכים.','הגדרת ספק SMS ב־Supabase (Authentication ← Providers ← Phone: Twilio/MessageBird/Vonage/Textlocal + מפתחות בסודות הפרויקט) ובדיקת שליחה/אימות אמיתית ב־Safari באייפון — עד אז SMS אינו מוצג כפעיל.','BRAIN חיצוני, התראות Push והתראות SMS (נפרד מכניסת OTP).','שלבים 5–14.']
+    :['Full registration test with an owner verified email end to end (business signup, email confirmation, sign-in, business_owner assignment, on_businesses save, sign-out/re-sign-in, first service). Deployment itself was verified live on 2026-12-30: GRANTs and ADDENDUM 2/3/4 are active, on_claim_business_owner exists and is closed to anon, and there is still no real business on the server.','Clearing and payments.','CONNECT: CRM/POS/ERP/API/Webhooks.','Verified availability and document verification.','Configuring an SMS provider in Supabase (Authentication → Providers → Phone: Twilio/MessageBird/Vonage/Textlocal + keys in project secrets) and a real send/verify test in iPhone Safari — until then SMS is not shown as active.','External BRAIN, Push and SMS notifications (separate from OTP sign-in).','Stages 5–14.']],
   ['notDone',he?['אין ספקים אמיתיים עדיין — רק דוגמאות מסומנות ומה שתזין בהפעלה.','מיקום לפי מרכז עיר בקירוב, לא כתובת מדויקת.','GPS עלול להיחסם במסגרת; בחירת עיר ידנית קיימת.']
     :['No real providers yet — only labeled demos and what you enter this session.','City-center approximate location, not exact address.','GPS may be blocked in-frame; manual city choice exists.']]];
  return '<h2 class="sec">📋 '+t('report4')+'</h2><div class="grid grid2">'
@@ -2795,6 +2836,18 @@ function runSelfTests(){
     verification:'pending',is_demo:false}],services:[],slots:[],reviews:[]});
   check('קטלוג לא משנה role מקומית: בעל עסק עם role=customer נשאר customer עד הקצאת שרת',
    S.backend.role==='customer');
+  check('השלמת פרטי עסק: חסרים מזוהים, מלא עובר',
+   bizMissingDetails({name:'x'}).length===5
+   &&bizMissingDetails({name:'x',desc:'d',address:'a',phone:'1',hours:'h',areas:'z'}).length===0);
+  S.activeBiz='biz-own-1';S.mode='biz';S.bizView='dash';
+  var dashHtml=bizDash();
+  check('לוח עסקי: שלב השלמת פרטים ושירות ראשון מוצגים',
+   dashHtml.indexOf('השלם פרטי עסק')>-1&&dashHtml.indexOf('פרסם שירות ראשון')>-1);
+  var demoCount=S.providers.filter(function(x){return x.status==='demo'}).length;
+  pruneServerOwnData();
+  check('יציאה מהחשבון: עסק שרת של הבעלים יוצא מהזיכרון, דוגמה נשארת',
+   !prov('biz-own-1')&&!S.services.some(function(x){return x.providerId==='biz-own-1'})
+   &&S.providers.filter(function(x){return x.status==='demo'}).length===demoCount);
   S.backend.user=null;S.backend.role='guest';
   S.mode='app';S.view='home';render();
   var ab=document.querySelector('button[aria-label="צירוף קובץ"]');
@@ -2874,7 +2927,17 @@ try{
   var after=function(){return ON_SYNC.pull().then(function(pl){
    audit('system','Pulled from server: '+pl.businesses+' businesses, '+pl.requests+' requests','');
    render()},function(e){S.backend.lastError=e.message;render()})};
-  if(S.backend.refresh)return ON_BACKEND.refreshSession().then(after,function(){
+  if(S.backend.refresh)return ON_BACKEND.refreshSession().then(function(){
+   /* returning signed-in user: reload role/account_type from the server,
+      claim business_owner if a business account still lacks it, pull the
+      business back from Supabase and land in OPEN NOW BUSINESS */
+   var wantsBusiness=S.backend.accountType==='business'
+    ||(S.authIntent==='business'&&S.backend.accountType==null);
+   var claim=(wantsBusiness&&!canCreateBusinessRole(S.backend.role))
+    ?ensureBusinessRole().catch(function(e){S.backend.lastError=e.message})
+    :Promise.resolve();
+   return claim.then(after).then(function(){
+    if(S.backend.token)routeAfterAuth()})},function(){
    S.backend.refresh='';onStore('on_refresh',null);return after()});
   return after()})
  .catch(function(e){S.backend.lastError=e.message;
