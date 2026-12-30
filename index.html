@@ -124,11 +124,46 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
   <button class="langbtn" id="langbtn" onclick="toggleLang()">EN</button>
 </div></header>
 <div id="netbar"></div><div id="hero"></div>
-<main class="wrap" id="main"></main>
+<main class="wrap" id="main"><section class="card" id="bootcard" style="margin-top:22px;text-align:center;padding:34px 18px">
+<div style="font-size:34px" aria-hidden="true">⏳</div>
+<h2 style="margin:10px 0 6px">OPEN NOW נטען…</h2>
+<p class="mut" style="margin:0">אם המסך נשאר כך יותר מכמה שניות, יופיעו כאן כפתורי שחזור.</p>
+<p class="mut small" style="margin:8px 0 0">גרסה v12 · boot-fix</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script>
+/* Boot guard (v12): the page must never sit blank. If the main script
+   fails to parse/run on this browser, or first render throws, show a
+   recovery card with a cache-busting reload instead of an empty screen. */
+window.__onBooted=false;window.__onBootError='';
+function onRecoveryHtml(msg){
+ return '<section class="card" style="margin-top:22px;text-align:center;padding:30px 18px">'
+ +'<div style="font-size:34px" aria-hidden="true">⚠️</div>'
+ +'<h2 style="margin:10px 0 6px">המסך לא נטען</h2>'
+ +'<p class="mut" style="margin:0 0 6px">משהו עצר את הטעינה בדפדפן הזה. לחץ רענון — זה טוען את הגרסה החדשה ועוקף מטמון ישן.</p>'
+ +(msg?'<p class="small mono" style="margin:0 0 12px;direction:ltr">'+String(msg).replace(/[<>&]/g,'')+'</p>':'')
+ +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
+ +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
+ +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v12 · boot-fix</p></section>'}
+function onHardReload(){
+ try{if(/github\.io$/.test(location.hostname)){
+  location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
+ location.reload()}
+function onClearSavedReload(){
+ try{['on_url','on_anon','on_refresh','on_auth_intent'].forEach(function(k){
+  try{localStorage.removeItem(k)}catch(e){}})}catch(e){}
+ onHardReload()}
+function onShowRecovery(msg){
+ var m=document.getElementById('main');
+ if(m&&!window.__onBooted)m.innerHTML=onRecoveryHtml(msg||window.__onBootError)}
+window.addEventListener('error',function(e){
+ if(!window.__onBooted){window.__onBootError=(e&&e.message)||'script error';
+  setTimeout(function(){onShowRecovery()},300)}});
+setTimeout(function(){if(!window.__onBooted)onShowRecovery()},5000);
+</script>
 <script>
 /* ============ OPEN NOW — Stages 1-4, one connected system (in-session) ============ */
 var CITIES=[
@@ -2790,6 +2825,16 @@ function toggleLang(){setLang(S.lang==='he'?'en':'he')}
 function setMode(m){S.mode=m;render();window.scrollTo(0,0)}
 function setView(v){S.view=v;render();window.scrollTo(0,0)}
 function render(){
+ try{renderInner()}catch(e){
+  var m=document.getElementById('main');
+  var empty=!m||!m.innerHTML||m.innerHTML.indexOf('bootcard')>-1;
+  if(empty){window.__onBooted=false;onShowRecovery(e&&e.message)}
+  else{var nb=document.getElementById('netbar');
+   if(nb)nb.innerHTML='<div class="netbar off">⚠ '+(S.lang==='he'
+    ?'שגיאת תצוגה — המסך הקודם נשמר. רענן אם זה חוזר.'
+    :'Display error — previous screen kept. Reload if it repeats.')+'</div>'}
+  if(window.console&&console.error)console.error(e)}}
+function renderInner(){
  var nb=document.getElementById('netbar');
  if(nb)nb.innerHTML='<div class="netbar '+(S.online?'on':'off')+'">'+(S.online?'● ':'⚠ ')+t(S.online?'online':'offline')+'</div>';
  document.getElementById('modeseg').innerHTML=[['app','app'],['biz','biz'],['sys','sys']].map(function(m){
@@ -2812,10 +2857,14 @@ function render(){
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
 window.addEventListener('online',function(){S.online=true;audit('system','Back online (backend still not connected)','');render()});
 window.addEventListener('offline',function(){S.online=false;audit('system','Offline — local session continues','');render()});
-seedDemo();
-runSearch('',true);
-audit('system','OPEN NOW started — Stages 1-4','');
-render();
+try{
+ seedDemo();
+ runSearch('',true);
+ audit('system','OPEN NOW started — Stages 1-4','');
+ render();
+ if(document.getElementById('main').innerHTML.indexOf('bootcard')===-1)
+  window.__onBooted=true;
+}catch(e){window.__onBootError=(e&&e.message)||'boot error';onShowRecovery()}
 /* boot against the real server: health, restore sign-in, pull catalog/requests */
 (function bootBackend(){
  if(!ON_BACKEND.configured())return;
