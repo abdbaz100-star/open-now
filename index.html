@@ -128,13 +128,13 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 <div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">OPEN NOW נטען…</h2>
 <p class="mut" style="margin:0">אם המסך נשאר כך יותר מכמה שניות, יופיעו כאן כפתורי שחזור.</p>
-<p class="mut small" style="margin:8px 0 0">גרסה v13 · business-registration</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v14 · first-business-registration</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Boot guard (v13): the page must never sit blank. If the main script
+/* Boot guard (v14): the page must never sit blank. If the main script
    fails to parse/run on this browser, or first render throws, show a
    recovery card with a cache-busting reload instead of an empty screen. */
 window.__onBooted=false;window.__onBootError='';
@@ -147,7 +147,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v13 · business-registration</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v14 · first-business-registration</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -357,7 +357,7 @@ function onLoad(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 var S={lang:'he',mode:'app',view:'home',bizView:'dash',providers:[],services:[],slots:[],staff:[],requests:[],audit:[],addresses:[],
  myCity:'beersheba',query:'',intent:null,results:null,sort:'rel',onlyAvail:false,bookFilter:'All',activeBiz:null,plan:'Starter',
  prefs:{notif:true,loc:false,save:true},country:'IL · ₪ ILS',attachName:'',attachImg:'',attachSize:0,seq:100,outbox:[],backend:{url:onLoad('on_url')||ON_DEFAULT_URL,anon:onLoad('on_anon')||ON_DEFAULT_KEY,token:'',refresh:onLoad('on_refresh'),user:null,role:'guest',accountType:null,status:'configured',lastCheck:'',lastError:''},demo:true,showDemo:true,notifications:[],online:navigator.onLine,selfTest:null,
- catalog:{state:'idle',businesses:0,services:0,error:'',at:''},authIntent:(onLoad('on_auth_intent')==='business'?'business':'customer'),authMode:'signup',bizDraft:null,bizSaving:false,
+ catalog:{state:'idle',businesses:0,services:0,error:'',at:''},authIntent:(onLoad('on_auth_intent')==='business'?'business':'customer'),authMode:'signup',bizDraft:null,bizSaving:false,authBusy:false,pendingEmail:onLoad('on_pending_email'),emailMailAt:0,recovery:false,
  authMethod:'email', /* email | sms — email/password always stays available */
  sms:{step:'phone',phone:'',code:'',busy:false,error:'',attempts:0,lastSentAt:0,sends:[],provider:'unknown',providerName:''},
  linkSms:{step:'phone',phone:'',code:'',busy:false,error:'',attempts:0,lastSentAt:0}};
@@ -403,7 +403,7 @@ var ON_BACKEND={connected:false,
   onStore('on_url',S.backend.url);onStore('on_anon',S.backend.anon);
   return this.loadProfile()},
  auth:function(mode,email,password,meta){var self=this;
-  var path=mode==='signup'?'/auth/v1/signup':'/auth/v1/token?grant_type=password';
+  var path=mode==='signup'?'/auth/v1/signup'+authRedirectQuery():'/auth/v1/token?grant_type=password';
   var body={email:email,password:password};
   if(mode==='signup'&&meta)body.data=meta; /* display_name/phone/account_type -> user_metadata; role stays customer server-side */
   return this.call(path,{method:'POST',body:JSON.stringify(body)})
@@ -416,6 +416,12 @@ var ON_BACKEND={connected:false,
     never silently fork into a duplicate phone account. Linking happens
     while signed in (PUT /auth/v1/user {phone} + phone_change OTP), which
     keeps the same user id, on_profiles row, account_type and role. */
+ resendConfirmation:function(email){return this.call('/auth/v1/resend'+authRedirectQuery(),
+   {method:'POST',body:JSON.stringify({type:'signup',email:email})})},
+ recoverPassword:function(email){return this.call('/auth/v1/recover'+authRedirectQuery(),
+   {method:'POST',body:JSON.stringify({email:email})})},
+ updatePassword:function(pw){return this.call('/auth/v1/user',
+   {method:'PUT',body:JSON.stringify({password:pw})})},
  smsSettings:function(){return this.call('/auth/v1/settings')},
  sendSmsOtp:function(phone){return this.call('/auth/v1/otp',
    {method:'POST',body:JSON.stringify(smsOtpPayload(phone))})},
@@ -466,6 +472,61 @@ var ON_BACKEND={connected:false,
 function serverReady(){return ON_BACKEND.connected&&!!S.backend.token&&!!(S.backend.user&&S.backend.user.id)}
 function serverErr(e){S.backend.lastError=e.message;
  toast((S.lang==='he'?'שגיאת שרת: ':'Server error: ')+e.message)}
+/* ---------- email confirmation / recovery helpers (pure, self-tested) ----
+   Supabase mails a confirmation link that lands back here with the session
+   in the URL hash (#access_token=...&type=signup). The client must adopt
+   that session (and clean the hash) or the owner confirms the email yet
+   stays signed out. redirect_to only works for URLs allowlisted in
+   Supabase Auth URL Configuration; otherwise Supabase falls back to its
+   Site URL, the confirmation still applies, and manual sign-in works. */
+function authRedirectUrlFrom(origin,pathname){
+ if(!/^https?:\/\//.test(origin||''))return '';
+ return origin+(pathname||'/')}
+function authRedirectQuery(){
+ try{var u=authRedirectUrlFrom(location.origin,location.pathname);
+  return u?'?redirect_to='+encodeURIComponent(u):''}catch(e){return ''}}
+function parseAuthHash(hash){
+ var h=String(hash||'').replace(/^#/,'');
+ if(!h||(h.indexOf('access_token=')<0&&h.indexOf('error')<0))return null;
+ var out={};h.split('&').forEach(function(pair){
+  var i=pair.indexOf('=');if(i<0)return;
+  try{out[pair.slice(0,i)]=decodeURIComponent(pair.slice(i+1).replace(/\+/g,' '))}
+  catch(e){out[pair.slice(0,i)]=pair.slice(i+1)}});
+ return out}
+function signupAlreadyRegistered(d){ /* GoTrue answers a confirmed existing
+   email with an obfuscated user whose identities list is empty: that is
+   NOT a new registration and must not be shown as "confirm your email" */
+ return !!(d&&!d.access_token&&Array.isArray(d.identities)&&d.identities.length===0)}
+function authErrorMessage(e,he){
+ var m=((e&&e.code)||'')+' '+((e&&e.message)||'');
+ if(/email_not_confirmed|email not confirmed|confirm your email/i.test(m))
+  return he?'הדוא״ל טרם אומת — פתח את מייל האישור מ־Supabase ולחץ על הקישור, או שלח מייל אישור חדש בכפתור למטה. עדיין לא מחובר.'
+           :'Email not confirmed yet — open the Supabase confirmation email and click the link, or resend it with the button below. Not signed in yet.';
+ if(/invalid_credentials|invalid login credentials/i.test(m))
+  return he?'דוא״ל או סיסמה שגויים. בדוק ונסה שוב, או שחזר סיסמה בכפתור למטה.'
+           :'Wrong email or password. Check and retry, or recover your password below.';
+ if(/user_already_exists|already registered|already exists/i.test(m))
+  return he?'הדוא״ל הזה כבר רשום — לא נוצר חשבון כפול. התחבר עם הסיסמה שלך.'
+           :'This email is already registered — no duplicate account was created. Sign in with your password.';
+ if(/weak_password|password should be|password.*at least/i.test(m))
+  return he?'הסיסמה חלשה מדי לשרת — בחר סיסמה ארוכה יותר (לפחות 6 תווים) ונסה שוב.'
+           :'Password too weak for the server — choose a longer one (at least 6 characters) and retry.';
+ if(/over_email_send_rate_limit|rate limit|too many|429/i.test(m))
+  return he?'נשלחו יותר מדי מיילים כרגע. המתן כמה דקות ונסה שוב.'
+           :'Too many emails sent right now. Wait a few minutes and retry.';
+ if(/otp_expired|link.*expired|expired.*link/i.test(m))
+  return he?'הקישור במייל פג תוקף — שלח מייל אישור חדש בכפתור למטה.'
+           :'The email link has expired — resend a confirmation email below.';
+ if(/signup.*disabled|signups not allowed/i.test(m))
+  return he?'ההרשמה סגורה כרגע בשרת (Supabase Auth). שום חשבון לא נוצר.'
+           :'Signups are disabled on the server (Supabase Auth). No account was created.';
+ if(/invalid.*email|email.*invalid|unable to validate email/i.test(m))
+  return he?'כתובת הדוא״ל לא תקינה — בדוק אותה ונסה שוב.'
+           :'The email address is invalid — check it and retry.';
+ if(/failed to fetch|network|load failed/i.test(m))
+  return he?'אין חיבור לשרת כרגע — שום דבר לא נשלח ולא נוצר חשבון. בדוק את החיבור ונסה שוב.'
+           :'No connection to the server — nothing was sent and no account was created. Check your connection and retry.';
+ return (he?'הפעולה נכשלה בשרת: ':'The server rejected the request: ')+((e&&e.message)||m)}
 /* ---------- SMS OTP helpers (pure, self-tested) ---------- */
 var SMS_COOLDOWN_MS=60000,SMS_MAX_SENDS=5,SMS_SEND_WINDOW_MS=15*60000,SMS_MAX_ATTEMPTS=5;
 function normalizeE164(raw){ /* require an explicit country code: +9725… */
@@ -1365,6 +1426,25 @@ function bizNav(){
    +'" onclick="S.bizView=\''+i[0]+'\';render()">'+t(i[1])+(i[0]==='req'&&pending?' ('+pending+')':'')+'</button>'}).join('')+'</div>';
 }
 function myBiz(){return prov(S.activeBiz)}
+function firstBizChecklist(p){ /* honest end-to-end state from real server
+   facts only: each line is checked only when the server proved it */
+ if(!p||p.ownerId!=='local-user'||p.status==='demo')return '';
+ var he=S.lang==='he',u=S.backend.user||{};
+ var svcOk=S.services.some(function(x){return x.providerId===p.id&&x.serverId});
+ var slotOk=S.slots.some(function(x){return x.providerId===p.id&&x.serverId});
+ var rows=[
+  [!!(u.email_confirmed_at||u.confirmed_at),he?'דוא״ל מאומת':'Email confirmed'],
+  [canCreateBusinessRole(S.backend.role),he?'השרת הקצה business_owner':'Server assigned business_owner'],
+  [!!p.serverId,he?'העסק שמור ב־on_businesses עם owner_id שלך':'Business saved in on_businesses with your owner_id'],
+  [bizMissingDetails(p).length===0,he?'פרטי העסק הושלמו':'Business details completed'],
+  [svcOk,he?'שירות ראשון פורסם בשרת':'First service published on the server'],
+  [slotOk,he?'זמינות נשמרה בשרת':'Availability saved on the server']];
+ return '<section class="card"><h3>✅ '+(he?'בדיקת רישום עסק ראשון':'First business registration check')+'</h3>'
+ +rows.map(function(r){return '<div class="row" style="padding:5px 0">'
+   +'<span class="badge '+(r[0]?'':'demo')+'">'+(r[0]?'✓':'○')+'</span><span>'+esc(r[1])+'</span></div>'}).join('')
+ +'<p class="small mut">'+(he?'סטטוס: ':'Status: ')+bizStatusBadge(p)+' '
+ +(he?'העסק לא מסומן מאומת עד אימות בשרת. יציאה וכניסה מחדש טוענות את העסק מהשרת לחשבון זה.'
+     :'Not marked verified until server verification. Sign-out and re-sign-in reload this business from the server.')+'</p></section>'}
 function bizDash(){
  var p=myBiz();if(!p)return '<div class="card empty">'+t('noBiz')+'</div>';
  var reqs=S.requests.filter(function(r){return r.providerId===p.id});
@@ -1394,7 +1474,8 @@ function bizDash(){
       :'<p class="small"><span class="badge warn">'+(S.lang==='he'?'טרם נשמר בשרת — התחבר כעסק ורשום/ערוך כדי לשמור ב־Supabase':'Not saved on the server yet — sign in as a business and register/edit to save on Supabase')+'</span></p>')
    :'')
  +'<div class="small mut">'+t('kCap')+': '+used+'/'+totalCap+' ('+pct+'%)</div>'
- +'<div class="progress"><i style="width:'+pct+'%"></i></div></section>';
+ +'<div class="progress"><i style="width:'+pct+'%"></i></div></section>'
+ +firstBizChecklist(p);
 }
 function bizFormFields(prefix,v){
  var he=S.lang==='he';v=v||{};
@@ -1476,7 +1557,7 @@ function editBiz(ev){
    toast((S.lang==='he'?'הפרופיל עודכן בשרת':'Profile updated on server')+extraFieldsNote(p)
     +(ph.error?(S.lang==='he'?' התמונות לא הועלו: ':' Photos were not uploaded: ')+ph.error:''));
    render();pullSoon()},
-   function(e){S.bizSaving=false;serverErr(e);render()});
+   function(e){S.bizSaving=false;serverErr(e);render();pullSoon()});
  return false}
 function publishBiz(){ /* draft -> pending_verification (owner action);
    active/suspended/verified are admin/verification decisions only */
@@ -1551,6 +1632,8 @@ function registerBiz(ev){
  if(S.bizSaving)return false; /* double-submit lock */
  var v=readBizForm('bz');
  if(!v.name)return false;
+ if(!v.phone){toast(he?'מלא טלפון עסקי — הוא נדרש ללקוחות ולמניעת עסק כפול. אפשר לשמור טיוטה בלי טלפון.'
+   :'Enter a business phone — customers need it and it prevents a duplicate business. A draft can be saved without it.');return false}
  var dup=findOwnDuplicate(v.name,v.phone,null);
  if(dup){S.activeBiz=dup.id;S.bizView='reg';
   toast(he?'כבר קיים בחשבונך עסק בשם ובטלפון האלה — נפתח לעריכה, לא נוצר כפול.'
@@ -1620,7 +1703,8 @@ function bizSvc(){
  +'<div><label>'+t('svcPrice')+'</label><input type="number" id="sv-price" min="0" value="0"></div>'
  +'<div><label>'+t('svcDur')+'</label><input type="number" id="sv-dur" min="5" value="60"></div></div>'
  +'<label>'+t('svcArea')+'</label><input type="text" id="sv-area" value="'+esc(city(p.city)[S.lang])+'">'
- +'<button class="btn" style="margin-top:12px">'+t('addSvc')+'</button></form></section>';
+ +'<button class="btn" style="margin-top:12px" '+(svcSaving?'disabled':'')+'>'
+ +(svcSaving?(S.lang==='he'?'מפרסם בשרת…':'Publishing…'):t('addSvc'))+'</button></form></section>';
 }
 var svcSaving=false;
 function addSvc(ev){ev.preventDefault();var p=myBiz();if(!p||svcSaving)return false;
@@ -1640,13 +1724,24 @@ function addSvc(ev){ev.preventDefault();var p=myBiz();if(!p||svcSaving)return fa
  /* signed in: publish only after the server confirms the on_services row;
     on failure the local copy is rolled back and the exact error shown */
  svcSaving=true;S.services.push(s);render();
- ensureSvc(s).then(function(){svcSaving=false;
+ ensureBiz(p).then(function(){
+  return ON_BACKEND.call('/rest/v1/on_services?select=name,active&business_id=eq.'
+   +p.serverId+'&active=eq.true')})
+ .then(function(rows){
+  if((rows||[]).some(function(r){return String(r.name||'').trim().toLowerCase()
+      ===s.name.trim().toLowerCase()})){
+   var dupErr=new Error(he?'כבר קיים בשרת שירות פעיל בשם הזה בעסק — לא נוצר כפול.'
+     :'An active service with this name already exists on the server — no duplicate created.');
+   dupErr.userMessage=true;throw dupErr}
+  return ensureSvc(s)})
+ .then(function(){svcSaving=false;
    audit('business','Service published on server: '+s.name,s.id);
    toast(he?'השירות פורסם ונשמר בשרת':'Service published and saved on the server');
    runSearch(S.query,true);render();pullSoon()},
   function(e){svcSaving=false;
    S.services=S.services.filter(function(x){return x.id!==s.id});
-   serverErr(e);runSearch(S.query,true);render()});
+   if(e.userMessage)toast(e.message);else serverErr(e);
+   runSearch(S.query,true);render()});
  return false}
 function toggleSvc(id){var s=svc(id);s.active=!s.active;audit('business','Service '+(s.active?'enabled':'disabled')+': '+s.name,id);
  runSearch(S.query,true);render();
@@ -1734,7 +1829,8 @@ function addSlot(ev){ev.preventDefault();var p=myBiz();
  runSearch(S.query,true);render();
  if(serverReady()&&p.status!=='demo')ensureSlot(sl).then(function(){
    toast(S.lang==='he'?'הזמינות נשמרה בשרת':'Availability saved on server');pullSoon()},
-  function(e){serverErr(e)});
+  function(e){S.slots=S.slots.filter(function(x){return x.id!==sl.id});
+   serverErr(e);runSearch(S.query,true);render()});
  return false}
 function delSlot(id){var sl=slot(id);
  if(sl&&slotActiveRefs(id)){toast(t('inUse'));return}
@@ -1748,6 +1844,7 @@ function bizStaff(){
  var p=myBiz();if(!p)return '<div class="card empty">'+t('noBiz')+'</div>';
  var list=S.staff.filter(function(s){return s.providerId===p.id});
  return '<section class="card"><h3>👥 '+t('staffT')+' — '+esc(p.name)+'</h3>'
+ +'<p><span class="badge demo">'+(S.lang==='he'?'עובדים בהפעלה זו בלבד — טרם נשמרים בשרת (דורש חשבון לכל עובד)':'Staff in this session only — not saved on the server yet (needs an account per staff member)')+'</span></p>'
  +(list.length?'<table><tr><th>'+t('staffName')+'</th><th>'+t('role')+'</th><th>'+t('shift')+'</th><th></th></tr>'
   +list.map(function(s){return '<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.role)+'</td><td>'+esc(s.shift)
    +'</td><td><button class="btn soft" onclick="delStaff(\''+s.id+'\')">'+t('del')+'</button></td></tr>'}).join('')+'</table>':'<p class="mut">—</p>')
@@ -2014,6 +2111,10 @@ function authCardHtml(){
  if(b.token)return '<section class="card" id="authcard"><h3>👤 '+(he?'החשבון שלי':'My account')+'</h3>'
   +'<p class="mut">'+esc(b.profileName||'')+(b.profileName?' · ':'')+esc((b.user&&b.user.email)||'')
   +(b.profilePhone?' · '+esc(b.profilePhone):'')+' · '+esc(b.role)+'</p>'
+  +(S.recovery?'<form onsubmit="return submitNewPassword(event)"><label>'
+    +(he?'סיסמה חדשה':'New password')+'</label>'
+    +'<input type="password" id="au-newpass" required dir="ltr" minlength="6" autocomplete="new-password">'
+    +'<button class="btn" style="margin-top:10px">'+(he?'שמור סיסמה חדשה':'Save new password')+'</button></form>':'')
   +(ownBusinesses().length?'<p><span class="badge">🏢 '+esc(ownBusinesses()[0].name)+'</span> '+bizStatusBadge(ownBusinesses()[0])+'</p>'
     +'<button class="btn" onclick="S.mode=\'biz\';S.bizView=\'dash\';render()">'+(he?'כניסה ל־OPEN NOW BUSINESS':'Open OPEN NOW BUSINESS')+'</button> '
    :'<button class="btn" onclick="S.authIntent=\'business\';S.mode=\'biz\';S.bizView=\'reg\';render()">🏢 '+(he?'רישום עסק חדש':'Register a new business')+'</button> ')
@@ -2045,16 +2146,21 @@ function authCardHtml(){
    +'<div><label>'+(he?'טלפון':'Phone')+'</label>'
    +'<input type="tel" id="au-phone" required autocomplete="tel"></div></div>':'')
  +'<div class="grid grid2"><div><label>'+(he?'כתובת דוא״ל':'Email')+'</label>'
- +'<input type="email" id="au-email" required dir="ltr" autocomplete="username"></div>'
+ +'<input type="email" id="au-email" required dir="ltr" autocomplete="username" value="'+esc(S.pendingEmail||'')+'"></div>'
  +'<div><label>'+(he?'סיסמה':'Password')+'</label>'
  +'<input type="password" id="au-pass" required dir="ltr" minlength="6" autocomplete="'
  +(signup?'new-password':'current-password')+'"></div></div>'
- +'<div class="row" style="margin-top:12px"><button class="btn" id="au-submit">'
+ +'<div class="row" style="margin-top:12px"><button class="btn" id="au-submit" '+(S.authBusy?'disabled':'')+'>'
  +(signup?(S.authIntent==='business'?(he?'הרשם כעסק':'Sign up as a business'):(he?'הרשם כלקוח':'Sign up as a customer'))
          :(he?'התחבר':'Sign in'))+'</button>'
  +'<button type="button" class="btn soft" onclick="setAuthMode(\''+(signup?'signin':'signup')+'\')">'
  +(signup?(he?'כבר יש לי חשבון — התחברות':'I already have an account — sign in')
          :(he?'אין לי חשבון — הרשמה':'No account yet — sign up'))+'</button></div>'
+ +(!signup?'<div class="row" style="margin-top:8px">'
+   +'<button type="button" class="btn soft" onclick="resendConfirmation()" '+(S.authBusy?'disabled':'')+'>✉️ '
+   +(he?'שלח מייל אישור חדש':'Resend confirmation email')+'</button>'
+   +'<button type="button" class="btn soft" onclick="recoverPassword()" '+(S.authBusy?'disabled':'')+'>🔑 '
+   +(he?'שכחתי סיסמה':'Forgot password')+'</button></div>':'')
  +'<p class="small mut">'+(signup
    ?(he?'ההרשמה יוצרת חשבון ב־Supabase Auth. אם נדרש אימות דוא״ל, יישלח אליך מייל אישור — אשר אותו ואז התחבר כאן; הבחירה '+(S.authIntent==='business'?'״עסק״':'״לקוח״')+' תישמר ותועבר למסך הנכון. אחרי ההתחברות אפשר לקשר מספר טלפון ב״החשבון שלי״ ולהתחבר גם ב־SMS.'
      :'Signup creates a Supabase Auth account. If email confirmation is required you will get a confirmation email — confirm it, then sign in here; your '+(S.authIntent==='business'?'business':'customer')+' choice is remembered. After signing in you can link a phone number under "My account" and also sign in with SMS.')
@@ -2197,8 +2303,8 @@ function backendHtml(){
  var pend=S.outbox.filter(function(o){return o.status!=='synced'}).length;
  var rows=[
   [he?'מסד נתונים (Postgres)':'Database (Postgres)','on_profiles · on_businesses · on_business_members · on_services · on_availability_slots · on_requests · on_request_history · on_payments · on_reviews · on_attachments · on_audit_log · on_idempotency_keys'+(he?' — קידומת on_ בכל הטבלאות, כדי לחלוק פרויקט Supabase אחד עם DO IT בלי התנגשות שמות':' — on_ prefix on every table, so one Supabase project can be shared with DO IT with no name conflicts')],
-  [he?'הרשמה והתחברות':'Auth',he?'Supabase Auth (דוא״ל/סיסמה). בהרשמה נשמר account_type (לקוח/עסק) ב־on_profiles והתפקיד תמיד מתחיל customer. בהרשמת עסק, לאחר אימות דוא״ל והתחברות, השרת מקצה business_owner דרך on_claim_business_owner והפרופיל נטען מחדש מהשרת. לקוח נשאר customer. אין שינוי תפקיד בצד הלקוח, ב־user_metadata או ב־PATCH, ואין מפתח service-role בדפדפן. ADDENDUM 4 נפרס ואומת חי בפרויקט ב־30.12.2026 (הפונקציה קיימת; ל־anon אין הרשאת ביצוע, כמתוכנן). התחברות SMS: קוד OTP דרך Supabase Auth עם create_user=false — רק מספר שכבר קושר לחשבון קיים (קישור ב״החשבון שלי״ אחרי כניסת דוא״ל, אימות phone_change) נכנס לאותו חשבון, אותו account_type ואותו role, בלי חשבון כפול. הגנה: המתנה 60 שנ׳ בין שליחות, עד 5 שליחות ב־15 דק׳ ו־5 ניסיונות קוד בלקוח, ובנוסף מגבלות הקצב של Supabase. SMS אינו מוצג כפעיל עד שספק SMS מוגדר ב־Supabase (Authentication ← Providers ← Phone) ונבדקה שליחה אמיתית.'
-   :'Supabase Auth (email/password). Signup persists account_type (customer/business) on on_profiles and role always starts as customer. For a business account, after email confirmation and sign-in the server assigns business_owner via on_claim_business_owner and the profile is reloaded from the server. Customers stay customer. No client-side role flip, no user_metadata/PATCH role change, no service-role key in the browser. ADDENDUM 4 is deployed and was verified live on 2026-12-30 (function exists; anon has no execute grant, as designed). SMS sign-in: Supabase Auth OTP with create_user=false — only a number already linked to an existing account (linked under My account after email sign-in, phone_change verification) enters that same account, same account_type and role, no duplicate. Abuse brakes: 60s between sends, max 5 sends/15min and 5 code attempts client-side, plus Supabase rate limits. SMS is not shown as active until an SMS provider is configured in Supabase (Authentication → Providers → Phone) and a real send is tested.'],
+  [he?'הרשמה והתחברות':'Auth',he?'Supabase Auth (דוא״ל/סיסמה). בהרשמה נשמר account_type (לקוח/עסק) ב־on_profiles והתפקיד תמיד מתחיל customer. בהרשמת עסק, לאחר אימות דוא״ל והתחברות, השרת מקצה business_owner דרך on_claim_business_owner והפרופיל נטען מחדש מהשרת. לקוח נשאר customer. אין שינוי תפקיד בצד הלקוח, ב־user_metadata או ב־PATCH, ואין מפתח service-role בדפדפן. ADDENDUM 4 נפרס ואומת חי בפרויקט ב־30.12.2026 (הפונקציה קיימת; ל־anon אין הרשאת ביצוע, כמתוכנן). קישור אישור המייל חוזר לאפליקציה עם Session ב־hash ונקלט אוטומטית; יש שליחת מייל אישור חוזרת ושחזור סיסמה, והרשמה עם דוא״ל קיים לא יוצרת כפול. כדי שהקישור יחזור לכאן צריך להוסיף את כתובת האתר ב־Supabase ← Authentication ← URL Configuration (Redirect URLs); בלי זה האישור עדיין תקף ומתחברים ידנית. התחברות SMS: קוד OTP דרך Supabase Auth עם create_user=false — רק מספר שכבר קושר לחשבון קיים (קישור ב״החשבון שלי״ אחרי כניסת דוא״ל, אימות phone_change) נכנס לאותו חשבון, אותו account_type ואותו role, בלי חשבון כפול. הגנה: המתנה 60 שנ׳ בין שליחות, עד 5 שליחות ב־15 דק׳ ו־5 ניסיונות קוד בלקוח, ובנוסף מגבלות הקצב של Supabase. SMS אינו מוצג כפעיל עד שספק SMS מוגדר ב־Supabase (Authentication ← Providers ← Phone) ונבדקה שליחה אמיתית.'
+   :'Supabase Auth (email/password). Signup persists account_type (customer/business) on on_profiles and role always starts as customer. For a business account, after email confirmation and sign-in the server assigns business_owner via on_claim_business_owner and the profile is reloaded from the server. Customers stay customer. No client-side role flip, no user_metadata/PATCH role change, no service-role key in the browser. ADDENDUM 4 is deployed and was verified live on 2026-12-30 (function exists; anon has no execute grant, as designed). The confirmation-email link returns here with a session in the hash and is adopted automatically; confirmation resend and password recovery exist, and signup with an existing email creates no duplicate. For the link to return here, add this site URL under Supabase → Authentication → URL Configuration (Redirect URLs); without it confirmation still applies and manual sign-in works. SMS sign-in: Supabase Auth OTP with create_user=false — only a number already linked to an existing account (linked under My account after email sign-in, phone_change verification) enters that same account, same account_type and role, no duplicate. Abuse brakes: 60s between sends, max 5 sends/15min and 5 code attempts client-side, plus Supabase rate limits. SMS is not shown as active until an SMS provider is configured in Supabase (Authentication → Providers → Phone) and a real send is tested.'],
   [he?'רישום עסק':'Business registration',he?'כניסה: הרשמה כלקוח או כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל) ← פרטי עסק (שם, קטגוריה, תיאור, כתובת, טלפון עסקי, תמונות, שעות פעילות, אזורי שירות) ← שמירה ב־on_businesses עם owner_id, בלי כפילות, אישור רק אחרי תשובת שרת ← כניסה אוטומטית ל־OPEN NOW BUSINESS. סטטוס: Draft / Pending Verification / Active / Suspended; מאומת רק לאחר אימות. שדות הכתובת/שעות/אזורים/תמונות והסטטוס (ADDENDUM 3) נפרסו ואומתו חי ב־30.12.2026.'
    :'Entry: register as customer or as business (full name, email, phone, password, email confirmation) → business details (name, category, description, address, business phone, photos, opening hours, service areas) → saved to on_businesses with owner_id, no duplicates, confirmation only after the server responds → straight into OPEN NOW BUSINESS. Status: Draft / Pending Verification / Active / Suspended; verified only after verification. Address/hours/areas/photos/status (ADDENDUM 3) are deployed and were verified live on 2026-12-30.'],
   [he?'הרשאות':'Roles / RLS',he?'customer · business_owner · business_staff · admin — RLS: לקוח רואה רק את שלו, עסק רק את שלו. יצירת עסק ב־on_businesses דורשת בשרת owner_id של המשתמש המחובר + role=business_owner/admin; משתמש רגיל לא יכול ליצור עסק בשם אחר ולא יכול להפוך את עצמו ל־admin (אין הרשאת כתיבה לעמודת role + טריגר הגנה). כניסה מחדש משחזרת את התפקיד האמיתי מ־on_profiles.'
@@ -2275,7 +2381,75 @@ function finishAuthFlow(label,fullName,phone){var he=S.lang==='he';
   .then(function(){
    toast((he?'מחובר כ־':'Signed in as ')+label+' · '+S.backend.role);
    routeAfterAuth()})}
+function authEmailFromForm(){
+ var el=document.getElementById('au-email');
+ return ((el&&el.value)||S.pendingEmail||'').trim()}
+function emailMailGuard(he){ /* one mail per minute from this screen */
+ if(S.authBusy)return false;
+ var left=60-Math.floor((Date.now()-(S.emailMailAt||0))/1000);
+ if(S.emailMailAt&&left>0){toast(he?('אפשר לשלוח מייל חדש בעוד '+left+' שניות.')
+   :('A new email can be sent in '+left+' seconds.'));return false}
+ return true}
+function resendConfirmation(){var he=S.lang==='he',email=authEmailFromForm();
+ if(!email){toast(he?'מלא דוא״ל קודם':'Enter your email first');return}
+ if(!emailMailGuard(he))return;
+ S.authBusy=true;S.pendingEmail=email;onStore('on_pending_email',email);render();
+ ON_BACKEND.resendConfirmation(email).then(function(){
+  S.authBusy=false;S.emailMailAt=Date.now();S.backend.status='confirmation_pending';
+  audit('system','Confirmation email resent to '+email,'');
+  toast(he?'אם החשבון ממתין לאימות, נשלח מייל אישור חדש ל־'+email
+          :'If the account awaits confirmation, a new confirmation email was sent to '+email);
+  render()},
+  function(e){S.authBusy=false;S.backend.lastError=authErrorMessage(e,he);render()})}
+function recoverPassword(){var he=S.lang==='he',email=authEmailFromForm();
+ if(!email){toast(he?'מלא דוא״ל קודם':'Enter your email first');return}
+ if(!emailMailGuard(he))return;
+ S.authBusy=true;render();
+ ON_BACKEND.recoverPassword(email).then(function(){
+  S.authBusy=false;S.emailMailAt=Date.now();
+  audit('system','Password recovery email requested for '+email,'');
+  toast(he?'אם קיים חשבון עם הדוא״ל הזה, נשלח קישור לשחזור סיסמה ל־'+email
+          :'If an account exists for this email, a recovery link was sent to '+email);
+  render()},
+  function(e){S.authBusy=false;S.backend.lastError=authErrorMessage(e,he);render()})}
+function submitNewPassword(ev){ev.preventDefault();var he=S.lang==='he';
+ var el=document.getElementById('au-newpass'),pw=el?el.value:'';
+ if(pw.length<6){toast(he?'סיסמה של לפחות 6 תווים':'At least 6 characters');return false}
+ if(S.authBusy)return false;S.authBusy=true;render();
+ ON_BACKEND.updatePassword(pw).then(function(){
+  S.authBusy=false;S.recovery=false;
+  audit('system','Password updated via recovery link','');
+  toast(he?'הסיסמה עודכנה בשרת':'Password updated on the server');
+  return finishAuthFlow((S.backend.user&&S.backend.user.email)||'','','')},
+  function(e){S.authBusy=false;S.backend.lastError=authErrorMessage(e,he);render()});
+ return false}
+function handleAuthHash(){ /* confirmation / recovery link landing here */
+ var h=parseAuthHash(location.hash);if(!h)return null;
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(h.error||h.error_description){
+  S.backend.lastError=authErrorMessage({code:h.error_code||h.error||'',
+   message:h.error_description||h.error||''},S.lang==='he');
+  S.mode='app';S.view='profile';S.authMode='signin';S.authMethod='email';
+  render();return null}
+ if(!h.access_token)return null;
+ var he=S.lang==='he';
+ if(h.type==='recovery')S.recovery=true;
+ return ON_BACKEND.adoptSession({access_token:h.access_token,
+   refresh_token:h.refresh_token||''})
+  .then(function(){
+   audit('system','Email link session adopted (type '+(h.type||'signup')
+    +'), server role '+S.backend.role+', account_type '+(S.backend.accountType||'unknown'),'');
+   S.pendingEmail='';onStore('on_pending_email',null);
+   if(S.recovery){S.mode='app';S.view='profile';
+    toast(he?'בחר סיסמה חדשה':'Choose a new password');
+    return ON_SYNC.pull().catch(function(){}).then(function(){render()})}
+   toast(he?'הדוא״ל אומת — מחובר':'Email confirmed — signed in');
+   return finishAuthFlow((S.backend.user&&S.backend.user.email)||'','','')})
+  .then(function(){return true},
+   function(e){S.backend.lastError=authErrorMessage(e,he);
+    S.mode='app';S.view='profile';render();return false})}
 function authBackend(mode){var he=S.lang==='he';
+ if(S.authBusy)return; /* double-submit lock across re-renders */
  var emailEl=document.getElementById('au-email')||document.getElementById('be-email');
  var passEl=document.getElementById('au-pass')||document.getElementById('be-pass');
  var nameEl=document.getElementById('au-name'),phoneEl=document.getElementById('au-phone');
@@ -2284,17 +2458,31 @@ function authBackend(mode){var he=S.lang==='he';
  if(!email||!pass){toast(he?'מלא דוא״ל וסיסמה':'Enter email and password');return}
  if(mode==='signup'&&(!fullName||!phone)){toast(he?'מלא שם מלא וטלפון':'Enter full name and phone');return}
  if(!ON_BACKEND.configured()){S.backend.lastError=he?'אין שרת מוגדר — הזן כתובת ומפתח ובדוק חיבור קודם.':'No server configured — enter URL + key and test the connection first.';render();return}
+ S.authBusy=true;
  var btn=document.getElementById('au-submit');
- if(btn){if(btn.disabled)return;btn.disabled=true;btn.textContent=he?'רגע…':'One moment…'}
+ if(btn){btn.disabled=true;btn.textContent=he?'רגע…':'One moment…'}
  var meta=mode==='signup'?authSignupMeta(fullName,phone,S.authIntent):null;
- ON_BACKEND.auth(mode,email,pass,meta).then(function(){
-   if(!S.backend.token){audit('system','Auth '+mode+': confirmation pending, still guest','');
-    S.authMode='signin';
-    toast(he?'נרשמת — אשר את המייל ואז התחבר. עדיין לא מחובר.':'Registered — confirm your email, then sign in. Not signed in yet.');
+ ON_BACKEND.auth(mode,email,pass,meta).then(function(d){
+   S.authBusy=false;
+   if(!S.backend.token){
+    S.pendingEmail=email;onStore('on_pending_email',email);S.authMode='signin';
+    if(mode==='signup'&&signupAlreadyRegistered(d)){
+     S.backend.status='configured';
+     S.backend.lastError=authErrorMessage({code:'user_already_exists'},he);
+     audit('system','Signup with already-registered email — no duplicate created','');
+     toast(S.backend.lastError);render();return}
+    audit('system','Auth '+mode+': confirmation pending, still guest','');
+    toast(he?'נרשמת — אשר את המייל מ־Supabase ואז התחבר כאן. עדיין לא מחובר. אם המייל לא הגיע, שלח אישור חדש.'
+            :'Registered — confirm the Supabase email, then sign in here. Not signed in yet. If it did not arrive, resend it.');
     render();return}
+   S.pendingEmail='';onStore('on_pending_email',null);
    audit('system','Auth '+mode+' OK, server role '+S.backend.role+', account_type '+(S.backend.accountType||'unknown')+', intent '+S.authIntent,'');
    return finishAuthFlow(email,fullName,phone)})
- .catch(function(e){S.backend.lastError=(he?'ההתחברות נכשלה: ':'Auth failed: ')+e.message;render()})}
+ .catch(function(e){S.authBusy=false;
+   if(/email_not_confirmed|email not confirmed/i.test(((e&&e.code)||'')+' '+((e&&e.message)||''))){
+    S.pendingEmail=email;onStore('on_pending_email',email);
+    S.backend.status='confirmation_pending'}
+   S.backend.lastError=authErrorMessage(e,he);render()})}
 /* ---------- catalog pipeline: Supabase rows -> local catalog -> search ----------
    applyCatalog is the single mapping point (business_id/service_id linkage,
    category/city normalization, is_demo separation). pull() feeds it real
@@ -2442,7 +2630,7 @@ function refreshCatalog(){ /* search entry points always re-pull the real catalo
  var go=function(){runSearch(S.query,true);render()};
  if(ON_BACKEND.configured())return ON_SYNC.pull().then(go,go);
  go();return Promise.resolve()}
-function signOutBackend(){ON_BACKEND.signOut();
+function signOutBackend(){ON_BACKEND.signOut();S.recovery=false;S.authBusy=false;
  S.sms.step='phone';S.sms.code='';S.sms.error='';S.sms.attempts=0;
  S.linkSms.step='phone';S.linkSms.code='';S.linkSms.error='';S.linkSms.attempts=0;
  pruneServerOwnData(); /* business returns only via a fresh server pull */
@@ -2803,6 +2991,26 @@ function runSelfTests(){
    roleClaimErrorMessage(new Error('Could not find the function public.on_claim_business_owner in the schema cache'),true).indexOf('ADDENDUM 4')>-1
    &&roleClaimErrorMessage(new Error('EMAIL_NOT_CONFIRMED'),true).indexOf('אימות דוא״ל')>-1
    &&roleClaimErrorMessage(new Error('AUTH_REQUIRED'),false).indexOf('Sign-in is required')>-1);
+  /* --- email confirmation link, resend, recovery, duplicate signup --- */
+  var hashOk=parseAuthHash('#access_token=tok123&refresh_token=ref456&type=signup');
+  var hashErr=parseAuthHash('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+  check('אימות מייל: קישור אישור נקלט מה־hash וקישור פג מדווח בעברית',
+   hashOk.access_token==='tok123'&&hashOk.type==='signup'
+   &&hashErr.error_code==='otp_expired'
+   &&authErrorMessage({code:hashErr.error_code,message:hashErr.error_description},true).indexOf('פג תוקף')>-1
+   &&parseAuthHash('#section')===null&&parseAuthHash('')===null);
+  check('הרשמה כפולה: דוא״ל קיים מזוהה, לא מוצג כאישור מייל חדש',
+   signupAlreadyRegistered({id:'x',identities:[]})===true
+   &&signupAlreadyRegistered({id:'x',identities:[{id:'y'}]})===false
+   &&signupAlreadyRegistered({access_token:'t',identities:[]})===false
+   &&authErrorMessage({code:'user_already_exists'},true).indexOf('כבר רשום')>-1);
+  check('שגיאות כניסה בעברית: מייל לא מאומת / סיסמה שגויה / סיסמה חלשה',
+   authErrorMessage({code:'email_not_confirmed'},true).indexOf('טרם אומת')>-1
+   &&authErrorMessage(new Error('Invalid login credentials'),true).indexOf('שגויים')>-1
+   &&authErrorMessage({code:'weak_password'},true).indexOf('חלשה')>-1);
+  check('כתובת חזרה ממייל אישור: רק http/https, בלי query/hash',
+   authRedirectUrlFrom('https://example.github.io','/open-now/')==='https://example.github.io/open-now/'
+   &&authRedirectUrlFrom('file://','/x')==='');
   /* --- SMS OTP login: no duplicate account, honest provider status --- */
   check('SMS: מספר חייב קידומת מדינה (E.164), מקומי נדחה',
    normalizeE164('+972 50-123-4567')==='+972501234567'
@@ -2843,6 +3051,10 @@ function runSelfTests(){
   var dashHtml=bizDash();
   check('לוח עסקי: שלב השלמת פרטים ושירות ראשון מוצגים',
    dashHtml.indexOf('השלם פרטי עסק')>-1&&dashHtml.indexOf('פרסם שירות ראשון')>-1);
+  check('בדיקת רישום ראשון: שורות אמת מהשרת, בלי סימון מאומת',
+   dashHtml.indexOf('בדיקת רישום עסק ראשון')>-1
+   &&dashHtml.indexOf('business_owner')>-1
+   &&dashHtml.indexOf('on_businesses')>-1);
   var demoCount=S.providers.filter(function(x){return x.status==='demo'}).length;
   pruneServerOwnData();
   check('יציאה מהחשבון: עסק שרת של הבעלים יוצא מהזיכרון, דוגמה נשארת',
@@ -2921,6 +3133,8 @@ try{
 /* boot against the real server: health, restore sign-in, pull catalog/requests */
 (function bootBackend(){
  if(!ON_BACKEND.configured())return;
+ var hashP=handleAuthHash(); /* email confirmation/recovery link session */
+ if(hashP){hashP.then(function(){checkSmsProvider()});return}
  ON_BACKEND.health().then(function(){
   audit('system','Backend health check PASS (on_ tables reachable)','');
   checkSmsProvider(); /* provider status only; a real send is verified separately */
