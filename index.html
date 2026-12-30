@@ -624,7 +624,7 @@ function roleClaimErrorMessage(e,he){
   return he?'נדרשת התחברות תקפה כדי לקבל הרשאת business_owner מהשרת — התחבר שוב ונסה שוב. שום דבר לא נשמר.'
            :'Sign-in is required to receive business_owner from the server — sign in again and retry. Nothing was saved.';
  if(code==='PGRST202'||/PGRST202/.test(all)
-    ||/could not find the function[^.]*in the schema cache/i.test(all))
+    ||/could not find the function.*in the schema cache/i.test(all))
   return he?'הקצאת התפקיד business_owner טרם הופעלה בשרת (PGRST202: הפונקציה לא נמצאה) — יש להריץ פעם אחת את ADDENDUM 4 בסוף schema.sql ב־SQL Editor. שום דבר לא נשמר.'
            :'business_owner role assignment is not deployed on the server yet (PGRST202: function not found) — run ADDENDUM 4 at the end of schema.sql once in the SQL Editor. Nothing was saved.';
  if(code==='42501'||/42501/.test(all)||/permission denied for function/i.test(all))
@@ -864,7 +864,14 @@ function prov(id){for(var i=0;i<S.providers.length;i++)if(S.providers[i].id===id
 function svc(id){for(var i=0;i<S.services.length;i++)if(S.services[i].id===id)return S.services[i];return null}
 function slot(id){for(var i=0;i<S.slots.length;i++)if(S.slots[i].id===id)return S.slots[i];return null}
 function slotSort(a,b){return (a.date+' '+a.time)<(b.date+' '+b.time)?-1:(a.date+' '+a.time)>(b.date+' '+b.time)?1:0}
-function freeSlots(serviceId){return S.slots.filter(function(s){return s.serviceId===serviceId&&s.booked<s.capacity}).sort(slotSort)}
+function slotPast(sl){if(!sl||!sl.date||!sl.time)return true;
+ var d=new Date(sl.date+'T'+String(sl.time).slice(0,5)+':00');
+ return isNaN(d.getTime())||d.getTime()<=Date.now()}
+function nextSlotDefault(){var d=new Date(Date.now()+60*60*1000);
+ d.setMinutes(0,0,0);if(d.getHours()<8)d.setHours(9,0,0,0);
+ return{date:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),
+  time:('0'+d.getHours()).slice(-2)+':00'}}
+function freeSlots(serviceId){return S.slots.filter(function(s){return s.serviceId===serviceId&&s.booked<s.capacity&&!slotPast(s)}).sort(slotSort)}
 function localDate(offset){var d=new Date();d.setDate(d.getDate()+(offset||0));
  return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function intentSlots(serviceId){var list=freeSlots(serviceId);
@@ -876,7 +883,8 @@ function rating(p){if(!p.reviews.length)return null;var s=0;p.reviews.forEach(fu
 
 /* ---------- demo seed (clearly labeled, removable) ---------- */
 function seedDemo(){
- var d1=localDate(0),d2=localDate(1);
+ var nd=nextSlotDefault(),d1=nd.date,d2=localDate(1),t1=nd.time,
+  t2=('0'+Math.min(23,+nd.time.slice(0,2)+3)).slice(-2)+':00';
  var defs=[
   ['גרר הנגב (דוגמה)','tow','beersheba','גרירה וחילוץ 24/7',250,45],
   ['מוסך אל־נור (דוגמה)','garage','tel-sheva','מכונאות, בלמים וטיפולים',180,60],
@@ -889,8 +897,8 @@ function seedDemo(){
   var pid='demo-p'+i,sid='demo-s'+i;
   S.providers.push({id:pid,name:d[0],cat:d[1],city:d[2],desc:d[3],phone:'',status:'demo',ownerId:'demo',reviews:[]});
   S.services.push({id:sid,providerId:pid,name:cat(d[1]).he,cat:d[1],price:d[4],duration:d[5],area:city(d[2]).he,active:true,demo:true});
-  S.slots.push({id:'demo-sl'+i+'a',providerId:pid,serviceId:sid,date:d1,time:'10:00',capacity:2,booked:0});
-  S.slots.push({id:'demo-sl'+i+'b',providerId:pid,serviceId:sid,date:d1,time:'14:00',capacity:1,booked:0});
+  S.slots.push({id:'demo-sl'+i+'a',providerId:pid,serviceId:sid,date:d1,time:t1,capacity:2,booked:0});
+  S.slots.push({id:'demo-sl'+i+'b',providerId:pid,serviceId:sid,date:d1,time:t2,capacity:1,booked:0});
   S.slots.push({id:'demo-sl'+i+'c',providerId:pid,serviceId:sid,date:d2,time:'09:00',capacity:3,booked:0});
  });
  if(!S.activeBiz)S.activeBiz='demo-p0';audit('system','Demo data loaded (labeled)','');
@@ -970,28 +978,54 @@ function catSearch(id){S.query=cat(id)[S.lang];S.view='home';
 
 /* ---------- request / booking flow ---------- */
 var pendingReq=null;
-function openRequest(serviceId){
- var s=svc(serviceId),p=prov(s.providerId);
+function openRequest(serviceId,presetSlotId){
+ var draw=function(){drawRequest(serviceId,presetSlotId)};
+ if(ON_BACKEND.configured()){ /* never offer stale availability: re-pull
+   businesses/services/slots/requests, then open with what the server says */
+  document.getElementById('modal').innerHTML='<div class="modal"><div class="sheet" role="dialog" aria-modal="true">'
+  +'<p class="mut">⏳ '+(S.lang==='he'?'בודק זמינות עדכנית בשרת…':'Checking current availability on the server…')+'</p></div></div>';
+  ON_SYNC.pull().then(draw,draw);return}
+ draw()}
+function drawRequest(serviceId,presetSlotId){
+ var s=svc(serviceId);if(!s){closeModal();toast(t('noSlots'));return}
+ var p=prov(s.providerId),he=S.lang==='he';
  pendingReq={serviceId:serviceId,slotId:null,idem:newIdem()};
- var slots=S.slots.filter(function(x){return x.serviceId===serviceId}).sort(slotSort);
- if(S.query&&S.intent&&(S.intent.when==='tomorrow'||S.intent.when==='today'||S.intent.when==='now'))
-  slots=slots.filter(function(x){return x.date===localDate(S.intent.when==='tomorrow'?1:0)});
+ var all=S.slots.filter(function(x){return x.serviceId===serviceId&&!slotPast(x)}).sort(slotSort);
+ var slots=all,note='';
+ if(presetSlotId){slots=all}
+ else if(S.query&&S.intent&&(S.intent.when==='tomorrow'||S.intent.when==='today'||S.intent.when==='now')){
+  var wanted=localDate(S.intent.when==='tomorrow'?1:0);
+  var filtered=all.filter(function(x){return x.date===wanted});
+  if(filtered.length)slots=filtered;
+  else if(all.length)note=he?'אין משבצת פנויה במועד שביקשת — אלה המועדים הפנויים הקרובים:'
+   :'No free slot at the time you asked for — these are the nearest free times:'}
  var slotHtml=slots.length?slots.map(function(x){
   var full=x.booked>=x.capacity;
   return '<button type="button" id="slot-'+x.id+'" '+(full?'disabled':'')+' onclick="pickSlot(\''+x.id+'\')">'+esc(x.date)+' · '+esc(x.time)+(full?' · '+t('full'):' · '+(x.capacity-x.booked)+' '+t('placesLeft'))+'</button>';
- }).join(''):'<span class="mut">'+t('noSlots')+'</span>';
+ }).join(''):'<span class="mut">'+t('noSlots')+(he?' — העסק טרם פרסם מועד עתידי פנוי.':' — the business has not published a future free time yet.')+'</span>';
+ var own=p.ownerId==='local-user'&&p.status!=='demo';
+ var needAuth=p.status!=='demo'&&(p.serverId||s.serverId||ON_BACKEND.connected)&&!serverReady();
+ var preName=S.backend.profileName||'',prePhone=S.backend.profilePhone
+  ||(S.backend.user&&S.backend.user.phone)||(own?p.phone||'':'');
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-modal="true">'
  +'<div class="row spread"><h2 style="margin:0">'+t('sendReq')+'</h2><button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
  +'<p><b>'+esc(p.name)+'</b> · '+esc(s.name)+(s.price?' · '+t('from')+'₪'+s.price:'')+'</p>'
- +(p.status==='demo'?'<span class="demo-tag">⚠ '+t('demoData')+'</span> ':'')+'<span class="badge">'+t('reported')+'</span> <span class="badge warn">'+t('payNote')+'</span> '+((p.status==='demo'||(!p.serverId&&!ON_BACKEND.connected))?'<span class="badge off">'+t('localAction')+'</span>':'<span class="badge">'+(S.lang==='he'?'הבקשה תישמר בשרת':'Request is saved on the server')+'</span>')
+ +(p.status==='demo'?'<span class="demo-tag">⚠ '+t('demoData')+'</span> ':'')+'<span class="badge">'+t('reported')+'</span> <span class="badge warn">'+t('payNote')+'</span> '+((p.status==='demo'||(!p.serverId&&!ON_BACKEND.connected))?'<span class="badge off">'+t('localAction')+'</span>':'<span class="badge">'+(he?'הבקשה תישמר בשרת':'Request is saved on the server')+'</span>')
+ +(own?'<p><span class="badge">'+(he?'העסק שלך':'Your business')+'</span> <span class="small mut">'
+   +(he?'בקשת בדיקה כלקוח מהחשבון שלך: היא תישמר בשרת ותופיע ב״עסקים ← בקשות והזמנות״ לאישור או דחייה, והסטטוס יופיע ב״הזמנות״.'
+       :'A test request as a customer from your own account: it is saved on the server, appears under Business → Requests for approve/reject, and its status shows under Bookings.')+'</span></p>':'')
+ +(needAuth?'<p><span class="badge warn">'+(he?'יש להתחבר כדי לשלוח בקשה לעסק אמיתי':'Sign in to send a request to a real business')+'</span> '
+   +'<button type="button" class="btn soft sm" onclick="closeModal();goAuth(\'customer\')">'+(he?'התחברות / הרשמה':'Sign in / register')+'</button></p>':'')
+ +(note?'<p class="small mut">'+esc(note)+'</p>':'')
  +'<form onsubmit="return submitRequest(event)">'
  +'<label>'+t('chooseSlot')+'</label><div class="slotpick">'+slotHtml+'</div>'
- +'<label>'+t('yourName')+'</label><input type="text" id="rq-name" required>'
- +'<label>'+t('phone')+'</label><input type="tel" id="rq-phone" required>'
- +'<label>'+t('note')+'</label><textarea id="rq-note">'+esc(S.query)+'</textarea>'
+ +'<label>'+t('yourName')+'</label><input type="text" id="rq-name" required value="'+esc(preName)+'">'
+ +'<label>'+t('phone')+'</label><input type="tel" id="rq-phone" required value="'+esc(prePhone)+'">'
+ +'<label>'+t('note')+'</label><textarea id="rq-note">'+esc(own&&!S.query?(he?'בקשת בדיקה כלקוח':'Test request as a customer'):S.query)+'</textarea>'
  +'<p class="small mut">'+t('idem')+': '+pendingReq.idem+'</p>'
- +'<button class="btn" id="rq-submit" style="width:100%" type="submit">'+t('submit')+'</button></form></div></div>';
-}
+ +'<button class="btn" id="rq-submit" style="width:100%" type="submit"'+(slots.some(function(x){return x.booked<x.capacity})?'':' disabled')+'>'+t('submit')+'</button></form></div></div>';
+ if(presetSlotId){var ps=slot(presetSlotId);
+  if(ps&&ps.serviceId===serviceId&&!slotPast(ps)&&ps.booked<ps.capacity)pickSlot(presetSlotId)}}
 function pickSlot(id){pendingReq.slotId=id;
  document.querySelectorAll('.slotpick button').forEach(function(b){b.classList.remove('on')});
  var el=document.getElementById('slot-'+id);if(el)el.classList.add('on');}
@@ -1001,6 +1035,8 @@ function submitRequest(ev){
  if(!pendingReq||!pendingReq.slotId){toast(t('chooseSlot'));return false}
  var sl=slot(pendingReq.slotId);
  if(!sl||sl.booked>=sl.capacity){toast(t('full'));return false}
+ if(slotPast(sl)){toast(S.lang==='he'?'המועד הזה כבר עבר — בחר מועד עתידי':'That time has already passed — choose a future time');
+  drawRequest(pendingReq.serviceId);return false}
  var s=svc(pendingReq.serviceId),pv=prov(s.providerId);
  var dup=S.requests.some(function(r){return r.idem===pendingReq.idem});
  if(dup){toast(t('reqSent'));closeModal();return false}
@@ -1013,7 +1049,10 @@ function submitRequest(ev){
   var payload={name:document.getElementById('rq-name').value,
    phone:document.getElementById('rq-phone').value,
    note:document.getElementById('rq-note').value,idem:pendingReq.idem};
-  ensureSlot(sl).then(function(){return ON_BACKEND.rpc('on_create_request',
+  var prep=pv.ownerId==='local-user'?ensureSlot(sl)
+   :(s.serverId&&sl.serverId?Promise.resolve(sl)
+     :Promise.reject(new Error(S.lang==='he'?'הזמינות טרם נטענה מהשרת — סגור, רענן ונסה שוב':'Availability is not loaded from the server yet — close, refresh and retry')));
+  prep.then(function(){return ON_BACKEND.rpc('on_create_request',
    {p_service_id:s.serverId,p_slot_id:sl.serverId,p_customer_name:payload.name,
     p_customer_phone:payload.phone,p_note:payload.note,p_idempotency_key:payload.idem})})
   .then(function(row){
@@ -1026,7 +1065,7 @@ function submitRequest(ev){
    audit('customer','Request created on server '+req.code+' ('+row.status+', not confirmed)',req.idem);
    notify(req.code+' → '+t(row.status));
    closeModal();toast(t('reqSent')+' '+t('reqCode')+': '+req.code);
-   S.view='bookings';render();pullSoon()})
+   S.mode='app';S.view='bookings';render();pullSoon()})
   .catch(function(e){var b=document.getElementById('rq-submit');
    if(b){b.disabled=false;b.textContent=t('submit')}
    if(/SLOT_FULL/.test(e.message))toast(t('full'));else serverErr(e);
@@ -1040,7 +1079,7 @@ function submitRequest(ev){
  S.requests.unshift(req);
  audit('customer','Request created '+req.code+' (Pending, not confirmed)',req.idem);notify(req.code+' → '+t('Pending'));
  closeModal();toast(t('reqSent')+' '+t('reqCode')+': '+req.code);
- S.view='bookings';runSearch(S.query,true);render();return false;
+ S.mode='app';S.view='bookings';runSearch(S.query,true);render();return false;
 }
 function setReqStatus(id,status,actor){
  var r=null;S.requests.forEach(function(x){if(x.id===id)r=x});if(!r)return;
@@ -1128,7 +1167,7 @@ function resultCard(r){
  +(p.hours?' · 🕐 '+esc(p.hours):'')+(p.areas?' · '+(S.lang==='he'?'אזורי שירות: ':'Areas: ')+esc(p.areas):'')
  +' · '+(rt?'★ '+rt+' ('+p.reviews.length+')'+(isDemo?' ('+t('ratingDemo')+')':''):t('noRating'))+(isDemo?' · '+t('distDemo'):'')+'</div>'
  +'<div class="row" style="margin:8px 0">'+provBadge(p)+' '+(r.free?slots:'<span class="badge warn">'+t('noSlots')+'</span>')+'</div>'
- +'<button class="btn" '+(r.free?'':'disabled')+' onclick="openRequest(\''+s.id+'\')">'+t('request')+'</button>'
+ +'<button class="btn'+(r.free?'':' soft')+'" onclick="openRequest(\''+s.id+'\')">'+t('request')+'</button>'
  +'</div></article>';
 }
 function intentCard(){
@@ -1301,7 +1340,8 @@ function viewBookings(){
  var html='<h2 class="sec" style="margin-top:0">📅 '+t('bookTitle')+'</h2>'
  +'<div class="subnav">'+sts.map(function(s){return '<button class="'+(S.bookFilter===s?'on':'')
    +'" onclick="S.bookFilter=\''+s+'\';render()">'+t(s)+'</button>'}).join('')+'</div>'
- +'<p class="mut">ℹ️ '+t('payNote')+'</p>';
+ +'<p class="mut">ℹ️ '+t('payNote')+'</p>'
+ +(S.backend.token?'<p><button class="btn soft sm" onclick="pullSoon();toast(\''+(S.lang==='he'?'מרענן סטטוס מהשרת…':'Refreshing status from server…')+'\')">↻ '+(S.lang==='he'?'רענן סטטוס מהשרת':'Refresh status')+'</button></p>':'');
  if(!list.length)html+='<div class="card empty"><div class="big">📅</div>'+t('noBookings')+'</div>';
  html+='<div class="grid grid2">'+list.map(function(r){
   var p=prov(r.providerId),s=svc(r.serviceId),sl=slot(r.slotId);
@@ -1315,6 +1355,8 @@ function viewBookings(){
     +'<button class="btn soft" onclick="declineAlt(\''+r.id+'\')">'+t('declineAlt')+'</button></div>':'')
   +((r.history&&r.history.length)?'<div class="small mut">'+t('history')+': '+r.history.map(function(h){return esc(h.time)+' '+esc(T[S.lang][h.status]||h.status)}).join(' ← ')+'</div>':'')
   +'<div class="row" style="margin-top:8px">'
+  +(p&&p.ownerId==='local-user'&&r.status==='Pending'?'<button class="btn" onclick="S.mode=\'biz\';S.activeBiz=\''+p.id+'\';S.bizView=\'req\';render()">'
+    +(S.lang==='he'?'אישור / דחייה בעסקים':'Approve / reject in Business')+'</button>':'')
   +(['Pending','Confirmed'].indexOf(r.status)>-1?'<button class="btn danger" onclick="setReqStatus(\''+r.id+'\',\'Cancelled\',\'customer\')">'+t('cancel')+'</button>':'')
   +(reviewable?'<button class="btn soft" onclick="openReview(\''+r.id+'\')">'+t('leaveReview')+'</button>':'')
   +'</div></article>'}).join('')+'</div>';
@@ -1805,19 +1847,24 @@ function bizAvail(){
  var list=S.slots.filter(function(s){return s.providerId===p.id}).sort(slotSort);
  var ed=editingSlotId?slot(editingSlotId):null;
  if(ed&&ed.providerId!==p.id){ed=null;editingSlotId=null}
- var today=localDate(0);
+ var nd=nextSlotDefault(),he=S.lang==='he';
  return '<section class="card"><h3>🗓️ '+t('availT')+' — '+esc(p.name)+'</h3><p class="small mut">'+t('availNote')+'</p>'
  +(list.length?'<table><tr><th>'+t('date')+'</th><th>'+t('time')+'</th><th>'+t('svcName')+'</th><th>'+t('capacity')+'</th><th></th></tr>'
   +list.map(function(s){var sv=svc(s.serviceId);return '<tr><td>'+esc(s.date)+'</td><td>'+esc(s.time)+'</td><td>'+esc(sv?sv.name:'')
    +'</td><td>'+s.booked+'/'+s.capacity+' '+t('booked')+(s.booked>=s.capacity?' <span class="badge warn">'+t('full')+'</span>':'')
-   +'</td><td><button class="btn soft sm" onclick="editSlot(\''+s.id+'\')">'+t('editSlot')+'</button> '
+   +(slotPast(s)?' <span class="badge warn">'+(he?'עברה':'Past')+'</span>':'')
+   +'</td><td>'+(!slotPast(s)&&s.booked<s.capacity?'<button class="btn sm" onclick="openRequest(\''+s.serviceId+'\',\''+s.id+'\')">'
+     +(he?'שלח בקשה כלקוח':'Send request as customer')+'</button> ':'')
+   +'<button class="btn soft sm" onclick="editSlot(\''+s.id+'\')">'+t('editSlot')+'</button> '
    +'<button class="btn soft sm" onclick="delSlot(\''+s.id+'\')">'+t('del')+'</button></td></tr>'}).join('')+'</table>':'<p class="mut">—</p>')
  +(svcs.length?'<form onsubmit="return addSlot(event)"><div class="grid grid2">'
   +'<div><label>'+t('svcName')+'</label><select id="sl-svc">'+svcs.map(function(s){
     return '<option value="'+s.id+'"'+(ed&&ed.serviceId===s.id?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'</select></div>'
   +'<div><label>'+t('capacity')+'</label><input type="number" id="sl-cap" min="1" value="'+(ed?ed.capacity:1)+'"></div>'
-  +'<div><label>'+t('date')+'</label><input type="date" id="sl-date" value="'+(ed?ed.date:today)+'" required></div>'
-  +'<div><label>'+t('time')+'</label><input type="time" id="sl-time" value="'+(ed?ed.time:'10:00')+'" required></div></div>'
+  +'<div><label>'+t('date')+'</label><input type="date" id="sl-date" min="'+localDate(0)+'" value="'+(ed?ed.date:nd.date)+'" required></div>'
+  +'<div><label>'+t('time')+'</label><input type="time" id="sl-time" value="'+(ed?ed.time:nd.time)+'" required></div></div>'
+  +'<p class="small mut">'+(he?'ברירת המחדל היא השעה העתידית הקרובה. משבצת שעברה לא מוצגת ללקוחות ולא ניתן להזמין אותה. אחרי הוספת משבצת, ״שלח בקשה כלקוח״ בודק את כל התהליך מהחשבון שלך.'
+    :'The default is the nearest future hour. A past slot is not shown to customers and cannot be booked. After adding a slot, “Send request as customer” tests the whole flow from your account.')+'</p>'
   +'<div class="row" style="margin-top:12px"><button class="btn">'+t(ed?'saveSlot':'addSlot')+'</button>'
   +(ed?'<button type="button" class="btn soft" onclick="cancelEditSlot()">'+t('cancelEdit')+'</button>':'')
   +'</div></form>'
@@ -1829,6 +1876,8 @@ function addSlot(ev){ev.preventDefault();var p=myBiz();
   capacity=Math.max(1,+document.getElementById('sl-cap').value||1);
  var ed=editingSlotId?slot(editingSlotId):null;
  if(slotDup(serviceId,date,time,ed?ed.id:null)){toast(t('slotDup'));return false}
+ if(slotPast({date:date,time:time})&&(!ed||ed.date!==date||ed.time!==time)){
+  toast(S.lang==='he'?'לא ניתן לפרסם משבצת במועד שעבר — בחר תאריך ושעה עתידיים':'Cannot publish a slot in the past — choose a future date and time');return false}
  if(ed){ /* edit: date/time/service cannot move under active bookings;
             capacity may grow, or shrink only down to booked */
   var moved=ed.serviceId!==serviceId||ed.date!==date||ed.time!==time;
@@ -1891,8 +1940,16 @@ function delStaff(id){S.staff=S.staff.filter(function(s){return s.id!==id});rend
 function bizReq(){
  var p=myBiz();if(!p)return '<div class="card empty">'+t('noBiz')+'</div>';
  var list=S.requests.filter(function(r){return r.providerId===p.id});
- if(!list.length)return '<div class="card empty"><div class="big">📥</div>'+t('noBizReq')+'</div>';
- return '<div class="grid grid2">'+list.map(function(r){
+ var he=S.lang==='he',freeFuture=S.slots.filter(function(x){return x.providerId===p.id&&!slotPast(x)&&x.booked<x.capacity}).sort(slotSort)[0];
+ var head='<div class="row spread" style="margin-bottom:10px"><b>'+(he?'בקשות מלקוחות':'Customer requests')+'</b>'
+  +'<button class="btn soft sm" onclick="pullSoon();toast(\''+(he?'מרענן מהשרת…':'Refreshing from server…')+'\')">↻ '+(he?'רענן מהשרת':'Refresh')+'</button></div>';
+ if(!list.length)return head+'<div class="card empty"><div class="big">📥</div>'+t('noBizReq')
+  +'<div class="row" style="justify-content:center;margin-top:12px">'
+  +(freeFuture?'<button class="btn" onclick="openRequest(\''+freeFuture.serviceId+'\',\''+freeFuture.id+'\')">'
+     +(he?'שלח בקשת בדיקה כלקוח':'Send a test request as a customer')+'</button>'
+    :'<button class="btn" onclick="S.bizView=\'avail\';render()">'+(he?'הוסף זמינות עתידית':'Add future availability')+'</button>')
+  +'</div></div>';
+ return head+'<div class="grid grid2">'+list.map(function(r){
   var s=svc(r.serviceId),sl=slot(r.slotId);
   return '<article class="card"><div class="row spread"><b>'+esc(r.customer)+'</b>'+statusBadge(r.status)+'</div>'
   +'<div class="mut">'+esc(s?s.name:'')+' · '+esc(sl?sl.date+' '+sl.time:'')+(r.price?' · ₪'+r.price:'')+'</div>'
@@ -2904,6 +2961,34 @@ function runSelfTests(){
   check('יומן: עריכת משבצת פנויה עובדת',slot(cal[1].id).time==='10:30');
   delSlot(cal[0].id);delSlot(cal[1].id);
   check('יומן: מחיקה מותרת בלי הזמנות פעילות',!slot(cal[0].id)&&!slot(cal[1].id));
+  /* --- availability -> request flow fix --- */
+  var pastBefore=S.slots.length;
+  S.mode='biz';S.bizView='avail';S.activeBiz=realId;render();
+  set('sl-svc',svcId);set('sl-cap','1');set('sl-date',localDate(-1));set('sl-time','10:00');
+  addSlot({preventDefault:function(){}});
+  check('זרימה: לא ניתן לפרסם משבצת במועד שעבר',S.slots.length===pastBefore);
+  render(); /* fresh form: defaults must be a future date+time */
+  check('זרימה: ברירת מחדל למשבצת היא מועד עתידי',
+   !slotPast({date:document.getElementById('sl-date').value,time:document.getElementById('sl-time').value})
+   &&!slotPast(nextSlotDefault()));
+  S.slots.push({id:'past-slot-test',providerId:realId,serviceId:svcId,
+   date:localDate(-1),time:'10:00',capacity:5,booked:0});
+  check('זרימה: משבצת שעברה לא נספרת כפנויה ללקוח',
+   freeSlots(svcId).every(function(x){return x.id!=='past-slot-test'}));
+  S.slots=S.slots.filter(function(x){return x.id!=='past-slot-test'});
+  var availHtml=bizAvail();
+  check('זרימה: ממסך הזמינות אפשר לשלוח בקשה כלקוח למשבצת פנויה',
+   availHtml.indexOf('שלח בקשה כלקוח')>-1);
+  openRequest(svcId,mySlots[0].id);
+  check('זרימה: חלון הבקשה נפתח עם המשבצת שנבחרה מראש',
+   pendingReq.slotId===mySlots[0].id
+   &&document.getElementById('slot-'+mySlots[0].id).className.indexOf('on')>-1);
+  closeModal();
+  S.query='צריך מוסך עכשיו';S.intent={cats:['garage'],city:'beersheba',when:'now',limits:[],budget:0,multi:false,understood:true};
+  openRequest(svcId);
+  check('זרימה: אין משבצת להיום — מוצגים מועדים עתידיים במקום מבוי סתום',
+   document.getElementById('modal').innerHTML.indexOf(mySlots[0].date)>-1);
+  closeModal();S.query='';S.intent=null;
   /* --- catalog pipeline: Supabase rows -> catalog -> search results --- */
   var applied=applyCatalog({
    businesses:[
