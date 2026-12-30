@@ -183,6 +183,19 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 .radiusrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .radiusrow button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:10px 14px;font-weight:800;min-height:48px}
 .radiusrow button.on{background:var(--navy);color:var(--lime);border-color:var(--navy)}
+.procombo{position:relative}
+.procombo input[type=text]{padding-inline-end:104px;min-height:58px;font-size:17px}
+.proclear,.protoggle{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:transparent;color:var(--mut);font-size:19px;border-radius:12px}
+.proclear{inset-inline-end:48px;display:none}
+.proclear.show{display:block}
+.protoggle{inset-inline-end:2px;font-size:16px}
+.prolist{border:1.5px solid var(--line);border-radius:14px;margin-top:8px;max-height:330px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card)}
+.prolist button{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:12px 14px;min-height:54px;font-size:16px;font-weight:700}
+.prolist button:last-child{border-bottom:0}
+.prolist button.sel{background:var(--chip)}
+.prolist .ic{font-size:21px;flex:none}
+.prolist .sub{display:block;color:var(--mut);font-size:13px;font-weight:600}
+.proempty{padding:16px;color:var(--mut);font-weight:700}
 .radiusrow button .cnt{font-weight:600;opacity:.75;font-size:12px}
 .viewtoggle{display:flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
 .viewtoggle button{border:0;background:transparent;border-radius:999px;padding:10px 18px;font-weight:800;color:var(--ink)}
@@ -337,7 +350,7 @@ details.morebox .card{border:0;padding:8px 0}
 <div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">בודק התחברות…</h2>
 <p class="mut" style="margin:0">רגע אחד — בודקים אם כבר מחוברים לחשבון.</p>
-<p class="mut small" style="margin:8px 0 0">גרסה v37 · guest-direct-security</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v38 · pro-field-catalog</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -356,7 +369,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v37 · guest-direct-security</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v38 · pro-field-catalog</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -5787,7 +5800,193 @@ function bizReq(){
    "not sent" honestly and offers the labeled local test flow instead. */
 var URGENT_CATS=['tow','garage','electrician','plumber','ac','locksmith','cleaning','painter','moving','delivery','taxi','hair','health','dentist','vet','computer','appliance','phone'];
 var URGENT_RADII=[5,10,20,30,50];
-var urgentDraft={lat:null,lon:null,label:'',photoFile:null,photoUrl:'',photoName:''};
+/* ---------- pro type field (v38): free-text combobox + full catalog ----------
+   The field is a plain editable text input (delete/change freely) with an
+   X clear button and a scrollable, searchable list. The list is built
+   from the full OPEN NOW catalog: every category (CATS), every pro in
+   the autocomplete lexicon, the smart-search intent pros/specialties,
+   real published service names, plus the extra professions below.
+   Entries are deduplicated by normalized Hebrew label; nothing existing
+   is removed. Picking from the list NEVER writes into the description
+   field, and clearing/typing removes any stale category from state. */
+var PRO_EXTRA=[
+ ['שיפוצניק','Renovation contractor','painter','🛠️'],['קבלן בניין','Building contractor','painter','🏗️'],
+ ['מהנדס בניין','Civil engineer','painter','📐'],['אדריכל','Architect','painter','🏛️'],
+ ['מעצב פנים','Interior designer','painter','🛋️'],['איש איטום','Waterproofing specialist','painter','💧'],
+ ['מתקין דלתות','Door installer','painter','🚪'],['מתקין מטבחים','Kitchen installer','painter','🍳'],
+ ['איש פרקט','Flooring installer','painter','🪵'],['מתקין תריסים','Shutter installer','painter','🪟'],
+ ['מתקין מעליות','Elevator technician','','🛗'],['רתך','Welder','','🔥'],
+ ['סנדלר','Cobbler','','👞'],['שען','Watchmaker','','⌚'],['צורף','Goldsmith','','💍'],
+ ['פחח רכב','Car body repair','garage','🚗'],['צבעי רכב','Car painter','garage','🎨'],
+ ['טכנאי מצברים','Battery technician','garage','🔋'],['שמאי רכב','Car appraiser','garage','📋'],
+ ['מתקין אביזרי רכב','Car accessories installer','garage','🚙'],
+ ['רופא משפחה','Family doctor','health','🩺'],['רופא ילדים','Pediatrician','health','👶'],
+ ['אורתופד','Orthopedist','health','🦴'],['רופא עור','Dermatologist','health','🧴'],
+ ['פסיכולוג','Psychologist','health','🧠'],['קלינאית תקשורת','Speech therapist','health','🗣️'],
+ ['מרפאה בעיסוק','Occupational therapist','health','🧩'],['מעסה','Massage therapist','health','💆'],
+ ['ספר','Barber','hair','✂️'],['ספרית','Hairdresser','hair','💇'],
+ ['מניקוריסטית','Manicurist','hair','💅'],['פדיקוריסטית','Pedicurist','hair','🦶'],
+ ['נוטריון','Notary','','📜'],['יועץ מס','Tax advisor','','🧾'],
+ ['סוכן ביטוח','Insurance agent','','🛡️'],['מתרגם','Translator','','🌐'],
+ ['מורה לנהיגה','Driving instructor','','🚦'],['מאמן אישי','Personal trainer','gym','🏋️'],
+ ['מדריך יוגה','Yoga instructor','gym','🧘'],['מפתח אתרים','Web developer','computer','🌍'],
+ ['טכנאי רשתות','Network technician','computer','🖧'],
+ ['מתקין מצלמות אבטחה','Security camera installer','computer','📹'],
+ ['מתקין אזעקות','Alarm installer','','🚨'],['טכנאי טלוויזיות','TV technician','appliance','📺'],
+ ['טכנאי מקררים','Fridge technician','appliance','🧊'],
+ ['טכנאי מכונות כביסה','Washing machine technician','appliance','👕'],
+ ['די ג׳יי','DJ','','🎧'],['קייטרינג','Catering','restaurant','🍽️'],
+ ['מפיק אירועים','Event producer','','🎉'],['מוביל','Mover','moving','🚚'],
+ ['דוגווקר','Dog walker','vet','🐕'],['מאלף כלבים','Dog trainer','vet','🐶'],
+ ['כורת עצים','Tree cutter','','🌳'],['מתקין מערכות השקיה','Irrigation installer','','💦'],
+ ['מנקה שטיחים','Carpet cleaner','cleaning','🧼'],['איש הדברה','Pest control specialist','cleaning','🐜'],
+ ['טכנאי דוד שמש','Solar heater technician','plumber','☀️'],
+ ['אינסטלטור מוסמך','Certified plumber','plumber','🚰'],
+ ['טכנאי גז','Gas technician','','🔥'],['בודק גז','Gas inspector','','🔍'],
+ ['מתקין סולארי','Solar panel installer','electrician','☀️'],
+ ['חשמלאי תעשייה','Industrial electrician','electrician','🏭'],
+ ['מורה למוזיקה','Music teacher','','🎵'],['מאמן שחייה','Swimming coach','gym','🏊'],
+ ['צלם אירועים','Event photographer','','📸'],['עורך וידאו','Video editor','computer','🎬'],
+ ['מעצב גרפי','Graphic designer','computer','🎨'],['כותב תוכן','Content writer','','✍️'],
+ ['מנהל חשבונות','Bookkeeper','','📒'],['שמאי מקרקעין','Real estate appraiser','','🏠'],
+ ['עורך דין מקרקעין','Real estate lawyer','','⚖️'],['מגשר','Mediator','','🤝'],
+ ['אופטומטריסט','Optometrist','health','👓'],['רוקח','Pharmacist','pharmacy','💊'],
+ ['דיאטן קליני','Clinical dietitian','health','🥗'],['מומחה מיזוג תעשייתי','Industrial AC specialist','ac','🏭'],
+ ['מתקין חימום תת־רצפתי','Underfloor heating installer','plumber','♨️'],
+ ['איש שיש וגרניט','Marble and granite specialist','painter','🪨'],
+ ['מתקין וילונות','Curtain installer','','🪟'],['איש תחזוקה','Maintenance worker','','🔧'],
+ ['הנדימן','Handyman','','🧰'],['מתקין רהיטים','Furniture assembler','','🪑']];
+function proCatalog(){var map={},out=[];
+ function add(he,en,catId,icon,aliases){
+  he=String(he||'').trim();if(!he)return;
+  var key=normalizeSearchText(he);if(!key)return;
+  var old=map[key];
+  if(old){if((!old.en||old.en===old.he)&&en)old.en=en;
+   if(!old.cat&&catId)old.cat=catId;
+   if(icon&&old.icon==='🧰')old.icon=icon;
+   old.aliases=old.aliases.concat(aliases||[]);return}
+  var e={he:he,en:en||he,cat:catId||'',
+   icon:icon||(catId?cat(catId).icon:'🧰'),aliases:(aliases||[]).slice()};
+  map[key]=e;out.push(e)}
+ CATS.forEach(function(c){add(c.he,c.en,c.id,c.icon,c.kw)});
+ AC_LEXICON.forEach(function(x){if(x[3]==='pro')add(x[0],x[1],x[2],'',x[5])});
+ INTENT_RULES.forEach(function(r){add(r.proHe,r.proEn,r.cats[0],'');
+  add(r.specialtyHe,r.specialtyEn,r.cats[0],'')});
+ PRO_EXTRA.forEach(function(x){add(x[0],x[1],x[2],x[3])});
+ (S.services||[]).forEach(function(sv){
+  if(sv.active&&!sv.demo)add(sv.name,sv.name,sv.cat,'')});
+ return out}
+function proEntryLabel(e){return S.lang==='he'?e.he:e.en}
+function proExactMatch(text){var n=normalizeSearchText(text);if(!n)return null;
+ var found=null;
+ proCatalog().forEach(function(e){if(found)return;
+  if(normalizeSearchText(e.he)===n||normalizeSearchText(e.en)===n)found=e});
+ return found}
+function proFilter(q){var list=proCatalog(),n=normalizeSearchText(q);
+ if(!n)return list;
+ var scored=[];
+ list.forEach(function(e){
+  var score=0;
+  [e.he,e.en].map(normalizeSearchText).forEach(function(h){if(!h)return;
+   if(h===n)score=Math.max(score,100);
+   else if(h.indexOf(n)===0)score=Math.max(score,85);
+   else if(h.indexOf(n)>-1)score=Math.max(score,65)});
+  (e.aliases||[]).map(normalizeSearchText).forEach(function(h){if(!h)return;
+   if(h===n)score=Math.max(score,75);
+   else if(h.indexOf(n)===0)score=Math.max(score,55);
+   else if(h.indexOf(n)>-1)score=Math.max(score,45);
+   else if(n.length>=4&&h.split(' ').some(function(w){
+     return Math.abs(w.length-n.length)<=1&&editDistance(w,n)<=1}))
+    score=Math.max(score,35)});
+  if(score)scored.push({e:e,score:score})});
+ scored.sort(function(a,b){return b.score-a.score});
+ return scored.map(function(x){return x.e})}
+function proSlug(e){return 'pro:'+normalizeSearchText(e.en||e.he).replace(/ /g,'-')}
+var urgentProFiltered=[];
+function urgentProSyncClear(){var b=document.getElementById('urg-pro-clear'),
+  inp=document.getElementById('urg-pro');
+ if(b)b.className='proclear'+(inp&&inp.value?' show':'')}
+function urgentProSetState(catId,he,en){urgentDraft.cat=catId||'';
+ urgentDraft.proHe=he||'';urgentDraft.proEn=en||'';
+ var h=document.getElementById('urg-cat');if(h)h.value=urgentDraft.cat}
+function urgentProRenderList(q){var box=document.getElementById('urg-pro-list'),
+  cnt=document.getElementById('urg-pro-count'),he=S.lang==='he';
+ if(!box)return;
+ urgentProFiltered=proFilter(q||'');
+ box.hidden=false;
+ var inp=document.getElementById('urg-pro');
+ if(inp)inp.setAttribute('aria-expanded','true');
+ box.innerHTML=urgentProFiltered.length
+  ?urgentProFiltered.map(function(e,i){
+    var label=proEntryLabel(e),other=he?e.en:e.he;
+    var sub=(other&&other!==label)?other:'';
+    if(e.cat&&cat(e.cat)[S.lang]!==label)
+     sub+=(sub?' · ':'')+cat(e.cat)[S.lang];
+    var sel=(urgentDraft.proHe===e.he);
+    return '<button type="button" role="option" aria-selected="'+sel+'"'
+     +' class="'+(sel?'sel':'')+'" data-he="'+esc(e.he)+'"'
+     +' onclick="urgentProPick('+i+')"><span class="ic">'+e.icon+'</span>'
+     +'<span>'+esc(label)+(sub?'<span class="sub">'+esc(sub)+'</span>':'')
+     +'</span></button>'}).join('')
+  :'<div class="proempty">'+(he?'לא נמצא בעל מקצוע מתאים — אפשר להמשיך להקליד בחופשיות'
+     :'No matching pro — you can keep typing freely')+'</div>';
+ if(cnt)cnt.textContent=(he?'מציג ':'Showing ')+urgentProFiltered.length
+  +(he?' מתוך ':' of ')+proCatalog().length
+  +(he?' בעלי מקצוע ושירותים — גלול או חפש':' pros and services — scroll or search')}
+function urgentProCloseList(){var box=document.getElementById('urg-pro-list');
+ if(box)box.hidden=true;
+ var inp=document.getElementById('urg-pro');
+ if(inp)inp.setAttribute('aria-expanded','false')}
+function urgentProOpen(){var inp=document.getElementById('urg-pro');if(!inp)return;
+ /* a selected label shows the full list so the choice can be changed;
+    free typed text filters the list */
+ var selected=urgentDraft.proHe
+  &&(inp.value.trim()===urgentDraft.proHe||inp.value.trim()===urgentDraft.proEn);
+ urgentProRenderList(selected?'':inp.value)}
+function urgentProToggle(){var box=document.getElementById('urg-pro-list');
+ if(box&&!box.hidden)urgentProCloseList();else urgentProOpen()}
+function urgentProInput(el){var text=el.value,trim=text.trim();
+ var exact=trim?proExactMatch(trim):null;
+ if(exact)urgentProSetState(exact.cat||proSlug(exact),exact.he,exact.en);
+ else urgentProSetState('',trim,''); /* no stale category while typing */
+ urgentProSyncClear();
+ urgentProRenderList(trim)} /* description field is never touched here */
+function urgentProClear(){var inp=document.getElementById('urg-pro');
+ if(inp)inp.value='';
+ urgentProSetState('','','');
+ urgentProSyncClear();
+ urgentProRenderList('');
+ if(inp)inp.focus()} /* description field is never touched here */
+function urgentProPick(i){var e=urgentProFiltered[i];if(!e)return;
+ var inp=document.getElementById('urg-pro');
+ if(inp)inp.value=proEntryLabel(e);
+ urgentProSetState(e.cat||proSlug(e),e.he,e.en);
+ urgentProSyncClear();
+ urgentProCloseList()} /* description field is never touched here */
+function urgentProKey(ev){
+ if(ev.key==='Escape'){urgentProCloseList();return}
+ if(ev.key==='ArrowDown'){ev.preventDefault();urgentProOpen();
+  var first=document.querySelector('#urg-pro-list button');
+  if(first)first.focus();return}
+ if(ev.key==='Enter'){var box=document.getElementById('urg-pro-list');
+  if(box&&!box.hidden&&urgentProFiltered.length===1){
+   ev.preventDefault();urgentProPick(0)}}}
+function urgentDescPrefill(){/* the pro name itself is not a description:
+   only the customer's own problem words go into the description */
+ var parts=[],q=(S.query||'').trim(),note=(S.queryNote||'').trim();
+ if(q&&!proExactMatch(q))parts.push(q);
+ if(note&&note!==q)parts.push(note);
+ var base=parts.join('\n'),a=S.clarifyAnswer;
+ if((q||note)&&a&&a.query===S.query&&(a.note||'')===(S.queryNote||'')
+  &&!a.skipped&&(a.labelHe||a.labelEn))
+  base+=(base?'\n':'')+(S.lang==='he'?'הבהרה: ':'Clarification: ')
+   +(S.lang==='he'?(a.labelHe||a.labelEn):(a.labelEn||a.labelHe));
+ return base.slice(0,DESC_MAX)}
+function urgentProLabel(u){var he=S.lang==='he';
+ return he?(u.proHe||cat(u.cat).he):(u.proEn||u.proHe||cat(u.cat).en)}
+function urgentProIcon(u){var c=cat(u.cat);
+ return CATS.some(function(x){return x.id===u.cat})?c.icon:'🧰'}
+var urgentDraft={lat:null,lon:null,label:'',photoFile:null,photoUrl:'',photoName:'',cat:'',proHe:'',proEn:''};
 function urgentStatusLabel(st){var he=S.lang==='he';
  return {open:he?'פתוחה — ממתינה להצעות':'Open — awaiting offers',
   confirmed:he?'אושרה סופית':'Finally confirmed',
@@ -5844,7 +6043,7 @@ function urgentVisibleForBiz(u,p){ /* privacy: open requests to matching
 function urgentHist(u,st){u.history=u.history||[];u.history.push({time:nowStr(),status:st})}
 function urgentCreateLocal(f){var u={id:uid('urg'),serverId:null,
   code:'URG-'+Math.random().toString(36).slice(2,8).toUpperCase(),
-  cat:f.cat,desc:f.desc,notes:f.notes||'',address:f.address||'',
+  cat:f.cat,proHe:f.proHe||'',proEn:f.proEn||'',desc:f.desc,notes:f.notes||'',address:f.address||'',
   cityId:f.cityId,cityLabel:f.cityLabel,lat:f.lat,lon:f.lon,
   radiusKm:f.radiusKm,photoName:f.photoName||'',photoUrl:f.photoUrl||'',
   photoPaths:[],customer:f.customer||'',phone:f.phone||'',
@@ -5856,7 +6055,7 @@ function urgentCreateLocal(f){var u={id:uid('urg'),serverId:null,
  S.urgent.unshift(u);
  audit('customer','Urgent request created (local session) '+u.code+' '+u.cat+' within '+u.radiusKm+'km, notified '+u.notified.length+' pros',u.code);
  notify((S.lang==='he'?'🚨 בקשה דחופה חדשה: ':'🚨 New urgent request: ')
-  +cat(u.cat)[S.lang]+' · '+u.desc+' ('+u.code+')');
+   +urgentProLabel(u)+' · '+u.desc+' ('+u.code+')');
  return u}
 function urgentOfferLocal(u,p,price,etaMin,note){ /* atomic in-session:
    a confirmed/cancelled request can never take another offer */
@@ -5941,11 +6140,13 @@ function urgentById(id){var u=null;S.urgent.forEach(function(x){if(x.id===id)u=x
 /* ----- customer: big button + form ----- */
 function openUrgent(){if(!requireAuth({type:'urgent',id:''}))return;
  var he=S.lang==='he',c=searchCenter();
- urgentDraft={lat:c.lat,lon:c.lon,label:centerLabel(),photoFile:null,photoUrl:'',photoName:''};
+ urgentDraft={lat:c.lat,lon:c.lon,label:centerLabel(),photoFile:null,photoUrl:'',photoName:'',cat:'',proHe:'',proEn:''};
  var meta=(S.backend.user&&S.backend.user.user_metadata)||{};
  var name=meta.display_name||'',phone=meta.phone||(S.backend.user&&S.backend.user.phone)||'';
- var wantedCat=(S.intent&&URGENT_CATS.indexOf(S.intent.primaryCat)>-1)
-  ?S.intent.primaryCat:URGENT_CATS[0];
+ var wantedCat=(S.intent&&CATS.some(function(x){
+   return x.id===S.intent.primaryCat}))?S.intent.primaryCat:'';
+ if(wantedCat){urgentDraft.cat=wantedCat;
+  urgentDraft.proHe=cat(wantedCat).he;urgentDraft.proEn=cat(wantedCat).en}
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">'
  +'<div class="row spread"><h2 style="margin:0">🚨 '+(he?'אני צריך בעל מקצוע עכשיו':'I need a pro now')+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+(he?'סגור':'Close')+'">✕</button></div>'
@@ -5953,12 +6154,24 @@ function openUrgent(){if(!requireAuth({type:'urgent',id:''}))return;
    :'Matching available pros near you get notified and offer price + ETA. Your exact address is revealed only to the pro you choose.')+'</p>'
  +'<div id="urg-err"></div>'
  +'<form onsubmit="return submitUrgent(event)">'
- +'<label for="urg-cat">'+(he?'סוג בעל מקצוע':'Type of pro')+'</label>'
- +'<select id="urg-cat" required>'+URGENT_CATS.map(function(id){
-   return '<option value="'+id+'"'+(id===wantedCat?' selected':'')+'>'
-    +cat(id).icon+' '+esc(cat(id)[S.lang])+'</option>'}).join('')+'</select>'
+ +'<label for="urg-pro">'+(he?'סוג בעל מקצוע':'Type of pro')+'</label>'
+ +'<div class="procombo">'
+ +'<input type="text" id="urg-pro" dir="auto" autocomplete="off" role="combobox"'
+ +' aria-expanded="false" aria-controls="urg-pro-list"'
+ +' placeholder="'+(he?'בחר מהרשימה או הקלד סוג בעל מקצוע…':'Pick from the list or type a pro…')+'"'
+ +' value="'+esc(wantedCat?cat(wantedCat)[S.lang]:'')+'"'
+ +' oninput="urgentProInput(this)" onfocus="urgentProOpen()"'
+ +' onkeydown="urgentProKey(event)">'
+ +'<button type="button" id="urg-pro-clear" class="proclear'+(wantedCat?' show':'')+'"'
+ +' onclick="urgentProClear()" aria-label="'+(he?'נקה בחירה':'Clear selection')+'">✕</button>'
+ +'<button type="button" class="protoggle" onclick="urgentProToggle()"'
+ +' aria-label="'+(he?'הצג רשימת בעלי מקצוע':'Show pro list')+'">▾</button>'
+ +'<input type="hidden" id="urg-cat" value="'+esc(wantedCat)+'">'
+ +'</div>'
+ +'<div id="urg-pro-list" class="prolist" role="listbox" hidden></div>'
+ +'<p class="small mut" id="urg-pro-count"></p>'
  +descFieldHtml('urg',{id:'urg-desc',required:true,attach:false,
-   value:requestDescriptionPrefill()})
+   value:urgentDescPrefill()})
  +'<label for="urg-address">'+(he?'כתובת השירות (תיחשף רק לנבחר)':'Service address (revealed only to the chosen pro)')+'</label>'
  +'<input type="text" id="urg-address" placeholder="'+(he?'רחוב ומספר, עיר':'Street and number, city')+'">'
  +'<label>'+(he?'מיקום':'Location')+'</label>'
@@ -6019,7 +6232,9 @@ function urgentPhoto(input){var f=input.files&&input.files[0];var he=S.lang==='h
   +'<div class="small mut">📎 '+esc(f.name)+'</div>'}
 function urgentFormValues(){var g=function(id){var e=document.getElementById(id);return e?e.value.trim():''};
  var cityId=g('urg-city')||S.myCity;
- return{cat:g('urg-cat'),desc:g('urg-desc'),address:g('urg-address'),
+ return{cat:g('urg-cat')||urgentDraft.cat||'',proLabel:g('urg-pro'),
+  proHe:urgentDraft.proHe||g('urg-pro'),proEn:urgentDraft.proEn||'',
+  desc:g('urg-desc'),address:g('urg-address'),
   notes:g('urg-notes'),customer:g('urg-name'),phone:g('urg-phone'),
   cityId:cityId,cityLabel:city(cityId)[S.lang],
   lat:urgentDraft.lat,lon:urgentDraft.lon,radiusKm:urgentRadiusPicked(),
@@ -6028,6 +6243,14 @@ function submitUrgent(ev){ev.preventDefault();
  if(!requireAuth({type:'urgent',id:''}))return false;
  var he=S.lang==='he',f=urgentFormValues();
  f.desc=f.desc.slice(0,DESC_MAX);
+ if(!f.proLabel){toast(he?'בחר סוג בעל מקצוע מהרשימה או הקלד אותו'
+   :'Pick a type of pro from the list or type it');
+  urgentProOpen();var pin=document.getElementById('urg-pro');
+  if(pin)pin.focus();return false}
+ if(!f.cat){var exact=proExactMatch(f.proLabel);
+  if(exact){f.cat=exact.cat||proSlug(exact);f.proHe=exact.he;f.proEn=exact.en}
+  else{var parsed=parseIntent(f.proLabel,null,'');
+   f.cat=(parsed&&parsed.primaryCat)||proSlug({he:f.proLabel,en:f.proLabel})}}
  if(!f.desc){toast(he?'מה אתה צריך? תאר את התקלה בכמה מילים':'What do you need? Describe the problem briefly');return false}
  var btn=document.getElementById('urg-submit');
  if(!serverReady()){ /* no signed-in server account: labeled local test */
@@ -6079,7 +6302,7 @@ function urgentFinalFormHtml(u){var he=S.lang==='he',p=prov(u.chosenProviderId);
    +(u.phone?' · <a href="tel:'+esc(String(u.phone).replace(/[^+0-9]/g,''))+'">📞 '+esc(u.phone)+'</a>':'')+'</dd>'
  +'<dt>'+(he?'בעל מקצוע':'Pro')+'</dt><dd><b>'+esc(p?p.name:(o?o.bizName:''))+'</b>'
    +(p&&p.phone?' · <a href="tel:'+esc(String(p.phone).replace(/[^+0-9]/g,''))+'">📞 '+esc(p.phone)+'</a>':'')+'</dd>'
- +'<dt>'+(he?'שירות':'Service')+'</dt><dd>'+cat(u.cat).icon+' '+esc(cat(u.cat)[S.lang])+' — '+esc(u.desc)+'</dd>'
+ +'<dt>'+(he?'שירות':'Service')+'</dt><dd>'+urgentProIcon(u)+' '+esc(urgentProLabel(u))+' — '+esc(u.desc)+'</dd>'
  +'<dt>'+(he?'כתובת השירות':'Service address')+'</dt><dd>'+esc(u.address||u.cityLabel||'—')+'</dd>'
  +'<dt>'+(he?'מחיר שסוכם':'Agreed price')+'</dt><dd><b>₪'+(u.agreedPrice!=null?u.agreedPrice:'—')+'</b></dd>'
  +'<dt>'+(he?'זמן הגעה':'ETA')+'</dt><dd>'+(u.etaMin!=null
@@ -6095,7 +6318,7 @@ function urgentCustomerCard(u){var he=S.lang==='he';
  var pending=u.offers.filter(function(o){return o.status==='pending'});
  var matched=u.local?urgentMatchedPros(u).length:null;
  var html='<article class="card reqcard" style="margin-bottom:14px">'
- +'<div class="row spread"><b style="font-size:18px">🚨 '+cat(u.cat).icon+' '+esc(cat(u.cat)[S.lang])+'</b>'
+ +'<div class="row spread"><b style="font-size:18px">🚨 '+urgentProIcon(u)+' '+esc(urgentProLabel(u))+'</b>'
  +'<span class="badge'+(u.status==='open'?' demo':u.status==='cancelled'?' warn':'')+'">'+urgentStatusLabel(u.status)+'</span></div>'
  +'<div class="small mut">'+esc(u.code)+' · '+esc(u.created)+' · 📍 '+esc(u.cityLabel||'')
  +' · '+(he?'רדיוס':'radius')+' '+u.radiusKm+' '+(he?'ק״מ':'km')
@@ -6235,7 +6458,7 @@ function urgentBizCard(it,p){var he=S.lang==='he';
  var myOffer=null;u.offers.forEach(function(o){
   if(o.providerId===p.id&&o.status==='pending')myOffer=o});
  var html='<article class="card reqcard'+(u.status==='open'?' unread':'')+'" style="margin-bottom:14px">'
- +'<div class="row spread"><b style="font-size:18px">🚨 '+cat(u.cat).icon+' '+esc(cat(u.cat)[S.lang])+'</b>'
+ +'<div class="row spread"><b style="font-size:18px">🚨 '+urgentProIcon(u)+' '+esc(urgentProLabel(u))+'</b>'
  +'<span class="badge'+(u.status==='open'?' demo':'')+'">'+urgentStatusLabel(u.status)+'</span></div>'
  +'<div class="small mut">'+esc(u.code)+' · '+esc(u.created)+' · 📍 '+esc(u.cityLabel||'')
  +' · '+(he?'מרחק כ־':'about ')+it.dist+' '+(he?'ק״מ':'km')
@@ -8126,7 +8349,7 @@ function dataLayerHtml(){
 function report4Html(){
  var he=S.lang==='he';
  var cols=[
-  ['doneCode',he?['דף רישום פשוט (v20): מסך אחד, שלב אחד בכל פעם — קודם חשבון עסק (דוא״ל וסיסמה), אחר כך 4 פרטים בלבד (שם העסק, תחום, עיר, טלפון) וכפתור אחד גדול. פרטים נוספים מקופלים, בלי 11 כפתורי ניווט סביב הטופס ובלי שני טפסים באותו מסך. גם רישום לקוח פושט באותו מבנה: אני לקוח / אני בעל עסק, שדות גדולים וכפתור אחד, הגדרות מאחורי קישור.','גופנים מהמערכת; מפת הרחובות (Leaflet + OpenStreetMap) נטענת מ־CDN רק בתצוגת מפה, עם תרשים מקומי כגיבוי כשאין רשת.','נתוני דוגמה מופרדים, מסומנים, ניתנים להסתרה/הסרה/החזרה בלי לפגוע בנתונים אמיתיים.','שכבת נתונים עם ישויות נפרדות וממשק Backend לא־מחובר מוצהר.','ייצוא/ייבוא JSON של ההפעלה.','דחייה משחררת משבצת; מועד חלופי דורש אישור לקוח; מניעת שליחה כפולה; היסטוריית סטטוס ועדכונים.','הבנת כוונה: תחום, עיר, זמן, דחיפות, תקציב, רב־שירותים.','14 השלבים מוצגים עם סטטוס לכל שלב.','תהליך לקוח↔עסק מול טבלאות on_ ב-Supabase: רישום/עריכת עסק, שירות, זמינות, חיפוש מהשרת, בקשה ב-RPC אטומי, אישור/דחייה/מועד חלופי/ביטול ב-RPC, משיכה ומיזוג מהשרת ורענון תקופתי. החיבור וההתחברות נשמרים אחרי רענון.','יומן זמינות: כמה משבצות לאותו שירות ובאותו יום בשעות שונות, בלי כפילות של אותה משבצת (שירות+תאריך+שעה ייחודי), עריכת משבצת, וחסימת עריכה/מחיקה כשיש הזמנה פעילה — בלקוח ובטריגר שרת.','בקרת צירוף קבצים תוקנה לכפתור נגיש (מחשב+מקלדת) עם בדיקת סוג/גודל והסרה.','תהליך רישום עסק מלא: כניסה כלקוח/כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל), פרטי עסק מלאים (כתובת, תמונות, שעות פעילות, אזורי שירות), שמירה ב־on_businesses עם owner_id ומניעת כפילות, אישור רק אחרי תשובת שרת, כניסה אוטומטית ל־OPEN NOW BUSINESS, וסטטוס Draft/Pending Verification/Active/Suspended בלי סימון מאומת ללא אימות.','זמינות טווח שעות: הוספת יום שלם 09:00–17:00 כ־8 משבצות שעתיות (09:00–16:00) לשירות הראשון, קיבולת לפי הגדרת השירות, בלי כפילויות, נשמר ב־on_availability_slots ומאומת בטעינה מחדש מהשרת עם דוח לכל משבצת. הבקשה לחמישי 31.12.2026 מתבצעת אוטומטית בכניסת בעל העסק (כתיבה לשרת מותרת רק לחשבון העסק לפי RLS).','תיקון התחברות עסק: כפתור ״התחבר לחשבון העסק״ בולט בכל מסכי OPEN NOW BUSINESS, שלבי הרישום (1 חשבון עסקי / 2 פרטי העסק / 3 שירות וזמינות) הם כפתורים לחיצים, והתחברות כעסק פותחת טופס כניסה (דוא״ל+סיסמה) בתוך מסך העסקים בלי לאבד פרטים שהוקלדו.','התחברות SMS בקוד OTP (Supabase Auth): לשונית ״התחברות באמצעות SMS״ לצד דוא״ל/סיסמה, מספר עם קידומת מדינה (E.164), שליחה עם create_user=false כדי לא ליצור חשבון כפול, קישור מספר לחשבון הקיים ב״החשבון שלי״ (phone_change), אימות קוד ו־Session לאותו חשבון עם אותו סוג והרשאות, שגיאות בעברית, והגנת שימוש לרעה (המתנה/מגבלת שליחות/ניסיונות).','הרשמה והתחברות SMS מלאה (v21): במסך הכניסה שתי אפשרויות גדולות — המשך עם מספר טלפון / המשך עם כתובת דוא״ל — ללקוח ולבעל עסק, גם במסך רישום העסק. הרשמה ב־SMS: שם מלא, בחירת קידומת מדינה, מספר, קוד בן 6 ספרות, אימות ויצירת חשבון דרך Supabase Phone Auth (create_user=true, account_type במטא־דאטה, role רק מהשרת); לקוח עובר לבית ובעל עסק להקמת העסק. התחברות ב־SMS עם create_user=false, מספר קיים לא יוצר כפילות, והגנת שימוש לרעה נשמרת. SMS עדיין לא פעיל עד הגדרת ספק ב־Supabase ובדיקת שליחה אמיתית.','שינוי מלא של מסך הכניסה וזרימת המשתמשים (v22): בלי חשבון מחובר — מסך פתיחה נקי ״ברוכים הבאים ל־OPEN NOW״ עם שתי אפשרויות בלבד (אני לקוח — הרשמה / אני בעל עסק — הרשמת עסק), בלי תפריטים ובלי חיפוש לאורח. הרשמת לקוח ועסק ב־SMS או בדוא״ל; לקוח מאומת עובר ישר למסך החיפוש ״מה אתם צריכים עכשיו?״ (שורת חיפוש גדולה, חיפוש קולי, תוצאות וקטגוריות), ובעל עסק אחרי הקצאת business_owner מהשרת עובר להקמת העסק ול־OPEN NOW BUSINESS. בכל פתיחה ה־session נבדק לפני כל מסך: מחובר לא רואה שוב הרשמה או בחירת לקוח/עסק ומועבר ישר למסך שלו; יציאה או session לא תקף מחזירים למסך הכניסה; תקלת רשת שומרת את ההתחברות עם ניסיון חוזר. הרשאת עסק נקבעת רק מהשרת, והחשבונות והעסקים הקיימים לא שונו.','מנוע חיפוש מקומי (v23): חיפוש בשפה טבעית (מספרה/מוסך/מסעדה/רופא שיניים/חשמלאי ועוד) עם הבנת כוונה, מיקום GPS מדויק או עיר/כתובת ידנית (Photon/Nominatim), רדיוס 5/10/20/30/50/100 ק״מ עם מספר תוצאות בכל טווח וכפתור ״הצג עוד עסקים באזור רחב יותר״, תצוגת רשימה/מפה (Leaflet + OpenStreetMap, עם תרשים מקומי כגיבוי), מיון לפי קרבה ורלוונטיות. מקורות מאוחדים בלי כפילויות: מאגר OPEN NOW הפנימי (Supabase), OpenStreetMap דרך Overpass ו־Nominatim, Photon לחיפוש חופשי/כתובת, ו־Geoapify רק עם מפתח API של הבעלים (בלי מפתח — מסומן לא מחובר). הפרדת אמינות: קיים במאגר חיצוני / מחובר ל־OPEN NOW / פרטים מאומתים / זמינות מהשרת; עסק חיצוני לא מוצג כמחובר או כזמין להזמנה — רק פרטים, התקשרות וניווט. כפתור בקשה רק כשיש מועד פנוי אמיתי. כשאין מספיק תוצאות מוצעת הרחבת רדיוס עם ספירה, בלי עסקים מומצאים.','מרכז הזמנות חכם לבעלי עסקים (v24): בעל עסק מחובר נוחת ישר ב״ההזמנות שלי״ — תיבת הודעות עם 3 לשוניות (ממתינות לאישור / הזמנות מאושרות / היסטוריית בקשות) וספירות, בקשות חדשות בולטות ולא־נקראות, פרטי לקוח מלאים (שם, תמונה אם קיימת, מה מבוקש, שירות/מוצר, תאריך ושעה, אופן ומיקום שירות, הערות, מחיר שהלקוח ראה עם סימון מאומת/לא מאומת). בכל בקשה: אישור הבקשה (ירוק), אישור עם מחיר (מחיר סופי+מועד מאושר+הערות ללקוח), הצעת מועד אחר ודחיית הבקשה. הצעה עם מחיר נשארת ממתינה עד אישור הלקוח ורק אז ההזמנה מאושרת סופית במחיר שסוכם; דחיית הצעה מחזירה את הבקשה לעסק. התראות בתוך האפליקציה על בקשה חדשה/הצעה/שינוי סטטוס, חיבור Supabase Realtime אמיתי (מוצג כפעיל רק אחרי אישור הצטרפות מהשרת, אחרת עדכון אוטומטי כל 20 שניות מסומן ככזה), מניעת אישור כפול, היסטוריית פעולות, ובקשות לכל סוגי העסקים (תיאום, הגעה, בית לקוח, מרחוק, מוצר, איסוף, משלוח, הצעת מחיר). שמירה בשרת דרך RPC אטומי ו-RLS (כל עסק רואה רק את שלו); הפעלת הצעות מחיר בשרת דורשת הרצה חד־פעמית של ADDENDUM 8 — עד אז הפעולה מדווחת כלא נשלחה, בלי אישור מזויף.','מערכת בעלי מקצוע דחופה לפי מיקום (v25): כפתור בולט ״אני צריך בעל מקצוע עכשיו״ במסך הבית — בחירת סוג בעל מקצוע, תיאור תקלה, מיקום GPS או עיר, כתובת (נחשפת רק לנבחר), תמונה והערות. איתור מתאימים לפי תחום, זמינות דחופה ומרחק, החל מרדיוס 5 ק״מ עם הרחבה ל־10/20/30/50 והתראה בתוך האפליקציה. אזור ״בקשות דחופות באזור שלי״ במרכז ההזמנות של העסק: סוג שירות, מרחק, תיאור ותמונה, אישור הגעה עם מחיר וזמן הגעה או דחייה. הלקוח מאשר או דוחה הצעה; טופס אישור משותף (לקוח, בעל מקצוע, שירות, כתובת, מחיר, הגעה, הערות ותנאים) וההזמנה מאושרת סופית רק אחרי אישור שני הצדדים. אחרי הבחירה הבקשה נעלמת מבעלי מקצוע אחרים, נשארת פרטית בין הצדדים, לא נמחקת וההיסטוריה נשמרת. מעקב משותף: בקשה חדשה ← הצעה ← אישור לקוח ← אישור סופי ← בדרך ← הגיע ← הושלמה. שרת: ADDENDUM 9 (טבלאות on_urgent_*, RPC אטומי נגד אישור כפול, RLS וכתובת רק לנבחר) — טרם הופעל ב־Supabase, לכן שליחה אמיתית מדווחת כלא נשלחה ומוצעת בדיקה מקומית מסומנת DEMO.','סיווג אופן מתן השירות (v26): שישה אופנים — הלקוח מגיע לעסק, בעל המקצוע מגיע ללקוח, שירות מרחוק, משלוח או איסוף מוצר, בתיאום מראש, שירות דחוף עכשיו. בניהול העסק בחירת אופנים לעסק (כמה במקביל, שינוי בכל עת) ולכל שירות בנפרד (ירושה מהעסק או חריגה). בחיפוש הלקוח בוחר איך לקבל את השירות, שפה טבעית מובנת (טכנאי מחשבים מרחוק, חשמלאי אליי, דחוף) והתאמת תחום מדרגת מספרות עם הגעה וספרים עד הבית, חשמלאים שמגיעים ללקוח, טכנאי מחשבים בבית/מרחוק, מוצרים במשלוח/איסוף ודחוף רק ממי שהגדיר. מוצגות רק אפשרויות שהעסק באמת מציע; עסק שטרם הגדיר מסומן ככזה ועסק חיצוני לא מוצג בסינון אופן. בהזמנה מוצעים רק אופני השירות והאופן הנבחר נשמר ומוצג לשני הצדדים. שרת: ADDENDUM 10 (delivery_modes לעסק/שירות, delivery_mode לבקשה, אימות DELIVERY_MODE_NOT_OFFERED, דחוף לפי אופן מפורש) — טרם הורץ ב־Supabase (42703), לכן שמירה מדווחת כמקומית בהפעלה, בלי טענת שמירה בשרת.','תיאור חופשי לכל בקשת שירות (v27): בכל תהליך פנייה/הזמנה/בקשה — כולל בעל מקצוע דחוף — שדה ״מה אתה צריך?״ עם הסבר, 7 דוגמאות לחיצות, כתיבה חופשית בעברית ובכל שפה, מגבלת 500 תווים עם מונה, וצירוף תמונה או סרטון. חובה כשצריך להבין תקלה/צורך (בעל מקצוע מגיע ללקוח, מרחוק, דחוף, הצעת מחיר ותחומי תיקון) ואופציונלי בהזמנות פשוטות (מוצר/משלוח/איסוף/הגעה לעסק). התיאור נשמר ברשומת הבקשה, מוצג לבעל העסק במרכז ההזמנות וללקוח בהיסטוריית הבקשות, והעסק יכול להשיב במחיר וזמן הגעה (הצעה) או בשאלה/הודעה. פרטיות: רק הצדדים לבקשה רואים תיאור וקובץ (RLS + דלי פרטי). שרת: ADDENDUM 11 (description/attachment_paths/business_reply, on_create_request_v3, on_business_reply) — טרם הורץ ב־Supabase (42703/PGRST202), לכן הטקסט נשמר בבקשה דרך המסלול הקיים וקובץ לא נשלח בשקט עד ההפעלה.','מנוע חיפוש חכם להבנת בעיות וצרכים (v28): שדה התיאור החופשי הוא מרכז החיפוש — הלקוח כותב במילים שלו בעברית, אנגלית או ערבית, כולל ניסוחים יומיומיים, מילים נרדפות ושגיאות כתיב, והמערכת מפיקה סוג בעיה, תחום, בעל מקצוע, התמחות, דחיפות, אופן שירות, מיקום וזמן מבוקש. דוגמאות: מזגן לא מקרר ← טכנאי מזגנים ותקלות קירור; רכב לא מניע ← מצברים/חשמלאי רכב/מכונאי עם חלופת גרר; נזילה מתחת לכיור ← אינסטלטור נזילות; תספורת היום ← מספרות עם זמינות להיום. בעיה עם כמה פתרונות מציגה חלופות, ובקשה לא ברורה מקבלת שאלת הבהרה אחת קצרה בלי לחסום תוצאות. התוצאות מותאמות רק לשירותים שהעסק באמת פרסם, בתוך המיקום והרדיוס הקיימים, עם התאמה טובה ביותר, אפשרויות נוספות, מרחק, אופן שירות, זמינות/מחיר/דירוג רק כשקיימים ומסומנים לפי אמינות. התיאור המקורי וההבהרה עוברים להזמנה ולבקשה דחופה. למידה רק בהסכמה מפורשת ובאירועים אנונימיים בלי טקסט/שם/טלפון/מיקום מדויק; שרת ADDENDUM 12 טרם הורץ (PGRST205), ומודל AI חיצוני עדיין לא מחובר ומסומן ככזה.','מערכת פרסום ומכירות פנימית OPEN NOW DISCOVER (v29): מלבני פרסום ממומנים במסך הבית (תמונה, כותרת, תיאור, מחיר, מפרסם, אזור שירות וסימון פרסום), החלקה ימינה להסרה מהתצוגה האישית בלבד, לחיצה למסך פרטים מלא, שמירה למועד מאוחר, הסתרת דומים/מפרסם ודיווח. כפתורי פעולה לפי סוג (קנה עכשיו/הזמן שירות/בקש הצעת מחיר/הזמן הגעה/פרטים/צור קשר) פותחים את מערכת ההזמנות הקיימת או פנייה בתוך OPEN NOW — בלי אישור רכישה מזויף ובלי חיוב. ב־OPEN NOW BUSINESS אזור פרסום חדש וניהול פרסומים (פעילים/ממתינים/פג תוקף/נדחו/דיווחים/פניות) עם צפיות, לחיצות, פניות והזמנות, עריכה ומחיקה. חשיפה חכמה ומאוזנת לפי מיקום, תחום, שפה וחיפושים קודמים רק בהסכמה, עד 4 פרסומים בבית, ופרסומים מתאימים בחיפוש בנפרד מהתוצאות הרגילות. חסימת מוצרים אסורים ומידע מטעה, סימון ממומן ברור ופרטיות (פרטי משתמש לא נחשפים למפרסם בלי פנייה שלו). שרת: ADDENDUM 13 (on_ads/on_ad_events/on_ad_user_actions/on_ad_reports/on_ad_leads, RLS, אישור מנהל, דלי תמונות ציבורי) — טרם הורץ ב־Supabase, לכן פרסומי דוגמה/מקומיים מסומנים ככאלה ופרסום אמיתי ימתין לאישור אחרי ההפעלה.','פישוט חוויית המשתמש (v30): פחות מילים, פחות כרטיסים, פחות מעברים. בית: חיפוש אחד גדול עם קול, כפתור דחוף ברור, קטגוריות קומפקטיות עם סמלים ופרסומים במלבנים פשוטים. חיפוש: תיאור חופשי, הבנה בשורה אחת, טווח והרחבה גלויים, שאר האפשרויות מקופלות, תוצאה קצרה ולחיצה לפרטים החשובים. הזמנה: התיאור ראשון, פרטים אופציונליים מקופלים, כפתור שליחה גדול. עסק: כניסה ישירה לבקשות, 4 פעולות עיקריות (הזמנות/לוח בקרה/שירותים/פרסום) ושאר הניהול ב״עוד ניהול״, לשוניות ממתינות/מאושרות/היסטוריה, אישור/מחיר/דחייה בולטים. פרסום: מלבן פשוט, החלקה ימינה להסרה, לחיצה לפרטים ורכישה/הזמנה, פעולות נוספות מקופלות. כפתורים גדולים, מסכים קצרים, עברית/אנגלית RTL/LTR, בלי הסרת שום שירות, יכולת, נתון או חיבור.','הרשמה בעת ניסיון לפעולה של אורח (v33): אורח יכול לצפות ולחפש תוצאות ומידע ציבורי (תחום, שירות, מחיר, מרחק, עיר, שעות, דירוג, זמינות) בלי שם עסק, טלפון, כתובת או פרטי קשר — בכרטיסים, במפה, בפרסומים ובתשובת השרת (הלקוח מבקש כ־anon רק עמודות ציבוריות). לחיצה על עסק/בעל מקצוע, הזמנה, רכישה/תשלום או פעולה שחושפת פרטי ספק לא פותחת את הפעולה אלא חלון פשוט: כדי להמשיך צריך להירשם, עם כפתורי הרשמה והתחברות. אחרי הרשמה או התחברות מוצלחת המשתמש חוזר לפעולה שעליה לחץ, אם היא עדיין זמינה (כולל אחרי אישור דוא״ל). אכיפת שרת: ADDENDUM 14 ב־schema.sql (הרשאות עמודות ל־anon, RLS לעסקים ציבוריים בלבד, RPC הזמנות/רכישה למחוברים בלבד) — טרם הורץ ב־Supabase, לכן בשרת החי anon עדיין יכול לקרוא שם/טלפון בשאילתה ידנית עד ההרצה.','מודל גבייה ומנויים (v34): שלושה מסלולים Starter/Professional/Business Pro בלי מחירים מומצאים (מחיר/תכונות/מגבלות/תנאים ניתנים להגדרה על ידי מנהל), בקשת מנוי/שינוי/ביטול כממתינים לתשלום עם סטטוס ותאריך חידוש, היסטוריית תשלומים וחשבוניות, טיפול בכשל תשלום והתראות, מסחר מוצרים נפרד בתוך OPEN NOW עם חישוב עמלה רק כשהוגדרה ויתרה לספק, ביטולים והחזרים, לקוחות ללא תשלום וללא מנוי, וניהול מרכזי במסך מערכת (עסקים ומנויים, סטטוס תשלום, הכנסות ממנויים ומעמלות, כשלונות, ביטולים/החזרים, דוח חודשי). אין חיוב אמיתי ואין מנוי/רכישה פעילים בלי אישור ספק סליקה; פרטי כרטיס לא נשמרים. שרת: ADDENDUM 15 (on_subscription_plans/on_business_subscriptions/on_subscription_invoices/on_product_orders/on_billing_config/on_billing_events, RLS, RPC, איסור סטטוס פעיל/שולם בלי אסמכתת ספק) — טרם הורץ ב-Supabase וספק סליקה טרם חובר, לכן בקשות נשמרות בהפעלה ומסומנות כממתינות לתשלום, ועסקים קיימים לא נחסמים.','השלמה אוטומטית בזמן הקלדה (v35): שורת החיפוש הראשית מציגה הצעות מיד בכל אות, כבר מהאות הראשונה (ח ← חשמלאי, חנות, חייט; חש ← חשמלאי, חשמלאי רכב; חשמ ← חשמלאי, חשמלאי מוסמך), וכל אות נוספת מצמצמת ומדרגת מחדש בלי ללחוץ חיפוש. ההצעות נבנות מאינדקס מקומי מהיר מול קטלוג השירותים ובעלי המקצוע האמיתי של OPEN NOW (שירותים פעילים שפורסמו ועסקים מהשרת, עם ספירה/מרחק/מועדים פנויים/מחובר רק כשקיימים), מקומות קרובים שכבר נטענו מ־OpenStreetMap/Geoapify עם סימון לא מחובר, ומילון תחומים ובעלי מקצוע כמילות חיפוש בלבד — בלי עסקים מומצאים ובלי DEMO/טיוטה/מושעה. תמיכה בעברית ובאנגלית, מילים דומות ושגיאות כתיב, הצעות פופולריות ורלוונטיות מקובצות לפי קטגוריות (עד 9), בחירה בלחיצה או בחצים+Enter שמריצה מיד את החיפוש החכם והמקומי. לאורח אין שם עסק או טלפון בהצעות (רק תחום·עיר), וטלפון לא מוצג בהשלמה לאף אחד; אכיפת שרת ADDENDUM 14 עדיין ממתינה להרצה ב־Supabase.','מנוע חיפוש חכם — שורה + הערה (v36): מתחת לשורת החיפוש הראשית נוסף שדה הערה/תיאור הצורך שמנותח יחד עם שורת החיפוש ככוונה אחת. השורה מעגנת את המקצוע/תחום, וההערה מזהה את הבעיה וההתמחות ומדרגת מחדש את התוצאות בזמן אמת תוך כדי הקלדה (חשמלאי + יש קצר והחשמל קופץ ← איתור קצרים ותקלות חשמל; טכנאי מזגנים + לא מוציא אוויר קר ← תקלות קירור). התאמה לפי משמעות בעברית, אנגלית וערבית, כולל שגיאות כתיב וניסוחים חופשיים; זמן, דחיפות, מיקום ואופן שירות נקראים משני השדות. הערה שמצביעה על בעל מקצוע אחר מוצגת כחלופה עם שאלת הבהרה אחת ולא מחליפה בשקט את המקצוע שנבחר; מקצוע בלי תיאור מקבל שאלת הבהרה קצרה, והערה שמשלימה מידע חוסכת שאלה מיותרת. אפשר לחפש גם מההערה בלבד. התיאור עובר יחד עם שורת החיפוש לטופס הבקשה ולהזמנה דחופה ונשמר ברשומת הבקשה הקיימת, בלי שינוי סכמה. אין עסקים, התמחויות, מחירים או זמינות מומצאים — הדירוג נשען רק על שירותים שהעסק באמת פרסם. נבדקו 40 תרחישי שורה+הערה ובדיקות דירוג/זמן־אמת/העברה להזמנה בבדיקות האינטראקטיביות.','השלמת בדיקות ואבטחה (v37): אורח נכנס עכשיו ישירות לחיפוש בלי הרשמה מוקדמת (הרשמה רק בפעולה שמחייבת חשבון או מכפתורי לקוח חדש/עסק חדש/התחברות), לקוח רשום לחיפוש ובעל עסק רשום לניהול הבקשות, ובעל עסק חייב להירשם כדי להפעיל עסק. שם עסק, טלפון, כתובת ופרטי קשר לא נחשפים לאורח בממשק, בהשלמה האוטומטית, במפה, בפרסומים ובבקשת השרת (רק עמודות ציבוריות כ־anon); אכיפת השרת המלאה עדיין ממתינה להרצת ADDENDUM 14 ב־Supabase ולא סומנה כבוצעה. השלמה אוטומטית (v35) וחיפוש שורה+הערה (v36) נשמרו ונבדקו מחדש, כולל השפעת ההערה על הדירוג והעברתה לבקשת ההזמנה. GPS, דחיית הרשאה, חיפוש לפי עיר וכתובת והרחבת רדיוס נבדקו. מנויי Starter/Professional/Business Pro בלי מחירים מומצאים ובלי חיוב בלי ספק סליקה. SMS לא מוצג כפעיל לפני חיבור ספק אמיתי ואימות שליחה. דוח מלא: assets/backend/SECURITY-CHECKS-V37.md.']
+  ['doneCode',he?['דף רישום פשוט (v20): מסך אחד, שלב אחד בכל פעם — קודם חשבון עסק (דוא״ל וסיסמה), אחר כך 4 פרטים בלבד (שם העסק, תחום, עיר, טלפון) וכפתור אחד גדול. פרטים נוספים מקופלים, בלי 11 כפתורי ניווט סביב הטופס ובלי שני טפסים באותו מסך. גם רישום לקוח פושט באותו מבנה: אני לקוח / אני בעל עסק, שדות גדולים וכפתור אחד, הגדרות מאחורי קישור.','גופנים מהמערכת; מפת הרחובות (Leaflet + OpenStreetMap) נטענת מ־CDN רק בתצוגת מפה, עם תרשים מקומי כגיבוי כשאין רשת.','נתוני דוגמה מופרדים, מסומנים, ניתנים להסתרה/הסרה/החזרה בלי לפגוע בנתונים אמיתיים.','שכבת נתונים עם ישויות נפרדות וממשק Backend לא־מחובר מוצהר.','ייצוא/ייבוא JSON של ההפעלה.','דחייה משחררת משבצת; מועד חלופי דורש אישור לקוח; מניעת שליחה כפולה; היסטוריית סטטוס ועדכונים.','הבנת כוונה: תחום, עיר, זמן, דחיפות, תקציב, רב־שירותים.','14 השלבים מוצגים עם סטטוס לכל שלב.','תהליך לקוח↔עסק מול טבלאות on_ ב-Supabase: רישום/עריכת עסק, שירות, זמינות, חיפוש מהשרת, בקשה ב-RPC אטומי, אישור/דחייה/מועד חלופי/ביטול ב-RPC, משיכה ומיזוג מהשרת ורענון תקופתי. החיבור וההתחברות נשמרים אחרי רענון.','יומן זמינות: כמה משבצות לאותו שירות ובאותו יום בשעות שונות, בלי כפילות של אותה משבצת (שירות+תאריך+שעה ייחודי), עריכת משבצת, וחסימת עריכה/מחיקה כשיש הזמנה פעילה — בלקוח ובטריגר שרת.','בקרת צירוף קבצים תוקנה לכפתור נגיש (מחשב+מקלדת) עם בדיקת סוג/גודל והסרה.','תהליך רישום עסק מלא: כניסה כלקוח/כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל), פרטי עסק מלאים (כתובת, תמונות, שעות פעילות, אזורי שירות), שמירה ב־on_businesses עם owner_id ומניעת כפילות, אישור רק אחרי תשובת שרת, כניסה אוטומטית ל־OPEN NOW BUSINESS, וסטטוס Draft/Pending Verification/Active/Suspended בלי סימון מאומת ללא אימות.','זמינות טווח שעות: הוספת יום שלם 09:00–17:00 כ־8 משבצות שעתיות (09:00–16:00) לשירות הראשון, קיבולת לפי הגדרת השירות, בלי כפילויות, נשמר ב־on_availability_slots ומאומת בטעינה מחדש מהשרת עם דוח לכל משבצת. הבקשה לחמישי 31.12.2026 מתבצעת אוטומטית בכניסת בעל העסק (כתיבה לשרת מותרת רק לחשבון העסק לפי RLS).','תיקון התחברות עסק: כפתור ״התחבר לחשבון העסק״ בולט בכל מסכי OPEN NOW BUSINESS, שלבי הרישום (1 חשבון עסקי / 2 פרטי העסק / 3 שירות וזמינות) הם כפתורים לחיצים, והתחברות כעסק פותחת טופס כניסה (דוא״ל+סיסמה) בתוך מסך העסקים בלי לאבד פרטים שהוקלדו.','התחברות SMS בקוד OTP (Supabase Auth): לשונית ״התחברות באמצעות SMS״ לצד דוא״ל/סיסמה, מספר עם קידומת מדינה (E.164), שליחה עם create_user=false כדי לא ליצור חשבון כפול, קישור מספר לחשבון הקיים ב״החשבון שלי״ (phone_change), אימות קוד ו־Session לאותו חשבון עם אותו סוג והרשאות, שגיאות בעברית, והגנת שימוש לרעה (המתנה/מגבלת שליחות/ניסיונות).','הרשמה והתחברות SMS מלאה (v21): במסך הכניסה שתי אפשרויות גדולות — המשך עם מספר טלפון / המשך עם כתובת דוא״ל — ללקוח ולבעל עסק, גם במסך רישום העסק. הרשמה ב־SMS: שם מלא, בחירת קידומת מדינה, מספר, קוד בן 6 ספרות, אימות ויצירת חשבון דרך Supabase Phone Auth (create_user=true, account_type במטא־דאטה, role רק מהשרת); לקוח עובר לבית ובעל עסק להקמת העסק. התחברות ב־SMS עם create_user=false, מספר קיים לא יוצר כפילות, והגנת שימוש לרעה נשמרת. SMS עדיין לא פעיל עד הגדרת ספק ב־Supabase ובדיקת שליחה אמיתית.','שינוי מלא של מסך הכניסה וזרימת המשתמשים (v22): בלי חשבון מחובר — מסך פתיחה נקי ״ברוכים הבאים ל־OPEN NOW״ עם שתי אפשרויות בלבד (אני לקוח — הרשמה / אני בעל עסק — הרשמת עסק), בלי תפריטים ובלי חיפוש לאורח. הרשמת לקוח ועסק ב־SMS או בדוא״ל; לקוח מאומת עובר ישר למסך החיפוש ״מה אתם צריכים עכשיו?״ (שורת חיפוש גדולה, חיפוש קולי, תוצאות וקטגוריות), ובעל עסק אחרי הקצאת business_owner מהשרת עובר להקמת העסק ול־OPEN NOW BUSINESS. בכל פתיחה ה־session נבדק לפני כל מסך: מחובר לא רואה שוב הרשמה או בחירת לקוח/עסק ומועבר ישר למסך שלו; יציאה או session לא תקף מחזירים למסך הכניסה; תקלת רשת שומרת את ההתחברות עם ניסיון חוזר. הרשאת עסק נקבעת רק מהשרת, והחשבונות והעסקים הקיימים לא שונו.','מנוע חיפוש מקומי (v23): חיפוש בשפה טבעית (מספרה/מוסך/מסעדה/רופא שיניים/חשמלאי ועוד) עם הבנת כוונה, מיקום GPS מדויק או עיר/כתובת ידנית (Photon/Nominatim), רדיוס 5/10/20/30/50/100 ק״מ עם מספר תוצאות בכל טווח וכפתור ״הצג עוד עסקים באזור רחב יותר״, תצוגת רשימה/מפה (Leaflet + OpenStreetMap, עם תרשים מקומי כגיבוי), מיון לפי קרבה ורלוונטיות. מקורות מאוחדים בלי כפילויות: מאגר OPEN NOW הפנימי (Supabase), OpenStreetMap דרך Overpass ו־Nominatim, Photon לחיפוש חופשי/כתובת, ו־Geoapify רק עם מפתח API של הבעלים (בלי מפתח — מסומן לא מחובר). הפרדת אמינות: קיים במאגר חיצוני / מחובר ל־OPEN NOW / פרטים מאומתים / זמינות מהשרת; עסק חיצוני לא מוצג כמחובר או כזמין להזמנה — רק פרטים, התקשרות וניווט. כפתור בקשה רק כשיש מועד פנוי אמיתי. כשאין מספיק תוצאות מוצעת הרחבת רדיוס עם ספירה, בלי עסקים מומצאים.','מרכז הזמנות חכם לבעלי עסקים (v24): בעל עסק מחובר נוחת ישר ב״ההזמנות שלי״ — תיבת הודעות עם 3 לשוניות (ממתינות לאישור / הזמנות מאושרות / היסטוריית בקשות) וספירות, בקשות חדשות בולטות ולא־נקראות, פרטי לקוח מלאים (שם, תמונה אם קיימת, מה מבוקש, שירות/מוצר, תאריך ושעה, אופן ומיקום שירות, הערות, מחיר שהלקוח ראה עם סימון מאומת/לא מאומת). בכל בקשה: אישור הבקשה (ירוק), אישור עם מחיר (מחיר סופי+מועד מאושר+הערות ללקוח), הצעת מועד אחר ודחיית הבקשה. הצעה עם מחיר נשארת ממתינה עד אישור הלקוח ורק אז ההזמנה מאושרת סופית במחיר שסוכם; דחיית הצעה מחזירה את הבקשה לעסק. התראות בתוך האפליקציה על בקשה חדשה/הצעה/שינוי סטטוס, חיבור Supabase Realtime אמיתי (מוצג כפעיל רק אחרי אישור הצטרפות מהשרת, אחרת עדכון אוטומטי כל 20 שניות מסומן ככזה), מניעת אישור כפול, היסטוריית פעולות, ובקשות לכל סוגי העסקים (תיאום, הגעה, בית לקוח, מרחוק, מוצר, איסוף, משלוח, הצעת מחיר). שמירה בשרת דרך RPC אטומי ו-RLS (כל עסק רואה רק את שלו); הפעלת הצעות מחיר בשרת דורשת הרצה חד־פעמית של ADDENDUM 8 — עד אז הפעולה מדווחת כלא נשלחה, בלי אישור מזויף.','מערכת בעלי מקצוע דחופה לפי מיקום (v25): כפתור בולט ״אני צריך בעל מקצוע עכשיו״ במסך הבית — בחירת סוג בעל מקצוע, תיאור תקלה, מיקום GPS או עיר, כתובת (נחשפת רק לנבחר), תמונה והערות. איתור מתאימים לפי תחום, זמינות דחופה ומרחק, החל מרדיוס 5 ק״מ עם הרחבה ל־10/20/30/50 והתראה בתוך האפליקציה. אזור ״בקשות דחופות באזור שלי״ במרכז ההזמנות של העסק: סוג שירות, מרחק, תיאור ותמונה, אישור הגעה עם מחיר וזמן הגעה או דחייה. הלקוח מאשר או דוחה הצעה; טופס אישור משותף (לקוח, בעל מקצוע, שירות, כתובת, מחיר, הגעה, הערות ותנאים) וההזמנה מאושרת סופית רק אחרי אישור שני הצדדים. אחרי הבחירה הבקשה נעלמת מבעלי מקצוע אחרים, נשארת פרטית בין הצדדים, לא נמחקת וההיסטוריה נשמרת. מעקב משותף: בקשה חדשה ← הצעה ← אישור לקוח ← אישור סופי ← בדרך ← הגיע ← הושלמה. שרת: ADDENDUM 9 (טבלאות on_urgent_*, RPC אטומי נגד אישור כפול, RLS וכתובת רק לנבחר) — טרם הופעל ב־Supabase, לכן שליחה אמיתית מדווחת כלא נשלחה ומוצעת בדיקה מקומית מסומנת DEMO.','סיווג אופן מתן השירות (v26): שישה אופנים — הלקוח מגיע לעסק, בעל המקצוע מגיע ללקוח, שירות מרחוק, משלוח או איסוף מוצר, בתיאום מראש, שירות דחוף עכשיו. בניהול העסק בחירת אופנים לעסק (כמה במקביל, שינוי בכל עת) ולכל שירות בנפרד (ירושה מהעסק או חריגה). בחיפוש הלקוח בוחר איך לקבל את השירות, שפה טבעית מובנת (טכנאי מחשבים מרחוק, חשמלאי אליי, דחוף) והתאמת תחום מדרגת מספרות עם הגעה וספרים עד הבית, חשמלאים שמגיעים ללקוח, טכנאי מחשבים בבית/מרחוק, מוצרים במשלוח/איסוף ודחוף רק ממי שהגדיר. מוצגות רק אפשרויות שהעסק באמת מציע; עסק שטרם הגדיר מסומן ככזה ועסק חיצוני לא מוצג בסינון אופן. בהזמנה מוצעים רק אופני השירות והאופן הנבחר נשמר ומוצג לשני הצדדים. שרת: ADDENDUM 10 (delivery_modes לעסק/שירות, delivery_mode לבקשה, אימות DELIVERY_MODE_NOT_OFFERED, דחוף לפי אופן מפורש) — טרם הורץ ב־Supabase (42703), לכן שמירה מדווחת כמקומית בהפעלה, בלי טענת שמירה בשרת.','תיאור חופשי לכל בקשת שירות (v27): בכל תהליך פנייה/הזמנה/בקשה — כולל בעל מקצוע דחוף — שדה ״מה אתה צריך?״ עם הסבר, 7 דוגמאות לחיצות, כתיבה חופשית בעברית ובכל שפה, מגבלת 500 תווים עם מונה, וצירוף תמונה או סרטון. חובה כשצריך להבין תקלה/צורך (בעל מקצוע מגיע ללקוח, מרחוק, דחוף, הצעת מחיר ותחומי תיקון) ואופציונלי בהזמנות פשוטות (מוצר/משלוח/איסוף/הגעה לעסק). התיאור נשמר ברשומת הבקשה, מוצג לבעל העסק במרכז ההזמנות וללקוח בהיסטוריית הבקשות, והעסק יכול להשיב במחיר וזמן הגעה (הצעה) או בשאלה/הודעה. פרטיות: רק הצדדים לבקשה רואים תיאור וקובץ (RLS + דלי פרטי). שרת: ADDENDUM 11 (description/attachment_paths/business_reply, on_create_request_v3, on_business_reply) — טרם הורץ ב־Supabase (42703/PGRST202), לכן הטקסט נשמר בבקשה דרך המסלול הקיים וקובץ לא נשלח בשקט עד ההפעלה.','מנוע חיפוש חכם להבנת בעיות וצרכים (v28): שדה התיאור החופשי הוא מרכז החיפוש — הלקוח כותב במילים שלו בעברית, אנגלית או ערבית, כולל ניסוחים יומיומיים, מילים נרדפות ושגיאות כתיב, והמערכת מפיקה סוג בעיה, תחום, בעל מקצוע, התמחות, דחיפות, אופן שירות, מיקום וזמן מבוקש. דוגמאות: מזגן לא מקרר ← טכנאי מזגנים ותקלות קירור; רכב לא מניע ← מצברים/חשמלאי רכב/מכונאי עם חלופת גרר; נזילה מתחת לכיור ← אינסטלטור נזילות; תספורת היום ← מספרות עם זמינות להיום. בעיה עם כמה פתרונות מציגה חלופות, ובקשה לא ברורה מקבלת שאלת הבהרה אחת קצרה בלי לחסום תוצאות. התוצאות מותאמות רק לשירותים שהעסק באמת פרסם, בתוך המיקום והרדיוס הקיימים, עם התאמה טובה ביותר, אפשרויות נוספות, מרחק, אופן שירות, זמינות/מחיר/דירוג רק כשקיימים ומסומנים לפי אמינות. התיאור המקורי וההבהרה עוברים להזמנה ולבקשה דחופה. למידה רק בהסכמה מפורשת ובאירועים אנונימיים בלי טקסט/שם/טלפון/מיקום מדויק; שרת ADDENDUM 12 טרם הורץ (PGRST205), ומודל AI חיצוני עדיין לא מחובר ומסומן ככזה.','מערכת פרסום ומכירות פנימית OPEN NOW DISCOVER (v29): מלבני פרסום ממומנים במסך הבית (תמונה, כותרת, תיאור, מחיר, מפרסם, אזור שירות וסימון פרסום), החלקה ימינה להסרה מהתצוגה האישית בלבד, לחיצה למסך פרטים מלא, שמירה למועד מאוחר, הסתרת דומים/מפרסם ודיווח. כפתורי פעולה לפי סוג (קנה עכשיו/הזמן שירות/בקש הצעת מחיר/הזמן הגעה/פרטים/צור קשר) פותחים את מערכת ההזמנות הקיימת או פנייה בתוך OPEN NOW — בלי אישור רכישה מזויף ובלי חיוב. ב־OPEN NOW BUSINESS אזור פרסום חדש וניהול פרסומים (פעילים/ממתינים/פג תוקף/נדחו/דיווחים/פניות) עם צפיות, לחיצות, פניות והזמנות, עריכה ומחיקה. חשיפה חכמה ומאוזנת לפי מיקום, תחום, שפה וחיפושים קודמים רק בהסכמה, עד 4 פרסומים בבית, ופרסומים מתאימים בחיפוש בנפרד מהתוצאות הרגילות. חסימת מוצרים אסורים ומידע מטעה, סימון ממומן ברור ופרטיות (פרטי משתמש לא נחשפים למפרסם בלי פנייה שלו). שרת: ADDENDUM 13 (on_ads/on_ad_events/on_ad_user_actions/on_ad_reports/on_ad_leads, RLS, אישור מנהל, דלי תמונות ציבורי) — טרם הורץ ב־Supabase, לכן פרסומי דוגמה/מקומיים מסומנים ככאלה ופרסום אמיתי ימתין לאישור אחרי ההפעלה.','פישוט חוויית המשתמש (v30): פחות מילים, פחות כרטיסים, פחות מעברים. בית: חיפוש אחד גדול עם קול, כפתור דחוף ברור, קטגוריות קומפקטיות עם סמלים ופרסומים במלבנים פשוטים. חיפוש: תיאור חופשי, הבנה בשורה אחת, טווח והרחבה גלויים, שאר האפשרויות מקופלות, תוצאה קצרה ולחיצה לפרטים החשובים. הזמנה: התיאור ראשון, פרטים אופציונליים מקופלים, כפתור שליחה גדול. עסק: כניסה ישירה לבקשות, 4 פעולות עיקריות (הזמנות/לוח בקרה/שירותים/פרסום) ושאר הניהול ב״עוד ניהול״, לשוניות ממתינות/מאושרות/היסטוריה, אישור/מחיר/דחייה בולטים. פרסום: מלבן פשוט, החלקה ימינה להסרה, לחיצה לפרטים ורכישה/הזמנה, פעולות נוספות מקופלות. כפתורים גדולים, מסכים קצרים, עברית/אנגלית RTL/LTR, בלי הסרת שום שירות, יכולת, נתון או חיבור.','הרשמה בעת ניסיון לפעולה של אורח (v33): אורח יכול לצפות ולחפש תוצאות ומידע ציבורי (תחום, שירות, מחיר, מרחק, עיר, שעות, דירוג, זמינות) בלי שם עסק, טלפון, כתובת או פרטי קשר — בכרטיסים, במפה, בפרסומים ובתשובת השרת (הלקוח מבקש כ־anon רק עמודות ציבוריות). לחיצה על עסק/בעל מקצוע, הזמנה, רכישה/תשלום או פעולה שחושפת פרטי ספק לא פותחת את הפעולה אלא חלון פשוט: כדי להמשיך צריך להירשם, עם כפתורי הרשמה והתחברות. אחרי הרשמה או התחברות מוצלחת המשתמש חוזר לפעולה שעליה לחץ, אם היא עדיין זמינה (כולל אחרי אישור דוא״ל). אכיפת שרת: ADDENDUM 14 ב־schema.sql (הרשאות עמודות ל־anon, RLS לעסקים ציבוריים בלבד, RPC הזמנות/רכישה למחוברים בלבד) — טרם הורץ ב־Supabase, לכן בשרת החי anon עדיין יכול לקרוא שם/טלפון בשאילתה ידנית עד ההרצה.','מודל גבייה ומנויים (v34): שלושה מסלולים Starter/Professional/Business Pro בלי מחירים מומצאים (מחיר/תכונות/מגבלות/תנאים ניתנים להגדרה על ידי מנהל), בקשת מנוי/שינוי/ביטול כממתינים לתשלום עם סטטוס ותאריך חידוש, היסטוריית תשלומים וחשבוניות, טיפול בכשל תשלום והתראות, מסחר מוצרים נפרד בתוך OPEN NOW עם חישוב עמלה רק כשהוגדרה ויתרה לספק, ביטולים והחזרים, לקוחות ללא תשלום וללא מנוי, וניהול מרכזי במסך מערכת (עסקים ומנויים, סטטוס תשלום, הכנסות ממנויים ומעמלות, כשלונות, ביטולים/החזרים, דוח חודשי). אין חיוב אמיתי ואין מנוי/רכישה פעילים בלי אישור ספק סליקה; פרטי כרטיס לא נשמרים. שרת: ADDENDUM 15 (on_subscription_plans/on_business_subscriptions/on_subscription_invoices/on_product_orders/on_billing_config/on_billing_events, RLS, RPC, איסור סטטוס פעיל/שולם בלי אסמכתת ספק) — טרם הורץ ב-Supabase וספק סליקה טרם חובר, לכן בקשות נשמרות בהפעלה ומסומנות כממתינות לתשלום, ועסקים קיימים לא נחסמים.','השלמה אוטומטית בזמן הקלדה (v35): שורת החיפוש הראשית מציגה הצעות מיד בכל אות, כבר מהאות הראשונה (ח ← חשמלאי, חנות, חייט; חש ← חשמלאי, חשמלאי רכב; חשמ ← חשמלאי, חשמלאי מוסמך), וכל אות נוספת מצמצמת ומדרגת מחדש בלי ללחוץ חיפוש. ההצעות נבנות מאינדקס מקומי מהיר מול קטלוג השירותים ובעלי המקצוע האמיתי של OPEN NOW (שירותים פעילים שפורסמו ועסקים מהשרת, עם ספירה/מרחק/מועדים פנויים/מחובר רק כשקיימים), מקומות קרובים שכבר נטענו מ־OpenStreetMap/Geoapify עם סימון לא מחובר, ומילון תחומים ובעלי מקצוע כמילות חיפוש בלבד — בלי עסקים מומצאים ובלי DEMO/טיוטה/מושעה. תמיכה בעברית ובאנגלית, מילים דומות ושגיאות כתיב, הצעות פופולריות ורלוונטיות מקובצות לפי קטגוריות (עד 9), בחירה בלחיצה או בחצים+Enter שמריצה מיד את החיפוש החכם והמקומי. לאורח אין שם עסק או טלפון בהצעות (רק תחום·עיר), וטלפון לא מוצג בהשלמה לאף אחד; אכיפת שרת ADDENDUM 14 עדיין ממתינה להרצה ב־Supabase.','מנוע חיפוש חכם — שורה + הערה (v36): מתחת לשורת החיפוש הראשית נוסף שדה הערה/תיאור הצורך שמנותח יחד עם שורת החיפוש ככוונה אחת. השורה מעגנת את המקצוע/תחום, וההערה מזהה את הבעיה וההתמחות ומדרגת מחדש את התוצאות בזמן אמת תוך כדי הקלדה (חשמלאי + יש קצר והחשמל קופץ ← איתור קצרים ותקלות חשמל; טכנאי מזגנים + לא מוציא אוויר קר ← תקלות קירור). התאמה לפי משמעות בעברית, אנגלית וערבית, כולל שגיאות כתיב וניסוחים חופשיים; זמן, דחיפות, מיקום ואופן שירות נקראים משני השדות. הערה שמצביעה על בעל מקצוע אחר מוצגת כחלופה עם שאלת הבהרה אחת ולא מחליפה בשקט את המקצוע שנבחר; מקצוע בלי תיאור מקבל שאלת הבהרה קצרה, והערה שמשלימה מידע חוסכת שאלה מיותרת. אפשר לחפש גם מההערה בלבד. התיאור עובר יחד עם שורת החיפוש לטופס הבקשה ולהזמנה דחופה ונשמר ברשומת הבקשה הקיימת, בלי שינוי סכמה. אין עסקים, התמחויות, מחירים או זמינות מומצאים — הדירוג נשען רק על שירותים שהעסק באמת פרסם. נבדקו 40 תרחישי שורה+הערה ובדיקות דירוג/זמן־אמת/העברה להזמנה בבדיקות האינטראקטיביות.','השלמת בדיקות ואבטחה (v37): אורח נכנס עכשיו ישירות לחיפוש בלי הרשמה מוקדמת (הרשמה רק בפעולה שמחייבת חשבון או מכפתורי לקוח חדש/עסק חדש/התחברות), לקוח רשום לחיפוש ובעל עסק רשום לניהול הבקשות, ובעל עסק חייב להירשם כדי להפעיל עסק. שם עסק, טלפון, כתובת ופרטי קשר לא נחשפים לאורח בממשק, בהשלמה האוטומטית, במפה, בפרסומים ובבקשת השרת (רק עמודות ציבוריות כ־anon); אכיפת השרת המלאה עדיין ממתינה להרצת ADDENDUM 14 ב־Supabase ולא סומנה כבוצעה. השלמה אוטומטית (v35) וחיפוש שורה+הערה (v36) נשמרו ונבדקו מחדש, כולל השפעת ההערה על הדירוג והעברתה לבקשת ההזמנה. GPS, דחיית הרשאה, חיפוש לפי עיר וכתובת והרחבת רדיוס נבדקו. מנויי Starter/Professional/Business Pro בלי מחירים מומצאים ובלי חיוב בלי ספק סליקה. SMS לא מוצג כפעיל לפני חיבור ספק אמיתי ואימות שליחה. דוח מלא: assets/backend/SECURITY-CHECKS-V37.md.','שדה סוג בעל מקצוע (v38): השדה הפך לטקסט חופשי ניתן למחיקה ולשינוי עם כפתור X לניקוי מלא — בלי ברירת מחדל גרר ובלי ערך ישן ב-state או בטופס. בחירה מהרשימה לא מכניסה את שם בעל המקצוע לתיאור, והתיאור מתמלא רק ממילות הבעיה של הלקוח. הרשימה מחוברת לקטלוג המלא של OPEN NOW (כל הקטגוריות, מקצועות ההשלמה האוטומטית, מקצועות והתמחויות החיפוש החכם, שמות שירותים פעילים שפורסמו ועוד עשרות מקצועות נוספים) — מעל 100 אפשרויות בלי כפילויות, עם חיפוש וסינון בעברית ובאנגלית וגלילה נוחה. דוח: assets/backend/PRO-FIELD-CATALOG-TESTS.md.']
     :['System fonts; the street map (Leaflet + OpenStreetMap) loads from CDN only in map view, with a local schematic fallback offline.','Demo data separated, labeled, hide/remove/restore without harming real data.','Data layer with separated entities and a declared disconnected backend interface.','Session JSON export/import.','Rejection releases the slot; alternatives need customer approval; double-submit lock; status history and updates.','Intent: field, city, time, urgency, budget, multi-service.','All 14 stages shown with per-stage status.','Customer↔business flow on Supabase on_ tables: register/edit business, service, availability, server search, atomic RPC request, approve/reject/alternative/cancel RPCs, pull-merge and periodic refresh. Connection and sign-in persist across refresh.','Availability calendar: several slots per service and per day at different times, no duplicate of the same slot (service+date+time unique), slot editing, and edit/delete blocked under active bookings — in the client and in a server guard trigger.','File attachment fixed to an accessible button (desktop+keyboard) with type/size validation and removal.','Full business registration flow: customer/business entry (full name, email, phone, password, email confirmation), full business details (address, photos, opening hours, service areas), save to on_businesses with owner_id and duplicate prevention, confirmation only after the server responds, straight into OPEN NOW BUSINESS, Draft/Pending Verification/Active/Suspended status with no verified mark without verification.','Hours-range availability: add a whole 09:00–17:00 day as 8 hourly slots (09:00–16:00) for the first service, capacity per the service setting, no duplicates, saved to on_availability_slots and verified by re-pull from the server with a per-slot report. The Thursday 31.12.2026 request runs automatically at the business owner sign-in (server writes are owner-only per RLS).','Business sign-in fix: a prominent Sign in to business account button on every OPEN NOW BUSINESS screen, the registration steps (1 Business account / 2 Business details / 3 Service & availability) are tappable buttons, and business sign-in opens an email+password sign-in form inside the business area without losing typed details.','SMS OTP sign-in (Supabase Auth): an SMS tab beside email/password, E.164 phone with country code, create_user=false so no duplicate account is created, phone linking to the existing account under My account (phone_change), code verification into a session for the same account/type/permissions, Hebrew errors, and abuse brakes (cooldown/send cap/attempt cap).','Full SMS registration & sign-in (v21): two large entry options — Continue with phone number / Continue with email address — for customers and business owners, including the business registration screen. SMS registration: full name, country-code picker, number, 6-digit code, verification and account creation via Supabase Phone Auth (create_user=true, account_type metadata, role only from the server); customers land home, business owners in business setup. SMS sign-in uses create_user=false, an existing number creates no duplicate, and abuse brakes remain. SMS is still not active until a provider is configured in Supabase and a real send is tested.','Full entry-screen and user-flow change (v22): with no connected account — a clean "Welcome to OPEN NOW" screen with exactly two options (customer registration / business registration), no menus and no guest search. Customer and business registration by SMS or email; a verified customer goes straight to the "What do you need right now?" search screen (large search bar, voice search, results and categories), and a business owner, after the server assigns business_owner, goes to business setup and OPEN NOW BUSINESS. On every open the session is checked before any screen: a signed-in user never sees registration or the customer/business choice again and lands directly on their screen; sign-out or an invalid session returns to the entry screen; a network failure keeps the sign-in with retry. Business permission comes only from the server, and existing accounts and businesses were not changed.','Local search engine (v23): natural-language search (hair salon/garage/restaurant/dentist/electrician and more) with intent understanding, exact GPS location or manual city/address (Photon/Nominatim), 5/10/20/30/50/100 km radius with result counts per radius and a Show more businesses in a wider area button, list/map views (Leaflet + OpenStreetMap, local schematic fallback), sorted by proximity and relevance. Sources merged without duplicates: the internal OPEN NOW database (Supabase), OpenStreetMap via Overpass and Nominatim, Photon for free-text/address, and Geoapify only with an owner API key (without a key it is labeled not connected). Trust separation: listed in an external database / connected to OPEN NOW / details confirmed / availability from the server; an external business is never shown as connected or bookable — details, call and navigate only. Request button only when a real free time exists. When results are scarce, radius expansion is offered with counts, with no invented businesses.','Smart orders center for business owners (v24): a signed-in owner lands straight in My Orders — an inbox with 3 tabs (awaiting approval / approved orders / request history) with counts, prominent unread new requests, full customer details (name, photo if any, what is asked, service/product, date and time, service mode and location, notes, the price the customer saw labeled verified/unverified). Every request offers Approve, Approve with price (final price + approved time + notes), Offer another time, and Reject. A priced offer stays pending until the customer accepts; only then is the order finally confirmed at the agreed price, and declining returns the request to the business. In-app notifications for new requests/offers/status changes, a real Supabase Realtime connection (shown active only after the server confirms the join, otherwise the 20s auto-refresh is labeled as such), double-approve prevention, action history, and request types for every business (scheduled, visit, at home, remote, product, pickup, delivery, quote). Server storage via atomic RPCs and RLS (each business sees only its own); priced offers on the server need ADDENDUM 8 run once — until then the action reports as not sent, never a fake confirmation.','Urgent pro by customer location (v25): a prominent I need a pro now button on the home screen — pro type, fault description, GPS or city, address (revealed only to the chosen pro), photo and notes. Matching by field, urgent availability and distance from a 5 km radius, expandable to 10/20/30/50, with in-app notification. An Urgent requests in my area section in the business orders center: service type, distance, description and photo, confirm arrival with price + ETA or decline. The customer approves or declines offers; a shared confirmation form (customer, pro, service, address, price, ETA, notes and terms) and the order is final only after both sides approved. After selection the request disappears from other pros, stays private between the two sides, is never deleted, and history is kept. Shared tracking: new request, offer, customer approval, final confirmation, on the way, arrived, completed. Server: ADDENDUM 9 (on_urgent_* tables, atomic RPC against double approval, RLS, address only to the chosen pro) — not deployed on Supabase yet, so a real send reports as not sent and a labeled DEMO local test is offered.','Service delivery modes (v26): six modes — customer comes, pro comes, remote, delivery or pickup, by appointment, urgent now. Business management sets business modes (several at once, change anytime) and per-service modes (inherit or override). Search lets the customer choose how to receive the service, understands natural language (computer technician remote, electrician to me, urgent) and ranks by category (salons + home barbers, electricians who come to you, computer home/remote, product delivery/pickup, urgent only where defined). Only modes the business really offers are shown; undefined businesses are labeled and external listings are excluded under a mode filter. Requests offer only the service modes and store the chosen mode for both sides. Server: ADDENDUM 10 (delivery_modes on business/service, delivery_mode on requests, DELIVERY_MODE_NOT_OFFERED validation, urgent by explicit mode) — not run on Supabase yet (42703), so saves report as session-local with no server-save claim.','Free-text description on every service request (v27): every inquiry/order/request flow — including urgent pro — has a What do you need? field with explanation, 7 tappable examples, free text in Hebrew and any language, a 500-character limit with counter, and photo/video attachment. Required when the fault/need must be understood (pro comes to customer, remote, urgent, quote, repair categories), optional for simple orders (product/delivery/pickup/visit). The description is stored on the request record, shown to the business in the orders inbox and to the customer in request history, and the business can reply with price/arrival (offer) or a question/message. Private to the two parties (RLS + private bucket). Server: ADDENDUM 11 (description/attachment_paths/business_reply, on_create_request_v3, on_business_reply) — not run on Supabase yet (42703/PGRST202), so text saves via the existing path and a file is never silently dropped.','Smart search understanding (v28): the free-text description is the center of search — customers write in their own words in Hebrew, English or Arabic, including everyday phrasing, synonyms and typos, and the system extracts problem type, field, pro type, specialty, urgency, service mode, location and requested time. Examples: AC not cooling -> AC technician and cooling faults; car will not start -> battery/car electrician/mechanic with tow alternative; leak under sink -> leak plumber; haircut today -> salons with today availability. Multi-solution problems show alternatives, and an unclear request gets one short clarification question without blocking results. Results match only services a business actually publishes, within the existing location and radius, with best match, additional options, distance, service mode, and availability/price/rating only when they exist and labeled by trust. The original description and clarification flow into booking and urgent requests. Learning is explicit opt-in with anonymous events only (no text/name/phone/exact location); server ADDENDUM 12 is not run yet (PGRST205), and an external AI model remains not connected and labeled as such.','Internal advertising & sales system OPEN NOW DISCOVER (v29): sponsored ad rectangles on the home screen (image, title, description, price, advertiser, service area, sponsored label), swipe-right dismiss for the personal view only, tap for a full detail screen, save for later, hide similar/advertiser and report. Type-based CTAs (buy/order service/quote/book a visit/details/contact) open the existing orders system or an in-app lead — never a fake completed purchase and no charge. OPEN NOW BUSINESS gains a New ad studio and ad management (active/pending/expired/rejected/reports/leads) with views, clicks, leads and orders, edit and delete. Smart balanced exposure by location, field, language and previous searches only with consent, up to 4 ads at home, matching sponsored ads in search separated from organic results. Prohibited/misleading ads are blocked, sponsored content is clearly labeled, and user details are never exposed to advertisers without their own lead. Server: ADDENDUM 13 (on_ads/on_ad_events/on_ad_user_actions/on_ad_reports/on_ad_leads, RLS, admin approval, public image bucket) — not run on Supabase yet, so demo/local ads are labeled as such and a real ad will wait for approval after deployment.','Simple UX (v30): fewer words, fewer cards, fewer transitions. Home: one big search with voice, a clear urgent button, compact icon categories and simple ad rectangles. Search: free-text need, one-line understanding, radius and expansion visible, other options folded, short results with tap for the important details. Ordering: description first, optional details folded, one big send button. Business: straight to requests, 4 main actions (orders/dashboard/services/ads) with the rest under More management, Pending/Approved/History tabs, approve/price/reject prominent. Ads: simple rectangle, swipe right to remove, tap for details and buy/order, extra actions folded. Big buttons, short screens, Hebrew/English RTL/LTR, with no service, capability, data or connection removed.','Register-on-guest-action (v33): a guest can browse and search public results (field, service, price, distance, city, hours, rating, availability) with no business name, phone, address or contact details — in cards, map, ads and the server response (the client requests only public columns as anon). Clicking a business/pro, ordering, buying/paying or any supplier-revealing action opens one simple prompt instead: Register to continue, with Register and Sign in buttons. After successful registration/sign-in the user returns to the exact action clicked, if still available (including after email confirmation). Server enforcement: ADDENDUM 14 in schema.sql (anon column grants, public-business RLS, order/buy RPCs authenticated-only) — not run on Supabase yet, so on the live server anon can still read name/phone with a hand-crafted query until it runs.','Billing & subscriptions model (v34): three plans Starter/Professional/Business Pro with no invented prices (price/features/limits/terms are admin-configurable), subscribe/change/cancel recorded as pending payment with status and renewal date, payment and invoice history, payment-failure handling and alerts, separate product commerce inside OPEN NOW with commission calculated only once set and the remainder to the supplier, cancellations and refunds, customers free with no customer subscription, and a central admin in the System screen (businesses and subscriptions, payment status, subscription and commission revenue, failures, cancellations/refunds, monthly report). No real charge and no active subscription/purchase without clearing-provider confirmation; card details are never stored. Server: ADDENDUM 15 (on_subscription_plans/on_business_subscriptions/on_subscription_invoices/on_product_orders/on_billing_config/on_billing_events, RLS, RPCs, active/paid status impossible without a provider reference) — not run on Supabase yet and no clearing provider connected, so requests are session-local and labeled pending payment, and existing businesses are not blocked.','Autocomplete while typing (v35): the main search bar shows suggestions immediately on every letter, from the first letter (ח -> electrician, shop, tailor; חש -> electrician, auto electrician; חשמ -> electrician, certified electrician), narrowing and re-ranking with each added letter and no Search press needed. Suggestions come from a fast cached index over the real OPEN NOW service/pro catalog (active published services and server businesses, with count/distance/free times/connected only when they exist), nearby places already loaded from OpenStreetMap/Geoapify labeled not connected, and a field/profession lexicon as search terms only — no invented businesses and no demo/draft/suspended listings. Hebrew and English, similar words and typos, popular and relevant suggestions grouped by category (up to 9), tap or arrows+Enter to select and run the smart + local search at once. Guests never see a business name or phone in suggestions (field · city only) and phones are never shown in autocomplete; server enforcement ADDENDUM 14 still awaits its Supabase run.','Smart search — line + note (v36): a Note / describe-your-need field under the main search bar is analyzed together with the search line as one intent. The line anchors the profession/field; the note identifies the problem and specialty and re-ranks results live while typing (electrician + a short at home, the breaker trips -> short-circuit detection; AC technician + blows no cold air -> cooling faults). Semantic matching in Hebrew, English and Arabic with typos and free phrasing; time, urgency, location and service mode are read from both fields. A note pointing at a different pro is shown as an alternative with one clarifying question and never silently replaces the chosen profession; a bare profession gets one short clarifying question, and a note that completes the picture avoids a needless question. Searching from the note alone also works. The description flows with the search line into the request form and urgent request and is stored on the existing request record with no schema change. No invented businesses, specialties, prices or availability — ranking uses only services a business actually published. Verified with 40 line+note scenarios plus ranking/live-update/request-transfer checks in the interactive self-tests.','Security & checks completion (v37): a guest now enters search directly with no prior registration (registration only on an action that needs an account, or via the New customer / New business / Sign in buttons); a registered customer lands on search and a registered business owner on request management, and a business must register to activate. Business name, phone, address and contact details are never exposed to a guest in the UI, autocomplete, map, ads or the server request (public columns only as anon); full server enforcement still awaits ADDENDUM 14 being run on Supabase and is not marked done. Autocomplete (v35) and line+note search (v36) were kept and re-tested, including the note shaping ranking and flowing into the order request. GPS, permission denial, city/address search and radius expansion were checked. Starter/Professional/Business Pro plans carry no invented prices and no charge without a clearing provider. SMS is not shown active before a real provider is connected and a send verified. Full report: assets/backend/SECURITY-CHECKS-V37.md.']],
   ['testedOk',he?['בדיקות אינטראקטיביות מובנות במסך מערכת (כפתור הרצה): חיפוש, רישום עסק, שירות וזמינות, בקשה, חלופה, אישור/דחייה/ביטול, מניעת כפילויות, 11 אזורי עסקים, 14 שלבים — בזיכרון ההפעלה.','עברית RTL ואנגלית LTR.']
     :['Built-in interactive tests in the System screen (run button): search, business registration, service & availability, request, alternative, approve/reject/cancel, duplicate prevention, 11 business areas, 14 stages — in session memory.','Hebrew RTL and English LTR.']],
@@ -10066,6 +10289,76 @@ function runSelfTests(){
    v37ac&&S.intent.specialtyHe.indexOf('איתור קצרים')>-1
    &&requestDescriptionPrefill().indexOf('יש קצר בבית והחשמל קופץ')>-1);
   S.query='';S.queryNote='';S.clarifyAnswer=null;runSearch('',true);
+
+  /* --- v38: pro type field + expanded catalog --- */
+  var v38cat=proCatalog(),v38seen={},v38dup=false;
+  v38cat.forEach(function(e){var k=normalizeSearchText(e.he);
+   if(v38seen[k])v38dup=true;v38seen[k]=1});
+  check('v38 קטלוג בעלי מקצוע: מעל 100, בלי כפילויות, כולל קיימים וחדשים',
+   v38cat.length>100&&!v38dup
+   &&['גרר','חשמלאי','אינסטלטור','חשמלאי מוסמך','גנן','עורך דין','שיפוצניק','הנדימן']
+     .every(function(n){return !!proExactMatch(n)})
+   &&proFilter('חשמ').some(function(e){return e.he==='חשמלאי'})
+   &&proFilter('plumb').some(function(e){return e.he==='אינסטלטור'})
+   &&proFilter('tow').some(function(e){return e.he==='גרר'}));
+  S.backend.token='t38';S.backend.role='customer';
+  S.backend.accountType='customer';S.backend.user={id:'c38',email:'c@test'};
+  S.gate='open';S.query='';S.queryNote='';S.intent=null;S.clarifyAnswer=null;
+  openUrgent();
+  var v38in=document.getElementById('urg-pro'),
+   v38hidden=document.getElementById('urg-cat'),
+   v38desc=document.getElementById('urg-desc');
+  check('v38 שדה בעל מקצוע: נפתח ריק בלי ברירת מחדל גרר',
+   !!v38in&&v38in.value===''&&v38hidden.value===''&&urgentDraft.cat==='');
+  v38desc.value='הרכב תקוע בצד הדרך';
+  v38in.value='גרר';urgentProInput(v38in);
+  var v38towIdx=-1;
+  urgentProFiltered.forEach(function(e,i){if(e.he==='גרר')v38towIdx=i});
+  urgentProPick(v38towIdx);
+  check('v38 בחירת גרר: הערך מתעדכן והתיאור לא משתנה',
+   v38in.value==='גרר'&&v38hidden.value==='tow'&&urgentDraft.cat==='tow'
+   &&v38desc.value==='הרכב תקוע בצד הדרך'
+   &&document.getElementById('urg-pro-clear').className.indexOf('show')>-1);
+  urgentProClear();
+  check('v38 מחיקת גרר ב-X: שדה, state וטופס נקיים, רשימה מלאה נגללת',
+   v38in.value===''&&v38hidden.value===''&&urgentDraft.cat===''
+   &&urgentDraft.proHe===''&&urgentFormValues().cat===''
+   &&urgentFormValues().proLabel===''&&v38desc.value==='הרכב תקוע בצד הדרך'
+   &&document.querySelectorAll('#urg-pro-list button').length===v38cat.length);
+  v38in.value='אינסטלטור';urgentProInput(v38in);
+  var v38plIdx=-1;
+  urgentProFiltered.forEach(function(e,i){if(e.he==='אינסטלטור')v38plIdx=i});
+  urgentProPick(v38plIdx);
+  var v38picked=v38hidden.value==='plumber'&&urgentDraft.cat==='plumber'
+   &&v38desc.value==='הרכב תקוע בצד הדרך';
+  v38in.value='אינסטלטור מוסמך לבית שלי';urgentProInput(v38in);
+  check('v38 בחירה אחרת + הקלדה חופשית: אין ערך ישן, התיאור חופשי',
+   v38picked&&v38hidden.value===''&&urgentDraft.cat===''
+   &&urgentDraft.proHe==='אינסטלטור מוסמך לבית שלי'
+   &&urgentFormValues().proLabel==='אינסטלטור מוסמך לבית שלי');
+  v38desc.value='יש נזילה מתחת לכיור, צריך תיקון היום';
+  v38in.value='חשמלאי';urgentProInput(v38in);
+  var v38elIdx=-1;
+  urgentProFiltered.forEach(function(e,i){if(e.he==='חשמלאי')v38elIdx=i});
+  urgentProPick(v38elIdx);
+  check('v38 שינוי בחירה: חשמלאי מחליף, תיאור חופשי נשאר ניתן לעריכה',
+   v38in.value==='חשמלאי'&&v38hidden.value==='electrician'
+   &&urgentFormValues().cat==='electrician'
+   &&v38desc.value==='יש נזילה מתחת לכיור, צריך תיקון היום'
+   &&!v38desc.readOnly&&!v38in.readOnly);
+  closeModal();runSearch('גרר',true);openUrgent();
+  check('v38 חיפוש גרר: השדה ממולא וניתן למחיקה, התיאור לא מקבל את השם',
+   document.getElementById('urg-pro').value==='גרר'
+   &&document.getElementById('urg-cat').value==='tow'
+   &&document.getElementById('urg-desc').value==='');
+  urgentProClear();
+  check('v38 אחרי מחיקה אין גרר בשום מקום בטופס',
+   document.getElementById('urg-pro').value===''
+   &&document.getElementById('urg-cat').value===''&&urgentDraft.cat===''
+   &&urgentFormValues().cat===''&&urgentFormValues().proLabel==='');
+  closeModal();S.query='';S.queryNote='';S.intent=null;runSearch('',true);
+  S.backend.token='';S.backend.user=null;S.backend.role='guest';
+  S.backend.accountType=null;S.gate='guest';
  }catch(e){results.push({name:'שגיאה בבדיקה: '+(e&&e.message),ok:false})}
  S=JSON.parse(snap);pendingReq=null;ON_BACKEND.connected=S.backend.status==='connected'&&ON_BACKEND.connected;
  document.getElementById('modal').innerHTML='';
