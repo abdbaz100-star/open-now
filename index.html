@@ -118,6 +118,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .authtabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.authtabs button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:11px 16px;font-weight:800}
 .authtabs button.on{background:var(--navy);color:var(--lime);border-color:var(--navy)}
 input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
+.phonerow{display:grid;grid-template-columns:minmax(132px,44%) 1fr;gap:10px;align-items:end}
+.phonerow label{margin-top:0}
+.simple .methodchoices{margin:14px 0 2px}
 .simple{max-width:520px;margin:0 auto}
 .simple .card{padding:20px}
 .simple h2{font-size:32px;margin:4px 0 4px;line-height:1.15}
@@ -139,6 +142,9 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 .simple details.more summary{cursor:pointer;font-weight:800;font-size:16px;padding:14px 0 2px;min-height:44px}
 .simple .links{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:14px}
 .simple .links button{border:0;background:transparent;color:var(--brandText);font-weight:700;font-size:15px;text-decoration:underline;padding:10px 8px}
+.simple .prog{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin:10px 0 4px}
+.simple .prog i{display:block;height:100%;border-radius:99px;background:var(--brand)}
+.simple .opt{color:var(--mut);font-weight:600;font-size:14px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -153,13 +159,13 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 <div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">OPEN NOW נטען…</h2>
 <p class="mut" style="margin:0">אם המסך נשאר כך יותר מכמה שניות, יופיעו כאן כפתורי שחזור.</p>
-<p class="mut small" style="margin:8px 0 0">גרסה v20 · simple-reg</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v21 · sms-otp</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Boot guard (v20): the page must never sit blank. If the main script
+/* Boot guard (v21): the page must never sit blank. If the main script
    fails to parse/run on this browser, or first render throws, show a
    recovery card with a cache-busting reload instead of an empty screen. */
 window.__onBooted=false;window.__onBootError='';
@@ -172,7 +178,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v20 · simple-reg</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v21 · sms-otp</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -384,8 +390,8 @@ var S={lang:'he',mode:'app',view:'home',bizView:'dash',providers:[],services:[],
  prefs:{notif:true,loc:false,save:true},country:'IL · ₪ ILS',attachName:'',attachImg:'',attachSize:0,seq:100,outbox:[],backend:{url:onLoad('on_url')||ON_DEFAULT_URL,anon:onLoad('on_anon')||ON_DEFAULT_KEY,token:'',refresh:onLoad('on_refresh'),user:null,role:'guest',accountType:null,status:'configured',lastCheck:'',lastError:''},demo:true,showDemo:true,notifications:[],online:navigator.onLine,selfTest:null,availReport:null,availBusy:false,
  catalog:{state:'idle',businesses:0,services:0,error:'',at:''},authIntent:(onLoad('on_auth_intent')==='business'?'business':'customer'),authMode:'signup',bizDraft:null,simpleRegNew:false,profileMore:false,bizSaving:false,authBusy:false,pendingEmail:onLoad('on_pending_email'),emailMailAt:0,recovery:false,
  authMethod:'email', /* email | sms — email/password always stays available */
- sms:{step:'phone',phone:'',code:'',busy:false,error:'',attempts:0,lastSentAt:0,sends:[],provider:'unknown',providerName:''},
- linkSms:{step:'phone',phone:'',code:'',busy:false,error:'',attempts:0,lastSentAt:0}};
+ sms:{step:'phone',phone:'',cc:'+972',local:'',name:'',mode:'signin',intent:'customer',code:'',busy:false,error:'',attempts:0,lastSentAt:0,sends:[],provider:'unknown',providerName:''},
+ linkSms:{step:'phone',phone:'',cc:'+972',local:'',code:'',busy:false,error:'',attempts:0,lastSentAt:0}};
 /* Owner-requested availability (2026-12-30): Thursday 31.12.2026,
    09:00-17:00, one 60-minute slot per hour (09:00..16:00) for the first
    service of the first saved business. Writing slots requires the
@@ -452,12 +458,19 @@ var ON_BACKEND={connected:false,
    .then(function(d){if(d&&d.access_token)return self.adoptSession(d);
     S.backend.user=null;S.backend.token='';S.backend.role='guest';S.backend.accountType=null;
     S.backend.status='confirmation_pending';return d})},
- /* ---- SMS OTP (Supabase Auth phone provider) ----
-    Login uses create_user=false on purpose: a phone number can only sign
-    into the EXISTING auth user it is linked to, so an email account can
-    never silently fork into a duplicate phone account. Linking happens
-    while signed in (PUT /auth/v1/user {phone} + phone_change OTP), which
-    keeps the same user id, on_profiles row, account_type and role. */
+ /* ---- SMS OTP (Supabase Auth Phone provider) ----
+    Registration (signup tab): create_user=true + data metadata
+    (display_name/phone/account_type; role is NEVER sent — the server
+    trigger starts everyone as customer and business_owner is assigned
+    only by on_claim_business_owner). If the number already belongs to
+    an existing auth user, Supabase signs into THAT account instead of
+    creating a duplicate, and the server account_type/role decide the
+    landing screen. Sign-in tab: create_user=false, so an unregistered
+    number gets no code and no account. Linking a number to an email
+    account happens while signed in (PUT /auth/v1/user {phone} +
+    phone_change OTP), keeping the same user id, on_profiles row,
+    account_type and role. SMS is NOT active until a provider is
+    configured in Supabase and a real send is tested. */
  resendConfirmation:function(email){return this.call('/auth/v1/resend'+authRedirectQuery(),
    {method:'POST',body:JSON.stringify({type:'signup',email:email})})},
  recoverPassword:function(email){return this.call('/auth/v1/recover'+authRedirectQuery(),
@@ -465,8 +478,8 @@ var ON_BACKEND={connected:false,
  updatePassword:function(pw){return this.call('/auth/v1/user',
    {method:'PUT',body:JSON.stringify({password:pw})})},
  smsSettings:function(){return this.call('/auth/v1/settings')},
- sendSmsOtp:function(phone){return this.call('/auth/v1/otp',
-   {method:'POST',body:JSON.stringify(smsOtpPayload(phone))})},
+ sendSmsOtp:function(phone,opts){return this.call('/auth/v1/otp',
+   {method:'POST',body:JSON.stringify(smsOtpPayload(phone,opts))})},
  verifySmsOtp:function(phone,code){var self=this;
   return this.call('/auth/v1/verify',
    {method:'POST',body:JSON.stringify(smsVerifyPayload(phone,code,'sms'))})
@@ -576,7 +589,33 @@ function normalizeE164(raw){ /* require an explicit country code: +9725… */
  if(s.indexOf('00')===0)s='+'+s.slice(2);
  return /^\+[1-9]\d{7,14}$/.test(s)?s:null}
 function maskPhone(p){p=String(p||'');return p.length>7?p.slice(0,4)+'•••'+p.slice(-4):p}
-function smsOtpPayload(phone){return{phone:phone,create_user:false}}
+function smsOtpPayload(phone,opts){var o={phone:phone,
+  create_user:!!(opts&&opts.createUser)};
+ if(opts&&opts.createUser&&opts.meta)o.data=opts.meta;return o}
+var COUNTRY_CODES=[['+972','ישראל','Israel'],['+970','פלסטין','Palestine'],
+ ['+962','ירדן','Jordan'],['+20','מצרים','Egypt'],['+961','לבנון','Lebanon'],
+ ['+963','סוריה','Syria'],['+971','איחוד האמירויות','UAE'],
+ ['+966','סעודיה','Saudi Arabia'],['+90','טורקיה','Turkey'],
+ ['+357','קפריסין','Cyprus'],['+30','יוון','Greece'],['+39','איטליה','Italy'],
+ ['+33','צרפת','France'],['+49','גרמניה','Germany'],['+44','בריטניה','UK'],
+ ['+34','ספרד','Spain'],['+31','הולנד','Netherlands'],['+7','רוסיה/קזחסטן','Russia/Kazakhstan'],
+ ['+380','אוקראינה','Ukraine'],['+1','ארה״ב/קנדה','USA/Canada'],
+ ['+61','אוסטרליה','Australia'],['+91','הודו','India'],['+86','סין','China'],
+ ['+81','יפן','Japan'],['+82','דרום קוריאה','South Korea'],
+ ['+55','ברזיל','Brazil'],['+27','דרום אפריקה','South Africa'],
+ ['+212','מרוקו','Morocco'],['+216','תוניסיה','Tunisia'],['+213','אלג׳יריה','Algeria']];
+function composeE164(cc,local){ /* country-code selector + local number;
+   a full +… / 00… number typed in the field wins over the selector.
+   One trunk 0 is dropped (050… with +972 -> +97250…). */
+ var raw=String(local||'').trim();
+ if(raw.indexOf('+')===0||raw.indexOf('00')===0)return normalizeE164(raw);
+ var digits=raw.replace(/\D/g,'').replace(/^0+/,'');
+ if(!/^\+[1-9]\d{0,3}$/.test(String(cc||''))||!digits)return null;
+ return normalizeE164(cc+digits)}
+function countryOptionsHtml(he,selected){
+ return COUNTRY_CODES.map(function(c){
+  return '<option value="'+c[0]+'"'+(c[0]===selected?' selected':'')+'>'
+   +esc(he?c[1]:c[2])+' '+c[0]+'</option>'}).join('')}
 function smsVerifyPayload(phone,code,type){return{phone:phone,token:code,type:type}}
 function smsGuard(sends,lastSentAt,now){ /* client-side abuse brake; the real
    enforcement is Supabase Auth rate limits (per number / per IP) */
@@ -592,8 +631,8 @@ function smsErrorMessage(e,he){ /* exact Hebrew reason, never fake success */
   return he?'שליחת SMS אינה פעילה עדיין: ספק SMS טרם הוגדר ב־Supabase (Authentication ← Providers ← Phone). שום קוד לא נשלח — אפשר להתחבר בדוא״ל ובסיסמה.'
            :'SMS sending is not active yet: no SMS provider is configured in Supabase (Authentication → Providers → Phone). No code was sent — sign in with email and password.';
  if(/signups not allowed|user not found|no user/i.test(m))
-  return he?'המספר הזה לא מקושר עדיין לחשבון קיים, ולכן לא נשלח קוד ולא נוצר חשבון כפול. התחבר בדוא״ל, וב״החשבון שלי״ קשר את המספר — אחר כך כניסת SMS תיכנס לאותו חשבון.'
-           :'This number is not linked to an existing account yet, so no code was sent and no duplicate account was created. Sign in with email and link the number under "My account" — then SMS sign-in enters the same account.';
+  return he?'המספר הזה לא רשום עדיין, ולכן לא נשלח קוד בכניסה. להרשמה חדשה ב־SMS עבור ללשונית ״חשבון חדש״. יש לך חשבון דוא״ל? התחבר בדוא״ל וקשר את המספר ב״החשבון שלי״ — כך לא ייווצר חשבון שני.'
+           :'This number is not registered yet, so no sign-in code was sent. For a new SMS registration use the "New account" tab. Have an email account? Sign in with email and link the number under "My account" — that avoids a second account.';
  if(/over_sms_send_rate_limit|rate limit|too many|429/i.test(m))
   return he?'נשלחו יותר מדי קודים. המתן כמה דקות ונסה שוב.'
            :'Too many codes were sent. Wait a few minutes and try again.';
@@ -652,9 +691,15 @@ function roleClaimErrorMessage(e,he){
  var code=String((e&&e.code)||'');
  var m=String((e&&(e.rawMessage||e.message))||'');
  var all=code+' '+m+' '+String((e&&e.details)||'')+' '+String((e&&e.hint)||'');
- if(/EMAIL_NOT_CONFIRMED/.test(all))
+ if(/EMAIL_NOT_CONFIRMED|ACCOUNT_NOT_CONFIRMED/.test(all)){
+  var u=S.backend.user||{};
+  if(u.phone_confirmed_at&&!u.email_confirmed_at) /* SMS-registered business:
+     the deployed claim still demands a confirmed email; ADDENDUM 7 in
+     schema.sql accepts a confirmed phone instead (owner runs it once) */
+   return he?'המספר אומת ב־SMS, אך הקצאת business_owner בשרת עדיין דורשת דוא״ל מאומת. הבעלים צריך להריץ פעם אחת את ADDENDUM 7 בסוף schema.sql ב־SQL Editor (אימות טלפון יתקבל כמו אימות דוא״ל) ואז לנסות שוב. שום דבר לא נשמר.'
+            :'The number is SMS-verified, but the server business_owner claim still requires a confirmed email. The owner must run ADDENDUM 7 at the end of schema.sql once in the SQL Editor (phone confirmation then counts like email) and retry. Nothing was saved.';
   return he?'התפקיד business_owner מוקצה רק לאחר אימות דוא״ל — אשר את המייל, התחבר שוב ונסה שוב. שום דבר לא נשמר.'
-           :'business_owner is assigned only after email confirmation — confirm your email, sign in again and retry. Nothing was saved.';
+           :'business_owner is assigned only after email confirmation — confirm your email, sign in again and retry. Nothing was saved.'}
  if(/AUTH_REQUIRED/.test(all)||code==='PGRST301'||/jwt expired|invalid jwt/i.test(all))
   return he?'נדרשת התחברות תקפה כדי לקבל הרשאת business_owner מהשרת — התחבר שוב ונסה שוב. שום דבר לא נשמר.'
            :'Sign-in is required to receive business_owner from the server — sign in again and retry. Nothing was saved.';
@@ -1758,7 +1803,10 @@ function publishBiz(){ /* draft -> pending_verification (owner action);
    step 1 = business account (email+password), step 2 = 4 business fields.
    Optional details stay collapsed. All field ids are unchanged, so
    registerBiz/editBiz/readBizForm and the server flow work as before. */
-function simpleBizFields(prefix,v){
+function progHtml(pct){return '<div class="prog" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'}
+function simpleBizFields(prefix,v,onlyFour){ /* onlyFour = registration step 2:
+   exactly name/field/city/phone. Full address, description, photos, hours
+   and service areas are completed later in business management (edit). */
  var he=S.lang==='he';v=v||{};
  return '<label for="'+prefix+'-name">1. '+t('bizName')+' *</label>'
  +'<input type="text" id="'+prefix+'-name" required autocomplete="organization" value="'+esc(v.name||'')+'" placeholder="'+(he?'למשל: מוסך דוד':'e.g. David Garage')+'">'
@@ -1770,7 +1818,7 @@ function simpleBizFields(prefix,v){
  +CITIES.map(function(c){return '<option value="'+c.id+'"'+(v.city===c.id?' selected':'')+'>'+esc(c[S.lang])+'</option>'}).join('')+'</select></div></div>'
  +'<label for="'+prefix+'-phone">4. '+t('bizPhone')+' *</label>'
  +'<input type="tel" id="'+prefix+'-phone" required autocomplete="tel" inputmode="tel" value="'+esc(v.phone||'')+'" placeholder="050-0000000">'
- +'<details class="more"><summary>'+(he?'פרטים נוספים — לא חובה':'More details — optional')+'</summary>'
+ +(onlyFour?'':'<details class="more"><summary>'+(he?'פרטים נוספים — לא חובה':'More details — optional')+'</summary>'
  +'<label>'+t('bizDesc')+'</label><textarea id="'+prefix+'-desc">'+esc(v.desc||'')+'</textarea>'
  +'<label>'+(he?'כתובת':'Address')+'</label>'
  +'<input type="text" id="'+prefix+'-address" value="'+esc(v.address||'')+'" placeholder="'+(he?'רחוב ומספר, שכונה':'Street and number, neighborhood')+'">'
@@ -1785,26 +1833,26 @@ function simpleBizFields(prefix,v){
    :(v.photoPaths&&v.photoPaths.length?v.photoPaths.map(function(x){return '🖼️ '+esc(String(x).split('/').pop())}).join('<br>'):''))
  +'</div>'
  +'<label>'+t('docName')+'</label><input type="text" id="'+prefix+'-doc" value="'+esc(v.doc||'')+'">'
- +'</details>';
+ +'</details>');
 }
 function simpleAuthSubmit(ev){S.authIntent='business';onStore('on_auth_intent','business');
  return submitAuth(ev)}
 function simpleAuthHtml(he){
- var signup=S.authMode!=='signin',b=S.backend;
+ var signup=S.authMode!=='signin',b=S.backend,sms=S.authMethod==='sms';
  return '<div class="tabs" role="group" aria-label="'+(he?'כניסה או חשבון חדש':'Sign in or new account')+'">'
  +'<button type="button" class="'+(signup?'':'on')+'" onclick="S.authIntent=\'business\';setAuthMode(\'signin\')">'
  +(he?'יש לי חשבון':'I have an account')+'</button>'
  +'<button type="button" class="'+(signup?'on':'')+'" onclick="S.authIntent=\'business\';setAuthMode(\'signup\')">'
  +(he?'חשבון חדש':'New account')+'</button></div>'
- +(b.status==='confirmation_pending'
+ +authMethodChoicesHtml(he,true)
+ +(sms?smsLoginHtml(he,true)
+  :(b.status==='confirmation_pending'
    ?'<p><span class="badge demo">✉️ '+(he?'אשר את המייל שנשלח אליך, ואז התחבר כאן.':'Confirm the email we sent you, then sign in here.')+'</span></p>':'')
  +'<form onsubmit="return simpleAuthSubmit(event)">'
  +(signup?'<label for="au-name">'+(he?'שם מלא':'Full name')+'</label>'
-   +'<input type="text" id="au-name" required autocomplete="name">'
-   +'<label for="au-phone">'+(he?'טלפון':'Phone')+'</label>'
-   +'<input type="tel" id="au-phone" required autocomplete="tel" inputmode="tel">':'')
- +'<label for="au-email">'+(he?'דוא״ל':'Email')+'</label>'
- +'<input type="email" id="au-email" required dir="ltr" autocomplete="username" value="'+esc(S.pendingEmail||'')+'">'
+   +'<input type="text" id="au-name" required autocomplete="name">':'')
+ +'<label for="au-email">'+(he?'כתובת דוא״ל':'Email address')+'</label>'
+ +'<input type="email" id="au-email" required dir="ltr" autocomplete="username" inputmode="email" value="'+esc(S.pendingEmail||'')+'">'
  +'<label for="au-pass">'+(he?'סיסמה':'Password')+'</label>'
  +'<input type="password" id="au-pass" required dir="ltr" minlength="6" autocomplete="'
  +(signup?'new-password':'current-password')+'">'
@@ -1814,12 +1862,13 @@ function simpleAuthHtml(he){
      :b.lastError)+'</span></p>':'')
  +'<button class="btn bigbtn" id="au-submit" '+(S.authBusy?'disabled':'')+'>'
  +(S.authBusy?(he?'רגע…':'One moment…')
-   :signup?(he?'פתח חשבון והמשך ←':'Open account & continue →')
-          :(he?'התחבר והמשך ←':'Sign in & continue →'))+'</button></form>'
+   :signup?(he?'יצירת חשבון עסקי':'Create business account')
+          :(he?'התחברות':'Sign in'))+'</button></form>'
+ +(signup?'<p class="small mut" style="text-align:center">'+(he?'יישלח מייל אימות — אשר אותו, התחבר, ואז 4 פרטי העסק.':'A verification email will be sent — confirm it, sign in, then the 4 business details.')+'</p>':'')
  +(!signup?'<div class="links">'
    +'<button type="button" onclick="recoverPassword()" '+(S.authBusy?'disabled':'')+'>'+(he?'שכחתי סיסמה':'Forgot password')+'</button>'
    +'<button type="button" onclick="resendConfirmation()" '+(S.authBusy?'disabled':'')+'>'+(he?'שלח מייל אישור חדש':'Resend confirmation email')+'</button>'
-   +'</div>':'');
+   +'</div>':''));
 }
 function bizReg(){
  var he=S.lang==='he',b=S.backend;
@@ -1828,9 +1877,9 @@ function bizReg(){
   +'<button type="button" onclick="S.bizView=\'dash\';render()">'+t('bizDash')+'</button></div>';
  if(!b.token) /* step 1 only: account. No business form yet. */
   return '<div class="simple"><section class="card" id="authcard">'
-  +'<p class="step">'+(he?'שלב 1 מתוך 2 — חשבון':'Step 1 of 2 — account')+'</p>'
+  +'<p class="step">'+(he?'שלב 1 מתוך 2 — חשבון':'Step 1 of 2 — account')+'</p>'+progHtml(50)
   +'<h2>'+(he?'רישום עסק':'Business registration')+'</h2>'
-  +'<p class="sub">'+(he?'קודם מתחברים, אחר כך פרטי העסק.':'First sign in, then the business details.')+'</p>'
+  +'<p class="sub">'+(he?'המשך עם מספר טלפון או עם כתובת דוא״ל. זה הכול.':'Continue with a phone number or an email address. That is all.')+'</p>'
   +simpleAuthHtml(he)+'</section>'+homeLink+'</div>';
  if(!isBizAccount()) /* signed in as a customer: one clear action */
   return '<div class="simple"><section class="card">'
@@ -1844,6 +1893,7 @@ function bizReg(){
   return '<div class="simple"><section class="card">'
   +'<h2>'+(he?'העסק שלי':'My business')+'</h2>'
   +'<p class="sub"><b>'+esc(mine.name)+'</b></p>'
+  +'<p class="small mut">'+(he?'כאן משלימים בהדרגה: כתובת מלאה, תיאור, תמונות, שעות פעילות ואזורי שירות. שירותים, מחירים וזמינות — במסכי הניהול.':'Complete gradually here: full address, description, photos, opening hours and service areas. Services, prices and availability — in the management screens.')+'</p>'
   +'<p>'+bizStatusBadge(mine)+' '
   +(mine.serverId?'<span class="badge">✓ '+(he?'נשמר בשרת':'Saved on server')+'</span>'
     :'<span class="badge warn">'+(he?'טרם נשמר בשרת':'Not yet saved on server')+'</span>')+'</p>'
@@ -1859,13 +1909,13 @@ function bizReg(){
   +'</div></section></div>';
  var d=S.bizDraft||{}; /* step 2 only: the 4 business fields */
  return '<div class="simple"><section class="card">'
- +'<p class="step">'+(he?'שלב 2 מתוך 2 — פרטי העסק':'Step 2 of 2 — business details')+'</p>'
+ +'<p class="step">'+(he?'שלב 2 מתוך 2 — פרטי העסק':'Step 2 of 2 — business details')+'</p>'+progHtml(100)
  +'<h2>'+(he?'רישום עסק':'Business registration')+'</h2>'
  +'<p class="sub">'+(he?'4 פרטים. כפתור אחד. סיימנו.':'4 details. One button. Done.')+'</p>'
- +'<form onsubmit="return registerBiz(event)">'+simpleBizFields('bz',d)
+ +'<form onsubmit="return registerBiz(event)">'+simpleBizFields('bz',d,true)
  +'<button class="btn bigbtn" id="bz-submit" '+(S.bizSaving?'disabled':'')+'>'
- +(S.bizSaving?(he?'שומר…':'Saving…'):(he?'רשום עסק ✓':'Register business ✓'))+'</button></form>'
- +'<p class="small mut" style="text-align:center">'+(he?'אחרי הרישום העסק ממתין לאימות.':'After registration the business awaits verification.')+'</p>'
+ +(S.bizSaving?(he?'שומר…':'Saving…'):(he?'שמירת העסק והמשך':'Save business & continue'))+'</button></form>'
+ +'<p class="small mut" style="text-align:center">'+(he?'כתובת מלאה, תיאור, תמונות, שעות פעילות, שירותים, מחירים, זמינות ואזורי שירות — בהמשך, במסך ניהול העסק. אחרי השמירה העסק ממתין לאימות.':'Full address, description, photos, opening hours, services, prices, availability and service areas — later, in business management. After saving, the business awaits verification.')+'</p>'
  +'<div class="links">'
  +(mine?'<button type="button" onclick="S.simpleRegNew=false;render()">'+(he?'← חזרה לעסק שלי':'← Back to my business')+'</button>':'')
  +'<button type="button" onclick="saveBizDraft()">'+(he?'שמור טיוטה':'Save draft')+'</button>'
@@ -2550,7 +2600,7 @@ function viewSystem(){
 
 /* ---------- registration entry: customer vs business ---------- */
 function setAuthIntent(i){S.authIntent=i;onStore('on_auth_intent',i);render()}
-function setAuthMode(m){S.authMode=m;S.authMethod='email';render()}
+function setAuthMode(m){S.authMode=m;render()} /* method (phone/email) stays */
 function setAuthMethod(m){S.authMethod=m;render();
  if(m==='sms')checkSmsProvider()}
 function goAuth(intent,mode){S.authIntent=intent;onStore('on_auth_intent',intent);
@@ -2607,11 +2657,11 @@ function smsCodeFormHtml(he,st,prefix,verifyFn,resendFn,resetFn){
  var left=smsCooldownLeft(st.lastSentAt,Date.now());
  return '<p>'+(he?'נשלח קוד חד־פעמי למספר ':'A one-time code was sent to ')
  +'<b dir="ltr">'+esc(maskPhone(st.phone))+'</b>. '
- +(he?'הזן אותו כאן — הוא תקף לזמן מוגבל לפי הגדרות Supabase.':'Enter it here — it is time-limited per Supabase settings.')+'</p>'
+ +(he?'הזן את הקוד בן 6 הספרות כאן — הוא תקף לזמן מוגבל לפי הגדרות Supabase.':'Enter the 6-digit code here — it is time-limited per Supabase settings.')+'</p>'
  +'<form onsubmit="return '+verifyFn+'(event)"><label for="'+prefix+'-code">'
- +(he?'קוד חד־פעמי (OTP)':'One-time code (OTP)')+'</label>'
+ +(he?'קוד בן 6 ספרות':'6-digit code')+'</label>'
  +'<input class="otp" type="text" id="'+prefix+'-code" dir="ltr" inputmode="numeric" '
- +'autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" value="'+esc(st.code)+'" '
+ +'autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" value="'+esc(st.code)+'" '
  +'oninput="S.'+(prefix==='sms'?'sms':'linkSms')+'.code=this.value.replace(/[^0-9]/g,\'\')">'
  +(st.attempts>0&&st.attempts<SMS_MAX_ATTEMPTS?'<p class="small mut">'
    +(he?'נותרו '+(SMS_MAX_ATTEMPTS-st.attempts)+' ניסיונות לקוד זה.':''
@@ -2625,24 +2675,43 @@ function smsCodeFormHtml(he,st,prefix,verifyFn,resendFn,resetFn){
  +'<button type="button" class="btn soft" onclick="'+resetFn+'()">'
  +(he?'החלף מספר':'Change number')+'</button></div></form>'}
 function smsPhoneFormHtml(he,st,prefix,submitFn,buttonText){
- return '<form onsubmit="return '+submitFn+'(event)"><label for="'+prefix+'-phone">'
- +(he?'מספר טלפון עם קידומת מדינה':'Phone number with country code')+'</label>'
- +'<input type="tel" id="'+prefix+'-phone" dir="ltr" autocomplete="tel" '
- +'placeholder="+9725XXXXXXXX" value="'+esc(st.phone)+'" '
- +'oninput="S.'+(prefix==='sms'?'sms':'linkSms')+'.phone=this.value">'
- +'<p class="small mut">'+(he?'לדוגמה: +972501234567 (ישראל). בלי קידומת מדינה אי אפשר לשלוח קוד.'
-   :'Example: +972501234567 (Israel). A country code is required.')+'</p>'
- +'<div class="row" style="margin-top:12px"><button class="btn" '+(st.busy?'disabled':'')+'>'
- +(st.busy?(he?'שולח…':'Sending…'):buttonText)+'</button></div></form>'}
-function smsLoginHtml(he){
- var st=S.sms;
+ var key=prefix==='sms'?'sms':'linkSms';
+ return '<form onsubmit="return '+submitFn+'(event)"><div class="phonerow">'
+ +'<div><label for="'+prefix+'-cc">'+(he?'קידומת מדינה':'Country code')+'</label>'
+ +'<select id="'+prefix+'-cc" dir="ltr" onchange="S.'+key+'.cc=this.value">'
+ +countryOptionsHtml(he,st.cc||'+972')+'</select></div>'
+ +'<div><label for="'+prefix+'-phone">'+(he?'מספר טלפון':'Phone number')+'</label>'
+ +'<input type="tel" id="'+prefix+'-phone" dir="ltr" autocomplete="tel-national" '
+ +'inputmode="tel" placeholder="0501234567" value="'+esc(st.local||'')+'" '
+ +'oninput="S.'+key+'.local=this.value"></div></div>'
+ +'<p class="small mut">'+(he?'לדוגמה: ישראל +972 ואז 0501234567. אפשר גם להדביק מספר מלא עם +.'
+   :'Example: Israel +972 then 0501234567. A full number starting with + also works.')+'</p>'
+ +'<button class="btn bigbtn" '+(st.busy?'disabled':'')+'>'
+ +(st.busy?(he?'שולח…':'Sending…'):buttonText)+'</button></form>'}
+function smsLoginHtml(he,bizFixed){
+ var st=S.sms,signup=S.authMode!=='signin';
+ var biz=bizFixed||S.authIntent==='business';
+ var sendFn=bizFixed?'submitSmsSendBiz':'submitSmsSend';
  return '<p>'+smsProviderBadge(he)+'</p>'
- +'<p class="mut">'+(he?'הקוד נכנס לאותו חשבון שהמספר מקושר אליו. מספר לא מקושר? התחבר בדוא״ל וקשר אותו ב״החשבון שלי״.'
-   :'The code enters the account this number is linked to. Not linked? Sign in with email and link it under "My account".')+'</p>'
+ +(signup?'<p class="mut">'+(biz
+    ?(he?'הרשמת עסק ב־SMS: שם מלא ומספר טלפון. יישלח קוד בן 6 ספרות, ואחרי האימות תמשיך להקמת העסק (4 פרטים).'
+        :'Business registration by SMS: full name and phone. A 6-digit code is sent, and after verification you continue to business setup (4 details).')
+    :(he?'הרשמה ב־SMS: שם מלא ומספר טלפון. יישלח קוד בן 6 ספרות, ואחרי האימות תעבור ישר למסך הבית.'
+        :'Register by SMS: full name and phone. A 6-digit code is sent, and after verification you go straight to the home screen.'))
+   +'</p><p class="small mut">'+(he?'אם המספר כבר רשום, הקוד יכניס אותך לחשבון הקיים — לא ייווצר חשבון כפול. יש לך כבר חשבון בדוא״ל? התחבר בדוא״ל וקשר את המספר ב״החשבון שלי״, כדי לא ליצור חשבון שני.'
+        :'If the number is already registered, the code signs you into that existing account — no duplicate is created. Already have an email account? Sign in with email and link the number under "My account" instead of creating a second account.')+'</p>'
+  :'<p class="mut">'+(he?'התחברות ב־SMS למספר שנרשם ב־SMS או קושר לחשבון קיים. הקוד נכנס לאותו חשבון, עם אותו סוג משתמש והרשאות.'
+        :'SMS sign-in for a number registered by SMS or linked to an existing account. The code enters that same account, same type and permissions.')+'</p>')
  +(st.error?'<p aria-live="polite"><span class="badge warn">'+esc(st.error)+'</span></p>':'')
  +(st.step==='code'
    ?smsCodeFormHtml(he,st,'sms','submitSmsVerify','resendSms','resetSmsLogin')
-   :smsPhoneFormHtml(he,st,'sms','submitSmsSend',he?'📱 שלח קוד ב־SMS':'📱 Send SMS code'))}
+   :(signup?'<label for="sms-name">'+(he?'שם מלא':'Full name')+'</label>'
+     +'<input type="text" id="sms-name" required autocomplete="name" value="'+esc(st.name||'')+'" '
+     +'oninput="S.sms.name=this.value">':'')
+    +smsPhoneFormHtml(he,st,'sms',sendFn,
+      signup?(biz?(he?'📱 שלח קוד וצור חשבון עסקי':'📱 Send code & create business account')
+                 :(he?'📱 שלח קוד וצור חשבון':'📱 Send code & create account'))
+             :(he?'📱 שלח קוד ב־SMS':'📱 Send SMS code')))}
 function linkPhoneHtml(he,b){
  var st=S.linkSms,linked=(b.user&&b.user.phone)||'';
  return '<h3 style="margin-top:18px">📱 '+(he?'כניסת SMS':'SMS sign-in')+'</h3>'
@@ -2659,10 +2728,23 @@ function linkPhoneHtml(he,b){
    :smsPhoneFormHtml(he,st,'link','submitLinkSend',
      linked?(he?'שלח קוד להחלפת מספר':'Send code to change number')
            :(he?'קשר מספר — שלח קוד':'Link number — send code')))}
+function authMethodChoicesHtml(he,bizFixed){
+ var sms=S.authMethod==='sms';
+ var pre=bizFixed?"S.authIntent='business';onStore('on_auth_intent','business');":'';
+ return '<div class="choices methodchoices" role="group" aria-label="'
+ +(he?'שיטת כניסה':'Sign-in method')+'">'
+ +'<button type="button" class="choice'+(sms?' on':'')+'" onclick="'+pre+'setAuthMethod(\'sms\')">'
+ +'<b>📱 '+(he?'המשך עם מספר טלפון':'Continue with phone number')+'</b><span>'
+ +(S.sms.provider==='missing'
+   ?(he?'קוד SMS — לא פעיל עדיין, ספק טרם הוגדר':'SMS code — not active yet, no provider configured')
+   :(he?'קוד חד־פעמי ב־SMS':'One-time SMS code'))+'</span></button>'
+ +'<button type="button" class="choice'+(sms?'':' on')+'" onclick="'+pre+'setAuthMethod(\'email\')">'
+ +'<b>✉️ '+(he?'המשך עם כתובת דוא״ל':'Continue with email address')+'</b><span>'
+ +(he?'דוא״ל וסיסמה':'Email and password')+'</span></button></div>'}
 function authCardHtml(){
  var he=S.lang==='he',b=S.backend,signup=S.authMode!=='signin';
  if(b.token)return '<section class="card" id="authcard"><h3>👤 '+(he?'החשבון שלי':'My account')+'</h3>'
-  +'<p class="mut">'+esc(b.profileName||'')+(b.profileName?' · ':'')+esc((b.user&&b.user.email)||'')
+  +'<p class="mut">'+esc(b.profileName||'')+(b.profileName?' · ':'')+esc((b.user&&b.user.email)||((b.user&&b.user.phone)?'+'+b.user.phone:''))
   +(b.profilePhone?' · '+esc(b.profilePhone):'')+' · '+esc(b.role)+'</p>'
   +(S.recovery?'<form onsubmit="return submitNewPassword(event)"><label>'
     +(he?'סיסמה חדשה':'New password')+'</label>'
@@ -2673,11 +2755,13 @@ function authCardHtml(){
    :'<button class="btn" onclick="S.authIntent=\'business\';S.mode=\'biz\';S.bizView=\'reg\';render()">🏢 '+(he?'רישום עסק חדש':'Register a new business')+'</button> ')
   +'<button class="btn soft" onclick="signOutBackend()">'+(he?'התנתק':'Sign out')+'</button>'
   +linkPhoneHtml(he,b)
-  +'<p class="small mut">'+(he?'לקוח ועסק חייבים חשבונות נפרדים (מיילים שונים) כדי לבדוק את שני הצדדים.'
-    :'Customer and business need separate accounts (different emails) to test both sides.')+'</p></section>';
+  +'<p class="small mut">'+(he?'לקוח ועסק חייבים חשבונות נפרדים (מספרים/מיילים שונים) כדי לבדוק את שני הצדדים.'
+    :'Customer and business need separate accounts (different numbers/emails) to test both sides.')+'</p></section>';
  var sms=S.authMethod==='sms';
  var biz=S.authIntent==='business';
- var title=sms?(he?'התחברות באמצעות SMS':'Sign in with SMS')
+ var title=sms?(signup?(biz?(he?'הרשמה כעסק באמצעות SMS':'Register as a business with SMS')
+                           :(he?'הרשמה באמצעות SMS':'Register with SMS'))
+                      :(he?'התחברות באמצעות SMS':'Sign in with SMS'))
   :signup?(biz?(he?'הרשמה כעסק':'Register as a business'):(he?'הרשמה כלקוח':'Register as a customer'))
          :(biz?(he?'כניסה כעסק':'Sign in as a business'):(he?'כניסה כלקוח':'Sign in as a customer'));
  var errHtml=b.lastError?'<p aria-live="polite"><span class="badge warn">'
@@ -2685,14 +2769,13 @@ function authCardHtml(){
     ?(he?'אין חיבור לשרת כרגע — בדוק אינטרנט ונסה שוב.':'No server connection right now — check your internet and try again.')
     :b.lastError)+'</span></p>':'';
  return '<div class="simple"><section class="card" id="authcard">'
+ +(signup?'<p class="step">'+(biz?(he?'שלב 1 מתוך 2 — חשבון':'Step 1 of 2 — account')
+    :(he?'שלב אחד — וסיימנו':'One step — done'))+'</p>'+progHtml(biz?50:100):'')
  +'<h2>'+title+'</h2>'
- +'<p class="sub">'+(sms?(he?'קוד חד־פעמי לטלפון.':'A one-time code to your phone.')
-   :signup?(he?'כמה פרטים, כפתור אחד — וסיימנו.':'A few details, one button — done.')
+ +'<p class="sub">'+(sms?(he?'קוד חד־פעמי בן 6 ספרות לטלפון.':'A 6-digit one-time code to your phone.')
+   :signup?(he?'שם מלא, דוא״ל וסיסמה. זה הכול.':'Full name, email and password. That is all.')
           :(he?'דוא״ל וסיסמה. זה הכול.':'Email and password. That is all.'))+'</p>'
- +(sms?smsLoginHtml(he)+errHtml
-   +'<div class="links"><button type="button" onclick="setAuthMethod(\'email\')">✉️ '
-   +(he?'דוא״ל וסיסמה':'Email & password')+'</button></div>'
-  :'<div class="choices" role="group" aria-label="'+(he?'סוג חשבון':'Account type')+'">'
+ +'<div class="choices" role="group" aria-label="'+(he?'סוג חשבון':'Account type')+'">'
  +'<button type="button" class="choice'+(biz?'':' on')+'" onclick="setAuthIntent(\'customer\')">'
  +'<b>🙋 '+(he?'אני לקוח':'I am a customer')+'</b><span>'
  +(signup?(he?'הרשמה כלקוח — חיפוש ובקשות':'Register as a customer — search & requests')
@@ -2706,30 +2789,34 @@ function authCardHtml(){
  +(he?'יש לי חשבון':'I have an account')+'</button>'
  +'<button type="button" class="'+(signup?'on':'')+'" onclick="setAuthMode(\'signup\')">'
  +(he?'חשבון חדש':'New account')+'</button></div>'
- +(b.status==='confirmation_pending'
+ +authMethodChoicesHtml(he,false)
+ +(sms?smsLoginHtml(he,false)+errHtml
+  :(b.status==='confirmation_pending'
    ?'<p><span class="badge demo">✉️ '+(he?'אשר את המייל שנשלח אליך, ואז התחבר כאן.':'Confirm the email we sent you, then sign in here.')+'</span></p>':'')
  +'<form onsubmit="return submitAuth(event)">'
  +(signup?'<label for="au-name">'+(he?'שם מלא':'Full name')+'</label>'
-   +'<input type="text" id="au-name" required autocomplete="name">'
-   +'<label for="au-phone">'+(he?'טלפון':'Phone')+'</label>'
-   +'<input type="tel" id="au-phone" required autocomplete="tel" inputmode="tel">':'')
- +'<label for="au-email">'+(he?'דוא״ל':'Email')+'</label>'
- +'<input type="email" id="au-email" required dir="ltr" autocomplete="username" value="'+esc(S.pendingEmail||'')+'">'
+   +'<input type="text" id="au-name" required autocomplete="name">':'')
+ +'<label for="au-email">'+(he?'כתובת דוא״ל':'Email address')+'</label>'
+ +'<input type="email" id="au-email" required dir="ltr" autocomplete="username" inputmode="email" value="'+esc(S.pendingEmail||'')+'">'
  +'<label for="au-pass">'+(he?'סיסמה':'Password')+'</label>'
  +'<input type="password" id="au-pass" required dir="ltr" minlength="6" autocomplete="'
  +(signup?'new-password':'current-password')+'">'
+ +(signup&&!biz?'<label for="au-phone">'+(he?'מספר טלפון':'Phone number')
+   +' <span class="opt">('+(he?'לא חובה':'optional')+')</span></label>'
+   +'<input type="tel" id="au-phone" autocomplete="tel" inputmode="tel">':'')
  +errHtml
  +'<button class="btn bigbtn" id="au-submit" '+(S.authBusy?'disabled':'')+'>'
  +(S.authBusy?(he?'רגע…':'One moment…')
-   :signup?(biz?(he?'הרשם כעסק ✓':'Sign up as a business ✓'):(he?'הרשם כלקוח ✓':'Sign up as a customer ✓'))
-          :(biz?(he?'🔐 התחבר כעסק':'🔐 Sign in as a business'):(he?'התחבר כלקוח ✓':'Sign in as a customer ✓')))
+   :signup?(biz?(he?'יצירת חשבון עסקי':'Create business account'):(he?'יצירת חשבון':'Create account'))
+          :(biz?(he?'🔐 התחבר כעסק':'🔐 Sign in as a business'):(he?'התחברות':'Sign in')))
  +'</button></form>'
- +(signup?'<p class="small mut" style="text-align:center">'+(he?'יישלח מייל אישור — אשר אותו ואז התחבר.':'A confirmation email will be sent — confirm it, then sign in.')+'</p>':'')
- +'<div class="links">'
- +'<button type="button" onclick="setAuthMethod(\'sms\')">📱 '+(he?'התחברות באמצעות SMS':'Sign in with SMS')+'</button>'
- +(!signup?'<button type="button" onclick="recoverPassword()" '+(S.authBusy?'disabled':'')+'>'+(he?'שכחתי סיסמה':'Forgot password')+'</button>'
-   +'<button type="button" onclick="resendConfirmation()" '+(S.authBusy?'disabled':'')+'>'+(he?'שלח מייל אישור חדש':'Resend confirmation email')+'</button>':'')
- +'</div>')
+ +(signup?'<p class="small mut" style="text-align:center">'
+   +(biz?(he?'יישלח מייל אימות — אשר אותו, התחבר, ואז 4 פרטי העסק.':'A verification email will be sent — confirm it, sign in, then the 4 business details.')
+        :(he?'יישלח מייל אימות — אחרי האימות תעבור ישר למסך הבית.':'A verification email will be sent — after confirming, you go straight to the home screen.'))
+   +'</p>':'')
+ +(!signup?'<div class="links">'
+   +'<button type="button" onclick="recoverPassword()" '+(S.authBusy?'disabled':'')+'>'+(he?'שכחתי סיסמה':'Forgot password')+'</button>'
+   +'<button type="button" onclick="resendConfirmation()" '+(S.authBusy?'disabled':'')+'>'+(he?'שלח מייל אישור חדש':'Resend confirmation email')+'</button></div>':''))
  +'</section></div>';
 }
 function submitAuth(ev){ev.preventDefault();
@@ -2750,34 +2837,49 @@ function focusOtp(prefix){setTimeout(function(){
  var el=document.getElementById(prefix+'-code');if(el)el.focus()},50)}
 function doSmsSend(){var he=S.lang==='he',st=S.sms;
  if(st.busy||!beginSmsSend(st))return;
- ON_BACKEND.sendSmsOtp(st.phone).then(function(){
+ var signup=st.mode==='signup';
+ var opts=signup?{createUser:true,
+   meta:authSignupMeta(st.name||'',st.phone,st.intent)}:{createUser:false};
+ ON_BACKEND.sendSmsOtp(st.phone,opts).then(function(){
   st.busy=false;st.step='code';st.attempts=0;st.code='';S.sms.provider='sent';
-  audit('system','SMS OTP sent via Supabase to '+maskPhone(st.phone),'');
+  audit('system','SMS OTP sent via Supabase to '+maskPhone(st.phone)
+   +' ('+st.mode+', intent '+st.intent+')','');
   toast(he?'הקוד נשלח ב־SMS':'Code sent by SMS');render();focusOtp('sms')},
   function(e){smsSendFailed(st,e)})}
 function submitSmsSend(ev){ev.preventDefault();var he=S.lang==='he',st=S.sms;
- var el=document.getElementById('sms-phone');
- var phone=normalizeE164(el?el.value:st.phone);
- if(!phone){st.error=he?'הזן מספר טלפון תקין עם קידומת מדינה, לדוגמה +972501234567.'
-   :'Enter a valid phone number with country code, e.g. +972501234567.';render();return false}
+ var ccEl=document.getElementById('sms-cc'),el=document.getElementById('sms-phone');
+ var nameEl=document.getElementById('sms-name');
+ st.cc=ccEl?ccEl.value:st.cc;st.local=el?el.value:st.local;
+ st.name=nameEl?nameEl.value.trim():(st.name||'');
+ st.mode=S.authMode==='signin'?'signin':'signup';
+ st.intent=S.authIntent==='business'?'business':'customer';
+ if(st.mode==='signup'&&!st.name){st.error=he?'מלא שם מלא להרשמה.'
+   :'Enter your full name to register.';render();return false}
+ var phone=composeE164(st.cc,st.local);
+ if(!phone){st.error=he?'הזן מספר טלפון תקין: בחר קידומת מדינה והזן את המספר, לדוגמה +972 ואז 0501234567.'
+   :'Enter a valid phone number: choose a country code and enter the number, e.g. +972 then 0501234567.';render();return false}
  if(!ON_BACKEND.configured()){st.error=he?'אין שרת מוגדר — לא נשלח קוד.':'No server configured — no code sent.';render();return false}
  st.phone=phone;doSmsSend();return false}
+function submitSmsSendBiz(ev){S.authIntent='business';onStore('on_auth_intent','business');
+ return submitSmsSend(ev)}
 function resendSms(){if(S.sms.step==='code')doSmsSend()}
 function resetSmsLogin(){S.sms.step='phone';S.sms.code='';S.sms.attempts=0;S.sms.error='';render()}
 function submitSmsVerify(ev){ev.preventDefault();var he=S.lang==='he',st=S.sms;
  var el=document.getElementById('sms-code');
  var code=((el?el.value:st.code)||'').replace(/\D/g,'');
- if(code.length<4||code.length>10){st.error=he?'הזן את הקוד שהתקבל ב־SMS.'
-   :'Enter the code you received by SMS.';render();return false}
+ if(code.length!==6){st.error=he?'הזן את הקוד בן 6 הספרות שהתקבל ב־SMS.'
+   :'Enter the 6-digit code you received by SMS.';render();return false}
  if(st.attempts>=SMS_MAX_ATTEMPTS){st.error=he?'יותר מדי ניסיונות שגויים לקוד זה — בקש קוד חדש.'
    :'Too many wrong attempts for this code — request a new code.';render();return false}
  if(st.busy)return false;
  st.busy=true;st.error='';render();
  ON_BACKEND.verifySmsOtp(st.phone,code).then(function(){
-  var phone=st.phone;st.busy=false;st.step='phone';st.code='';st.attempts=0;
-  audit('system','SMS OTP sign-in OK, server role '+S.backend.role
+  var phone=st.phone,name=st.name||'';
+  st.busy=false;st.step='phone';st.code='';st.attempts=0;
+  S.authIntent=st.intent;onStore('on_auth_intent',st.intent);
+  audit('system','SMS OTP '+st.mode+' OK, server role '+S.backend.role
    +', account_type '+(S.backend.accountType||'unknown'),'');
-  return finishAuthFlow(maskPhone(phone),'',phone)},
+  return finishAuthFlow(maskPhone(phone),name,phone)},
   function(e){st.busy=false;st.attempts++;st.code='';
    st.error=st.attempts>=SMS_MAX_ATTEMPTS
     ?(he?'יותר מדי ניסיונות שגויים — הקוד נחסם. בקש קוד חדש (אחרי ההמתנה) או התחבר בדוא״ל.'
@@ -2794,10 +2896,11 @@ function doLinkSend(){var he=S.lang==='he',st=S.linkSms;
   render();focusOtp('link')},
   function(e){smsSendFailed(st,e)})}
 function submitLinkSend(ev){ev.preventDefault();var he=S.lang==='he',st=S.linkSms;
- var el=document.getElementById('link-phone');
- var phone=normalizeE164(el?el.value:st.phone);
- if(!phone){st.error=he?'הזן מספר טלפון תקין עם קידומת מדינה, לדוגמה +972501234567.'
-   :'Enter a valid phone number with country code, e.g. +972501234567.';render();return false}
+ var ccEl=document.getElementById('link-cc'),el=document.getElementById('link-phone');
+ st.cc=ccEl?ccEl.value:st.cc;st.local=el?el.value:st.local;
+ var phone=composeE164(st.cc,st.local);
+ if(!phone){st.error=he?'הזן מספר טלפון תקין: בחר קידומת מדינה והזן את המספר, לדוגמה +972 ואז 0501234567.'
+   :'Enter a valid phone number: choose a country code and enter the number, e.g. +972 then 0501234567.';render();return false}
  if(!serverReady()){st.error=he?'יש להתחבר לחשבון קודם כדי לקשר מספר.'
    :'Sign in first to link a number.';render();return false}
  var linked=(S.backend.user&&S.backend.user.phone)||'';
@@ -2810,8 +2913,8 @@ function resetLinkSms(){S.linkSms.step='phone';S.linkSms.code='';S.linkSms.attem
 function submitLinkVerify(ev){ev.preventDefault();var he=S.lang==='he',st=S.linkSms;
  var el=document.getElementById('link-code');
  var code=((el?el.value:st.code)||'').replace(/\D/g,'');
- if(code.length<4||code.length>10){st.error=he?'הזן את הקוד שהתקבל ב־SMS.'
-   :'Enter the code you received by SMS.';render();return false}
+ if(code.length!==6){st.error=he?'הזן את הקוד בן 6 הספרות שהתקבל ב־SMS.'
+   :'Enter the 6-digit code you received by SMS.';render();return false}
  if(st.attempts>=SMS_MAX_ATTEMPTS){st.error=he?'יותר מדי ניסיונות שגויים לקוד זה — בקש קוד חדש.'
    :'Too many wrong attempts for this code — request a new code.';render();return false}
  if(st.busy)return false;
@@ -2865,10 +2968,10 @@ function backendHtml(){
  var pend=S.outbox.filter(function(o){return o.status!=='synced'}).length;
  var rows=[
   [he?'מסד נתונים (Postgres)':'Database (Postgres)','on_profiles · on_businesses · on_business_members · on_services · on_availability_slots · on_requests · on_request_history · on_payments · on_reviews · on_attachments · on_audit_log · on_idempotency_keys'+(he?' — קידומת on_ בכל הטבלאות, כדי לחלוק פרויקט Supabase אחד עם DO IT בלי התנגשות שמות':' — on_ prefix on every table, so one Supabase project can be shared with DO IT with no name conflicts')],
-  [he?'הרשמה והתחברות':'Auth',he?'Supabase Auth (דוא״ל/סיסמה). בהרשמה נשמר account_type (לקוח/עסק) ב־on_profiles והתפקיד תמיד מתחיל customer. בהרשמת עסק, לאחר אימות דוא״ל והתחברות, השרת מקצה business_owner דרך on_claim_business_owner והפרופיל נטען מחדש מהשרת. לקוח נשאר customer. אין שינוי תפקיד בצד הלקוח, ב־user_metadata או ב־PATCH, ואין מפתח service-role בדפדפן. ADDENDUM 4 נפרס ואומת חי בפרויקט ב־30.12.2026 (הפונקציה קיימת; ל־anon אין הרשאת ביצוע, כמתוכנן). קישור אישור המייל חוזר לאפליקציה עם Session ב־hash ונקלט אוטומטית; יש שליחת מייל אישור חוזרת ושחזור סיסמה, והרשמה עם דוא״ל קיים לא יוצרת כפול. כדי שהקישור יחזור לכאן צריך להוסיף את כתובת האתר ב־Supabase ← Authentication ← URL Configuration (Redirect URLs); בלי זה האישור עדיין תקף ומתחברים ידנית. התחברות SMS: קוד OTP דרך Supabase Auth עם create_user=false — רק מספר שכבר קושר לחשבון קיים (קישור ב״החשבון שלי״ אחרי כניסת דוא״ל, אימות phone_change) נכנס לאותו חשבון, אותו account_type ואותו role, בלי חשבון כפול. הגנה: המתנה 60 שנ׳ בין שליחות, עד 5 שליחות ב־15 דק׳ ו־5 ניסיונות קוד בלקוח, ובנוסף מגבלות הקצב של Supabase. SMS אינו מוצג כפעיל עד שספק SMS מוגדר ב־Supabase (Authentication ← Providers ← Phone) ונבדקה שליחה אמיתית.'
-   :'Supabase Auth (email/password). Signup persists account_type (customer/business) on on_profiles and role always starts as customer. For a business account, after email confirmation and sign-in the server assigns business_owner via on_claim_business_owner and the profile is reloaded from the server. Customers stay customer. No client-side role flip, no user_metadata/PATCH role change, no service-role key in the browser. ADDENDUM 4 is deployed and was verified live on 2026-12-30 (function exists; anon has no execute grant, as designed). The confirmation-email link returns here with a session in the hash and is adopted automatically; confirmation resend and password recovery exist, and signup with an existing email creates no duplicate. For the link to return here, add this site URL under Supabase → Authentication → URL Configuration (Redirect URLs); without it confirmation still applies and manual sign-in works. SMS sign-in: Supabase Auth OTP with create_user=false — only a number already linked to an existing account (linked under My account after email sign-in, phone_change verification) enters that same account, same account_type and role, no duplicate. Abuse brakes: 60s between sends, max 5 sends/15min and 5 code attempts client-side, plus Supabase rate limits. SMS is not shown as active until an SMS provider is configured in Supabase (Authentication → Providers → Phone) and a real send is tested.'],
-  [he?'רישום עסק':'Business registration',he?'כניסה: הרשמה כלקוח או כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל) ← פרטי עסק (שם, קטגוריה, תיאור, כתובת, טלפון עסקי, תמונות, שעות פעילות, אזורי שירות) ← שמירה ב־on_businesses עם owner_id, בלי כפילות, אישור רק אחרי תשובת שרת ← כניסה אוטומטית ל־OPEN NOW BUSINESS. סטטוס: Draft / Pending Verification / Active / Suspended; מאומת רק לאחר אימות. שדות הכתובת/שעות/אזורים/תמונות והסטטוס (ADDENDUM 3) נפרסו ואומתו חי ב־30.12.2026.'
-   :'Entry: register as customer or as business (full name, email, phone, password, email confirmation) → business details (name, category, description, address, business phone, photos, opening hours, service areas) → saved to on_businesses with owner_id, no duplicates, confirmation only after the server responds → straight into OPEN NOW BUSINESS. Status: Draft / Pending Verification / Active / Suspended; verified only after verification. Address/hours/areas/photos/status (ADDENDUM 3) are deployed and were verified live on 2026-12-30.'],
+  [he?'הרשמה והתחברות':'Auth',he?'Supabase Auth (דוא״ל/סיסמה). בהרשמה נשמר account_type (לקוח/עסק) ב־on_profiles והתפקיד תמיד מתחיל customer. בהרשמת עסק, לאחר אימות דוא״ל והתחברות, השרת מקצה business_owner דרך on_claim_business_owner והפרופיל נטען מחדש מהשרת. לקוח נשאר customer. אין שינוי תפקיד בצד הלקוח, ב־user_metadata או ב־PATCH, ואין מפתח service-role בדפדפן. ADDENDUM 4 נפרס ואומת חי בפרויקט ב־30.12.2026 (הפונקציה קיימת; ל־anon אין הרשאת ביצוע, כמתוכנן). קישור אישור המייל חוזר לאפליקציה עם Session ב־hash ונקלט אוטומטית; יש שליחת מייל אישור חוזרת ושחזור סיסמה, והרשמה עם דוא״ל קיים לא יוצרת כפול. כדי שהקישור יחזור לכאן צריך להוסיף את כתובת האתר ב־Supabase ← Authentication ← URL Configuration (Redirect URLs); בלי זה האישור עדיין תקף ומתחברים ידנית. הרשמה והתחברות SMS: במסך הכניסה שתי אפשרויות — המשך עם מספר טלפון / המשך עם כתובת דוא״ל, ללקוח ולבעל עסק. הרשמה ב־SMS שולחת קוד בן 6 ספרות דרך Supabase Phone Auth עם create_user=true ומטא־דאטה display_name/phone/account_type (role לעולם לא נשלח מהלקוח); מספר שכבר רשום נכנס לחשבון הקיים בלי כפילות, וסוג החשבון בשרת קובע את מסך הנחיתה (לקוח לבית, בעל עסק להקמת העסק). התחברות ב־SMS עם create_user=false — רק מספר רשום/מקושר מקבל קוד. קישור מספר לחשבון דוא״ל קיים ב״החשבון שלי״ (phone_change) שומר אותו משתמש והרשאות. בעל עסק שנרשם ב־SMS צריך ADDENDUM 7 ב־schema.sql כדי שהשרת יקבל אימות טלפון להקצאת business_owner. הגנה: המתנה 60 שנ׳ בין שליחות, עד 5 שליחות ב־15 דק׳ ו־5 ניסיונות קוד בלקוח, ובנוסף מגבלות הקצב של Supabase. SMS אינו מוצג כפעיל עד שספק SMS מוגדר ב־Supabase (Authentication ← Providers ← Phone) ונבדקה שליחה אמיתית.'
+   :'Supabase Auth (email/password). Signup persists account_type (customer/business) on on_profiles and role always starts as customer. For a business account, after email confirmation and sign-in the server assigns business_owner via on_claim_business_owner and the profile is reloaded from the server. Customers stay customer. No client-side role flip, no user_metadata/PATCH role change, no service-role key in the browser. ADDENDUM 4 is deployed and was verified live on 2026-12-30 (function exists; anon has no execute grant, as designed). The confirmation-email link returns here with a session in the hash and is adopted automatically; confirmation resend and password recovery exist, and signup with an existing email creates no duplicate. For the link to return here, add this site URL under Supabase → Authentication → URL Configuration (Redirect URLs); without it confirmation still applies and manual sign-in works. SMS registration & sign-in: the entry screen offers Continue with phone number / Continue with email address, for customers and business owners. SMS registration sends a 6-digit code via Supabase Phone Auth with create_user=true and display_name/phone/account_type metadata (role is never sent by the client); an already-registered number signs into the existing account with no duplicate, and the server account_type decides the landing screen (customer home, business owner to business setup). SMS sign-in uses create_user=false — only a registered/linked number receives a code. Linking a number to an existing email account under My account (phone_change) keeps the same user and permissions. A business owner registered by SMS needs ADDENDUM 7 in schema.sql so the server accepts phone confirmation for the business_owner claim. Abuse brakes: 60s between sends, max 5 sends/15min and 5 code attempts client-side, plus Supabase rate limits. SMS is not shown as active until an SMS provider is configured in Supabase (Authentication → Providers → Phone) and a real send is tested.'],
+  [he?'רישום עסק':'Business registration',he?'הרשמה בשלושה פרטים בלבד: שם מלא, דוא״ל, סיסמה (טלפון לקוח לא חובה; בהרשמת עסק אין טלפון בשלב החשבון) ← אימות דוא״ל ← לקוח עובר ישר לבית; בעל עסק ממלא 4 פרטים בלבד (שם העסק, תחום, עיר, טלפון העסק) ← שמירה ב־on_businesses עם owner_id, בלי כפילות, אישור רק אחרי תשובת שרת ← כניסה ל־OPEN NOW BUSINESS. כתובת מלאה, תיאור, תמונות, שעות, שירותים, מחירים, זמינות ואזורי שירות מושלמים בהדרגה בניהול העסק. סטטוס: Draft / Pending Verification / Active / Suspended; מאומת רק לאחר אימות.'
+   :'Signup in three details only: full name, email, password (customer phone optional; no phone at business signup) → email verification → customer goes straight home; business owner fills 4 details only (business name, field, city, business phone) → saved to on_businesses with owner_id, no duplicates, confirmation only after the server responds → into OPEN NOW BUSINESS. Full address, description, photos, hours, services, prices, availability and service areas are completed gradually in business management. Status: Draft / Pending Verification / Active / Suspended; verified only after verification.'],
   [he?'הרשאות':'Roles / RLS',he?'customer · business_owner · business_staff · admin — RLS: לקוח רואה רק את שלו, עסק רק את שלו. יצירת עסק ב־on_businesses דורשת בשרת owner_id של המשתמש המחובר + role=business_owner/admin; משתמש רגיל לא יכול ליצור עסק בשם אחר ולא יכול להפוך את עצמו ל־admin (אין הרשאת כתיבה לעמודת role + טריגר הגנה). כניסה מחדש משחזרת את התפקיד האמיתי מ־on_profiles.'
    :'customer · business_owner · business_staff · admin — RLS: customers see only their own, a business only its own. Creating an on_businesses row requires owner_id = the authenticated user AND server role business_owner/admin; a regular user cannot create a business for someone else and cannot make themselves admin (no write grant on the role column + guard trigger). Re-sign-in restores the true role from on_profiles.'],
   [he?'מניעת כפילויות אטומית':'Atomic idempotency','on_create_request: idempotency_key + FOR UPDATE על המשבצת + booked<=capacity'],
@@ -2941,7 +3044,17 @@ function finishAuthFlow(label,fullName,phone){var he=S.lang==='he';
      toast(e.message); /* exact reason; still signed in as customer */})})
   .then(function(){return ON_SYNC.pull().catch(function(){})})
   .then(function(){
-   toast((he?'מחובר כ־':'Signed in as ')+label+' · '+S.backend.role);
+   /* an existing account keeps its server type: a customer number used
+      on the business path (or vice versa) lands by account_type, with
+      an exact explanation instead of a silent fork/merge */
+   var mismatch=S.authIntent==='business'&&S.backend.accountType==='customer'
+     ?(he?'המספר/החשבון הזה כבר רשום כלקוח, ולכן נכנסת כלקוח — לא נוצר חשבון עסק כפול ולא שונו הרשאות. לעסק צריך חשבון נפרד (מספר או דוא״ל אחר).'
+         :'This account is already registered as a customer, so you signed in as a customer — no duplicate business account was created and permissions were not changed. A business needs a separate account (different number or email).')
+     :S.authIntent==='customer'&&S.backend.accountType==='business'
+     ?(he?'החשבון הזה רשום כעסק, ולכן נכנסת לחשבון העסק — ההרשאות נשארו כפי שהן בשרת.'
+         :'This account is registered as a business, so you signed in to the business account — permissions stayed as they are on the server.')
+     :'';
+   toast(mismatch||((he?'מחובר כ־':'Signed in as ')+label+' · '+S.backend.role));
    routeAfterAuth()})}
 function authEmailFromForm(){
  var el=document.getElementById('au-email');
@@ -3018,7 +3131,9 @@ function authBackend(mode){var he=S.lang==='he';
  var email=emailEl?emailEl.value.trim():'',pass=passEl?passEl.value:'';
  var fullName=nameEl?nameEl.value.trim():'',phone=phoneEl?phoneEl.value.trim():'';
  if(!email||!pass){toast(he?'מלא דוא״ל וסיסמה':'Enter email and password');return}
- if(mode==='signup'&&(!fullName||!phone)){toast(he?'מלא שם מלא וטלפון':'Enter full name and phone');return}
+ if(mode==='signup'&&!fullName){toast(he?'מלא שם מלא':'Enter your full name');return}
+ /* phone is optional for customers and not asked at business signup;
+    the business phone is collected in step 2 (4 business fields) */
  if(!ON_BACKEND.configured()){S.backend.lastError=he?'אין שרת מוגדר — הזן כתובת ומפתח ובדוק חיבור קודם.':'No server configured — enter URL + key and test the connection first.';render();return}
  S.authBusy=true;
  var btn=document.getElementById('au-submit');
@@ -3273,12 +3388,12 @@ function dataLayerHtml(){
 function report4Html(){
  var he=S.lang==='he';
  var cols=[
-  ['doneCode',he?['דף רישום פשוט (v20): מסך אחד, שלב אחד בכל פעם — קודם חשבון עסק (דוא״ל וסיסמה), אחר כך 4 פרטים בלבד (שם העסק, תחום, עיר, טלפון) וכפתור אחד גדול. פרטים נוספים מקופלים, בלי 11 כפתורי ניווט סביב הטופס ובלי שני טפסים באותו מסך. גם רישום לקוח פושט באותו מבנה: אני לקוח / אני בעל עסק, שדות גדולים וכפתור אחד, הגדרות מאחורי קישור.','הוסרה תלות CDN: גופנים מהמערכת, תרשים מיקום מקומי במקום Leaflet.','נתוני דוגמה מופרדים, מסומנים, ניתנים להסתרה/הסרה/החזרה בלי לפגוע בנתונים אמיתיים.','שכבת נתונים עם ישויות נפרדות וממשק Backend לא־מחובר מוצהר.','ייצוא/ייבוא JSON של ההפעלה.','דחייה משחררת משבצת; מועד חלופי דורש אישור לקוח; מניעת שליחה כפולה; היסטוריית סטטוס ועדכונים.','הבנת כוונה: תחום, עיר, זמן, דחיפות, תקציב, רב־שירותים.','14 השלבים מוצגים עם סטטוס לכל שלב.','תהליך לקוח↔עסק מול טבלאות on_ ב-Supabase: רישום/עריכת עסק, שירות, זמינות, חיפוש מהשרת, בקשה ב-RPC אטומי, אישור/דחייה/מועד חלופי/ביטול ב-RPC, משיכה ומיזוג מהשרת ורענון תקופתי. החיבור וההתחברות נשמרים אחרי רענון.','יומן זמינות: כמה משבצות לאותו שירות ובאותו יום בשעות שונות, בלי כפילות של אותה משבצת (שירות+תאריך+שעה ייחודי), עריכת משבצת, וחסימת עריכה/מחיקה כשיש הזמנה פעילה — בלקוח ובטריגר שרת.','בקרת צירוף קבצים תוקנה לכפתור נגיש (מחשב+מקלדת) עם בדיקת סוג/גודל והסרה.','תהליך רישום עסק מלא: כניסה כלקוח/כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל), פרטי עסק מלאים (כתובת, תמונות, שעות פעילות, אזורי שירות), שמירה ב־on_businesses עם owner_id ומניעת כפילות, אישור רק אחרי תשובת שרת, כניסה אוטומטית ל־OPEN NOW BUSINESS, וסטטוס Draft/Pending Verification/Active/Suspended בלי סימון מאומת ללא אימות.','זמינות טווח שעות: הוספת יום שלם 09:00–17:00 כ־8 משבצות שעתיות (09:00–16:00) לשירות הראשון, קיבולת לפי הגדרת השירות, בלי כפילויות, נשמר ב־on_availability_slots ומאומת בטעינה מחדש מהשרת עם דוח לכל משבצת. הבקשה לחמישי 31.12.2026 מתבצעת אוטומטית בכניסת בעל העסק (כתיבה לשרת מותרת רק לחשבון העסק לפי RLS).','תיקון התחברות עסק: כפתור ״התחבר לחשבון העסק״ בולט בכל מסכי OPEN NOW BUSINESS, שלבי הרישום (1 חשבון עסקי / 2 פרטי העסק / 3 שירות וזמינות) הם כפתורים לחיצים, והתחברות כעסק פותחת טופס כניסה (דוא״ל+סיסמה) בתוך מסך העסקים בלי לאבד פרטים שהוקלדו.','התחברות SMS בקוד OTP (Supabase Auth): לשונית ״התחברות באמצעות SMS״ לצד דוא״ל/סיסמה, מספר עם קידומת מדינה (E.164), שליחה עם create_user=false כדי לא ליצור חשבון כפול, קישור מספר לחשבון הקיים ב״החשבון שלי״ (phone_change), אימות קוד ו־Session לאותו חשבון עם אותו סוג והרשאות, שגיאות בעברית, והגנת שימוש לרעה (המתנה/מגבלת שליחות/ניסיונות).']
-    :['CDN dependency removed: system fonts, local schematic instead of Leaflet.','Demo data separated, labeled, hide/remove/restore without harming real data.','Data layer with separated entities and a declared disconnected backend interface.','Session JSON export/import.','Rejection releases the slot; alternatives need customer approval; double-submit lock; status history and updates.','Intent: field, city, time, urgency, budget, multi-service.','All 14 stages shown with per-stage status.','Customer↔business flow on Supabase on_ tables: register/edit business, service, availability, server search, atomic RPC request, approve/reject/alternative/cancel RPCs, pull-merge and periodic refresh. Connection and sign-in persist across refresh.','Availability calendar: several slots per service and per day at different times, no duplicate of the same slot (service+date+time unique), slot editing, and edit/delete blocked under active bookings — in the client and in a server guard trigger.','File attachment fixed to an accessible button (desktop+keyboard) with type/size validation and removal.','Full business registration flow: customer/business entry (full name, email, phone, password, email confirmation), full business details (address, photos, opening hours, service areas), save to on_businesses with owner_id and duplicate prevention, confirmation only after the server responds, straight into OPEN NOW BUSINESS, Draft/Pending Verification/Active/Suspended status with no verified mark without verification.','Hours-range availability: add a whole 09:00–17:00 day as 8 hourly slots (09:00–16:00) for the first service, capacity per the service setting, no duplicates, saved to on_availability_slots and verified by re-pull from the server with a per-slot report. The Thursday 31.12.2026 request runs automatically at the business owner sign-in (server writes are owner-only per RLS).','Business sign-in fix: a prominent Sign in to business account button on every OPEN NOW BUSINESS screen, the registration steps (1 Business account / 2 Business details / 3 Service & availability) are tappable buttons, and business sign-in opens an email+password sign-in form inside the business area without losing typed details.','SMS OTP sign-in (Supabase Auth): an SMS tab beside email/password, E.164 phone with country code, create_user=false so no duplicate account is created, phone linking to the existing account under My account (phone_change), code verification into a session for the same account/type/permissions, Hebrew errors, and abuse brakes (cooldown/send cap/attempt cap).']],
+  ['doneCode',he?['דף רישום פשוט (v20): מסך אחד, שלב אחד בכל פעם — קודם חשבון עסק (דוא״ל וסיסמה), אחר כך 4 פרטים בלבד (שם העסק, תחום, עיר, טלפון) וכפתור אחד גדול. פרטים נוספים מקופלים, בלי 11 כפתורי ניווט סביב הטופס ובלי שני טפסים באותו מסך. גם רישום לקוח פושט באותו מבנה: אני לקוח / אני בעל עסק, שדות גדולים וכפתור אחד, הגדרות מאחורי קישור.','הוסרה תלות CDN: גופנים מהמערכת, תרשים מיקום מקומי במקום Leaflet.','נתוני דוגמה מופרדים, מסומנים, ניתנים להסתרה/הסרה/החזרה בלי לפגוע בנתונים אמיתיים.','שכבת נתונים עם ישויות נפרדות וממשק Backend לא־מחובר מוצהר.','ייצוא/ייבוא JSON של ההפעלה.','דחייה משחררת משבצת; מועד חלופי דורש אישור לקוח; מניעת שליחה כפולה; היסטוריית סטטוס ועדכונים.','הבנת כוונה: תחום, עיר, זמן, דחיפות, תקציב, רב־שירותים.','14 השלבים מוצגים עם סטטוס לכל שלב.','תהליך לקוח↔עסק מול טבלאות on_ ב-Supabase: רישום/עריכת עסק, שירות, זמינות, חיפוש מהשרת, בקשה ב-RPC אטומי, אישור/דחייה/מועד חלופי/ביטול ב-RPC, משיכה ומיזוג מהשרת ורענון תקופתי. החיבור וההתחברות נשמרים אחרי רענון.','יומן זמינות: כמה משבצות לאותו שירות ובאותו יום בשעות שונות, בלי כפילות של אותה משבצת (שירות+תאריך+שעה ייחודי), עריכת משבצת, וחסימת עריכה/מחיקה כשיש הזמנה פעילה — בלקוח ובטריגר שרת.','בקרת צירוף קבצים תוקנה לכפתור נגיש (מחשב+מקלדת) עם בדיקת סוג/גודל והסרה.','תהליך רישום עסק מלא: כניסה כלקוח/כעסק (שם מלא, דוא״ל, טלפון, סיסמה, אימות דוא״ל), פרטי עסק מלאים (כתובת, תמונות, שעות פעילות, אזורי שירות), שמירה ב־on_businesses עם owner_id ומניעת כפילות, אישור רק אחרי תשובת שרת, כניסה אוטומטית ל־OPEN NOW BUSINESS, וסטטוס Draft/Pending Verification/Active/Suspended בלי סימון מאומת ללא אימות.','זמינות טווח שעות: הוספת יום שלם 09:00–17:00 כ־8 משבצות שעתיות (09:00–16:00) לשירות הראשון, קיבולת לפי הגדרת השירות, בלי כפילויות, נשמר ב־on_availability_slots ומאומת בטעינה מחדש מהשרת עם דוח לכל משבצת. הבקשה לחמישי 31.12.2026 מתבצעת אוטומטית בכניסת בעל העסק (כתיבה לשרת מותרת רק לחשבון העסק לפי RLS).','תיקון התחברות עסק: כפתור ״התחבר לחשבון העסק״ בולט בכל מסכי OPEN NOW BUSINESS, שלבי הרישום (1 חשבון עסקי / 2 פרטי העסק / 3 שירות וזמינות) הם כפתורים לחיצים, והתחברות כעסק פותחת טופס כניסה (דוא״ל+סיסמה) בתוך מסך העסקים בלי לאבד פרטים שהוקלדו.','התחברות SMS בקוד OTP (Supabase Auth): לשונית ״התחברות באמצעות SMS״ לצד דוא״ל/סיסמה, מספר עם קידומת מדינה (E.164), שליחה עם create_user=false כדי לא ליצור חשבון כפול, קישור מספר לחשבון הקיים ב״החשבון שלי״ (phone_change), אימות קוד ו־Session לאותו חשבון עם אותו סוג והרשאות, שגיאות בעברית, והגנת שימוש לרעה (המתנה/מגבלת שליחות/ניסיונות).','הרשמה והתחברות SMS מלאה (v21): במסך הכניסה שתי אפשרויות גדולות — המשך עם מספר טלפון / המשך עם כתובת דוא״ל — ללקוח ולבעל עסק, גם במסך רישום העסק. הרשמה ב־SMS: שם מלא, בחירת קידומת מדינה, מספר, קוד בן 6 ספרות, אימות ויצירת חשבון דרך Supabase Phone Auth (create_user=true, account_type במטא־דאטה, role רק מהשרת); לקוח עובר לבית ובעל עסק להקמת העסק. התחברות ב־SMS עם create_user=false, מספר קיים לא יוצר כפילות, והגנת שימוש לרעה נשמרת. SMS עדיין לא פעיל עד הגדרת ספק ב־Supabase ובדיקת שליחה אמיתית.']
+    :['CDN dependency removed: system fonts, local schematic instead of Leaflet.','Demo data separated, labeled, hide/remove/restore without harming real data.','Data layer with separated entities and a declared disconnected backend interface.','Session JSON export/import.','Rejection releases the slot; alternatives need customer approval; double-submit lock; status history and updates.','Intent: field, city, time, urgency, budget, multi-service.','All 14 stages shown with per-stage status.','Customer↔business flow on Supabase on_ tables: register/edit business, service, availability, server search, atomic RPC request, approve/reject/alternative/cancel RPCs, pull-merge and periodic refresh. Connection and sign-in persist across refresh.','Availability calendar: several slots per service and per day at different times, no duplicate of the same slot (service+date+time unique), slot editing, and edit/delete blocked under active bookings — in the client and in a server guard trigger.','File attachment fixed to an accessible button (desktop+keyboard) with type/size validation and removal.','Full business registration flow: customer/business entry (full name, email, phone, password, email confirmation), full business details (address, photos, opening hours, service areas), save to on_businesses with owner_id and duplicate prevention, confirmation only after the server responds, straight into OPEN NOW BUSINESS, Draft/Pending Verification/Active/Suspended status with no verified mark without verification.','Hours-range availability: add a whole 09:00–17:00 day as 8 hourly slots (09:00–16:00) for the first service, capacity per the service setting, no duplicates, saved to on_availability_slots and verified by re-pull from the server with a per-slot report. The Thursday 31.12.2026 request runs automatically at the business owner sign-in (server writes are owner-only per RLS).','Business sign-in fix: a prominent Sign in to business account button on every OPEN NOW BUSINESS screen, the registration steps (1 Business account / 2 Business details / 3 Service & availability) are tappable buttons, and business sign-in opens an email+password sign-in form inside the business area without losing typed details.','SMS OTP sign-in (Supabase Auth): an SMS tab beside email/password, E.164 phone with country code, create_user=false so no duplicate account is created, phone linking to the existing account under My account (phone_change), code verification into a session for the same account/type/permissions, Hebrew errors, and abuse brakes (cooldown/send cap/attempt cap).','Full SMS registration & sign-in (v21): two large entry options — Continue with phone number / Continue with email address — for customers and business owners, including the business registration screen. SMS registration: full name, country-code picker, number, 6-digit code, verification and account creation via Supabase Phone Auth (create_user=true, account_type metadata, role only from the server); customers land home, business owners in business setup. SMS sign-in uses create_user=false, an existing number creates no duplicate, and abuse brakes remain. SMS is still not active until a provider is configured in Supabase and a real send is tested.']],
   ['testedOk',he?['בדיקות אינטראקטיביות מובנות במסך מערכת (כפתור הרצה): חיפוש, רישום עסק, שירות וזמינות, בקשה, חלופה, אישור/דחייה/ביטול, מניעת כפילויות, 11 אזורי עסקים, 14 שלבים — בזיכרון ההפעלה.','עברית RTL ואנגלית LTR.']
     :['Built-in interactive tests in the System screen (run button): search, business registration, service & availability, request, alternative, approve/reject/cancel, duplicate prevention, 11 business areas, 14 stages — in session memory.','Hebrew RTL and English LTR.']],
-  ['pendingInfra',he?['בדיקת הרשמה מלאה עם דוא״ל מאומת של הבעלים מקצה לקצה (הרשמה כעסק ← אימות מייל ← כניסה ← הקצאת business_owner ← שמירת עסק ב־on_businesses ← יציאה וכניסה מחדש ← שירות ראשון). הפריסה עצמה אומתה חי ב־30.12.2026: GRANT ו־ADDENDUM 2/3/4 פעילים, on_claim_business_owner קיימת וסגורה ל־anon. ב־30.12.2026 נבדק חי: עסק ראשון (ע.ב גרר) ושירות ראשון (גרירה) כבר שמורים בשרת, וטבלת הזמינות עדיין ריקה — שמונה משבצות 31.12.2026 09:00–17:00 ייווצרו אוטומטית בכניסת בעל העסק הבאה וייאמתו מהשרת.','סליקה ותשלומים.','CONNECT: CRM/POS/ERP/API/Webhooks.','זמינות מאומתת ואימות מסמכים.','הגדרת ספק SMS ב־Supabase (Authentication ← Providers ← Phone: Twilio/MessageBird/Vonage/Textlocal + מפתחות בסודות הפרויקט) ובדיקת שליחה/אימות אמיתית ב־Safari באייפון — עד אז SMS אינו מוצג כפעיל.','BRAIN חיצוני, התראות Push והתראות SMS (נפרד מכניסת OTP).','שלבים 5–14.']
-    :['Full registration test with an owner verified email end to end (business signup, email confirmation, sign-in, business_owner assignment, on_businesses save, sign-out/re-sign-in, first service). Deployment itself was verified live on 2026-12-30: GRANTs and ADDENDUM 2/3/4 are active, on_claim_business_owner exists and is closed to anon. Checked live on 2026-12-30: the first business and first service are already saved on the server and the availability table is still empty — the eight 31.12.2026 09:00–17:00 slots are created automatically at the next owner sign-in and verified from the server.','Clearing and payments.','CONNECT: CRM/POS/ERP/API/Webhooks.','Verified availability and document verification.','Configuring an SMS provider in Supabase (Authentication → Providers → Phone: Twilio/MessageBird/Vonage/Textlocal + keys in project secrets) and a real send/verify test in iPhone Safari — until then SMS is not shown as active.','External BRAIN, Push and SMS notifications (separate from OTP sign-in).','Stages 5–14.']],
+  ['pendingInfra',he?['בדיקת הרשמה מלאה עם דוא״ל מאומת של הבעלים מקצה לקצה (הרשמה כעסק ← אימות מייל ← כניסה ← הקצאת business_owner ← שמירת עסק ב־on_businesses ← יציאה וכניסה מחדש ← שירות ראשון). הפריסה עצמה אומתה חי ב־30.12.2026: GRANT ו־ADDENDUM 2/3/4 פעילים, on_claim_business_owner קיימת וסגורה ל־anon. ב־30.12.2026 נבדק חי: עסק ראשון (ע.ב גרר) ושירות ראשון (גרירה) כבר שמורים בשרת, וטבלת הזמינות עדיין ריקה — שמונה משבצות 31.12.2026 09:00–17:00 ייווצרו אוטומטית בכניסת בעל העסק הבאה וייאמתו מהשרת.','סליקה ותשלומים.','CONNECT: CRM/POS/ERP/API/Webhooks.','זמינות מאומתת ואימות מסמכים.','הגדרת ספק SMS ב־Supabase (Authentication ← Providers ← Phone: Twilio/MessageBird/Vonage/Textlocal + מפתחות בסודות הפרויקט, אורך קוד 6), הרצת ADDENDUM 7 ב־schema.sql (אימות טלפון להקצאת business_owner לבעל עסק שנרשם ב־SMS) ובדיקת הרשמה/שליחה/אימות אמיתית ב־Safari באייפון ללקוח ולעסק — עד אז SMS אינו מוצג כפעיל.','BRAIN חיצוני, התראות Push והתראות SMS (נפרד מכניסת OTP).','שלבים 5–14.']
+    :['Full registration test with an owner verified email end to end (business signup, email confirmation, sign-in, business_owner assignment, on_businesses save, sign-out/re-sign-in, first service). Deployment itself was verified live on 2026-12-30: GRANTs and ADDENDUM 2/3/4 are active, on_claim_business_owner exists and is closed to anon. Checked live on 2026-12-30: the first business and first service are already saved on the server and the availability table is still empty — the eight 31.12.2026 09:00–17:00 slots are created automatically at the next owner sign-in and verified from the server.','Clearing and payments.','CONNECT: CRM/POS/ERP/API/Webhooks.','Verified availability and document verification.','Configuring an SMS provider in Supabase (Authentication → Providers → Phone: Twilio/MessageBird/Vonage/Textlocal + keys in project secrets, OTP length 6), running ADDENDUM 7 in schema.sql (phone confirmation for the business_owner claim of an SMS-registered owner), and a real registration/send/verify test in iPhone Safari for a customer and a business — until then SMS is not shown as active.','External BRAIN, Push and SMS notifications (separate from OTP sign-in).','Stages 5–14.']],
   ['notDone',he?['אין ספקים אמיתיים עדיין — רק דוגמאות מסומנות ומה שתזין בהפעלה.','מיקום לפי מרכז עיר בקירוב, לא כתובת מדויקת.','GPS עלול להיחסם במסגרת; בחירת עיר ידנית קיימת.']
     :['No real providers yet — only labeled demos and what you enter this session.','City-center approximate location, not exact address.','GPS may be blocked in-frame; manual city choice exists.']]];
  return '<h2 class="sec">📋 '+t('report4')+'</h2><div class="grid grid2">'
@@ -3322,25 +3437,33 @@ function runSelfTests(){
   S.backend={url:'',anon:'',token:'t',user:{email:'biz@test'},role:'business_owner',accountType:'business',status:'connected',lastCheck:'',lastError:''};
   S.mode='biz';S.bizView='reg';S.simpleRegNew=false;render();
   check('דף רישום פשוט: אחרי כניסה רק 4 שדות וכפתור אחד',
-   !!document.getElementById('bz-name')&&!!document.getElementById('bz-phone')
-   &&!document.getElementById('au-pass')&&!!document.getElementById('bz-submit'));
+   !!document.getElementById('bz-name')&&!!document.getElementById('bz-cat')
+   &&!!document.getElementById('bz-city')&&!!document.getElementById('bz-phone')
+   &&!document.getElementById('bz-address')&&!document.getElementById('bz-desc')
+   &&!document.getElementById('bz-photos')&&!document.getElementById('bz-hours')
+   &&!document.getElementById('au-pass')&&!!document.getElementById('bz-submit')
+   &&document.getElementById('bz-submit').textContent.indexOf('שמירת העסק והמשך')>-1);
   set('bz-name','מוסך בדיקה אמיתי');set('bz-cat','garage');set('bz-city','beersheba');
-  set('bz-desc','');set('bz-phone','050-1234567');set('bz-doc','');
-  set('bz-address','רחוב הבדיקה 1');set('bz-hours','א׳–ה׳ 08:00–18:00');set('bz-areas','באר שבע, תל שבע');
-  check('טופס רישום עסק: כתובת, טלפון עסקי, תמונות, שעות פעילות ואזורי שירות',
-   !!document.getElementById('bz-address')&&!!document.getElementById('bz-photos')
-   &&!!document.getElementById('bz-hours')&&!!document.getElementById('bz-areas'));
+  set('bz-phone','050-1234567');
   registerBiz({preventDefault:function(){}});
   var realId=S.activeBiz,real=prov(realId);
   check('רישום עסק: ממתין לאימות, לא מאומת',!!real&&real.status==='pending'
-   &&bizLifecycle(real)==='pending_verification'&&real.address==='רחוב הבדיקה 1'
-   &&real.hours.indexOf('08:00')>-1&&real.areas.indexOf('תל שבע')>-1&&!real.serverId);
+   &&bizLifecycle(real)==='pending_verification'&&!real.serverId);
+  S.mode='biz';S.bizView='reg';S.simpleRegNew=false;render();
+  check('השלמת פרטים בניהול העסק: כתובת, תיאור, תמונות, שעות ואזורי שירות',
+   !!document.getElementById('eb-address')&&!!document.getElementById('eb-desc')
+   &&!!document.getElementById('eb-photos')&&!!document.getElementById('eb-hours')
+   &&!!document.getElementById('eb-areas'));
+  set('eb-address','רחוב הבדיקה 1');set('eb-hours','א׳–ה׳ 08:00–18:00');set('eb-areas','באר שבע, תל שבע');
+  editBiz({preventDefault:function(){}});
+  check('השלמת פרטים נשמרה בעסק',real.address==='רחוב הבדיקה 1'
+   &&real.hours.indexOf('08:00')>-1&&real.areas.indexOf('תל שבע')>-1);
   check('רישום עסק בלי חשבון: מקומי בלבד, לא מוצג כנשמר בשרת',
    provBadge(real).indexOf('לא נשמר בשרת')>-1
    &&bizStatusBadge(real).indexOf('Pending Verification')>-1
    &&bizStatusBadge(real).indexOf('✓ מאומת')<0);
   S.backend={url:'',anon:'',token:'',user:null,role:'guest',status:'not_configured',lastCheck:'',lastError:''};
-  S.simpleRegNew=false;
+  S.simpleRegNew=false;S.authIntent='customer';S.authMode='signup';S.authMethod='email';
   var authHtml=authCardHtml();
   S.mode='biz';S.bizView='reg';
   check('דף רישום פשוט: כניסה ברורה בלי שלבים מסורבלים',
@@ -3359,10 +3482,35 @@ function runSelfTests(){
    &&bizNav().indexOf('switchToBizAccount()')>-1&&!isBizAccount());
   S.backend.token='';S.backend.user=null;S.backend.role='guest';S.backend.accountType=null;
   S.authMode='signup';
-  check('מסך כניסה: שתי אפשרויות — הרשמה כלקוח / הרשמה כעסק, עם שם מלא וטלפון',
+  check('הרשמת לקוח: שם מלא, דוא״ל, סיסמה — טלפון לא חובה, כפתור יצירת חשבון',
    authHtml.indexOf('הרשמה כלקוח')>-1&&authHtml.indexOf('הרשמה כעסק')>-1
-   &&authHtml.indexOf('au-name')>-1&&authHtml.indexOf('au-phone')>-1
-   &&authHtml.indexOf('au-email')>-1&&authHtml.indexOf('au-pass')>-1);
+   &&authHtml.indexOf('id="au-name" required')>-1
+   &&authHtml.indexOf('id="au-email" required')>-1
+   &&authHtml.indexOf('id="au-pass" required')>-1
+   &&authHtml.indexOf('id="au-phone" autocomplete')>-1
+   &&authHtml.indexOf('id="au-phone" required')<0
+   &&authHtml.indexOf('לא חובה')>-1
+   &&authHtml.indexOf('>יצירת חשבון</button>')>-1
+   &&authHtml.indexOf('מסך הבית')>-1);
+  S.authIntent='business';
+  var bizAuthHtml=authCardHtml(),bizStep1Html=simpleAuthHtml(true);
+  check('הרשמת עסק שלב 1: שם מלא, דוא״ל, סיסמה בלבד — בלי טלפון, כפתור יצירת חשבון עסקי',
+   bizAuthHtml.indexOf('id="au-name" required')>-1
+   &&bizAuthHtml.indexOf('au-phone')<0
+   &&bizAuthHtml.indexOf('>יצירת חשבון עסקי</button>')>-1
+   &&bizStep1Html.indexOf('au-phone')<0
+   &&bizStep1Html.indexOf('>יצירת חשבון עסקי</button>')>-1
+   &&authSignupMeta('בעל עסק','','business').account_type==='business'
+   &&authSignupMeta('לקוח','','customer').account_type==='customer');
+  S.authIntent='customer';
+  var keepProv=S.providers;
+  S.providers=S.providers.filter(function(x){return x.status==='demo'});
+  S.backend.accountType='customer';routeAfterAuth();
+  var custHome=S.mode==='app'&&S.view==='home';
+  S.backend.accountType='business';S.authIntent='business';routeAfterAuth();
+  var bizStep2=S.mode==='biz'&&S.bizView==='reg';
+  S.providers=keepProv;S.activeBiz=realId;S.authIntent='customer';S.backend.accountType=null;
+  check('אחרי אימות דוא״ל: לקוח ישר למסך הבית, עסק לשלב 2 (4 פרטים)',custHome&&bizStep2);
   S.backend={url:'',anon:'',token:'t',user:{email:'biz@test'},role:'business_owner',accountType:'business',status:'connected',lastCheck:'',lastError:''};
   S.mode='biz';S.bizView='reg';S.simpleRegNew=true;render();
   set('bz-name','מוסך בדיקה אמיתי');set('bz-phone','050-1234567');
@@ -3716,33 +3864,79 @@ function runSelfTests(){
   check('כתובת חזרה ממייל אישור: רק http/https, בלי query/hash',
    authRedirectUrlFrom('https://example.github.io','/open-now/')==='https://example.github.io/open-now/'
    &&authRedirectUrlFrom('file://','/x')==='');
-  /* --- SMS OTP login: no duplicate account, honest provider status --- */
-  check('SMS: מספר חייב קידומת מדינה (E.164), מקומי נדחה',
+  /* --- SMS OTP registration + sign-in, honest provider status --- */
+  check('SMS: מספר חייב קידומת מדינה (E.164), מקומי בלי קידומת נדחה',
    normalizeE164('+972 50-123-4567')==='+972501234567'
    &&normalizeE164('00972501234567')==='+972501234567'
    &&normalizeE164('0501234567')===null&&normalizeE164('+0123')===null
    &&normalizeE164('')===null);
-  check('SMS: שליחה עם create_user=false — לא נוצר חשבון כפול לדוא״ל קיים',
+  check('SMS: בחירת קידומת מדינה + מספר מקומי (0 מוביל מוסר)',
+   composeE164('+972','050-1234567')==='+972501234567'
+   &&composeE164('+44','07123456789')==='+447123456789'
+   &&composeE164('+972','+1 202 555 0123')==='+12025550123'
+   &&composeE164('972','0501234567')===null
+   &&composeE164('+972','12')===null&&composeE164('+972','')===null);
+  var smsSignupPayload=smsOtpPayload('+972501234567',{createUser:true,
+   meta:authSignupMeta('בדיקה','+972501234567','business')});
+  check('SMS הרשמה: create_user=true, account_type במטא־דאטה, בלי role מהלקוח',
+   smsSignupPayload.create_user===true
+   &&smsSignupPayload.data.account_type==='business'
+   &&smsSignupPayload.data.display_name==='בדיקה'
+   &&!('role' in smsSignupPayload.data)
+   &&authSignupMeta('x','','customer').account_type==='customer');
+  check('SMS התחברות: create_user=false — מספר לא רשום לא יוצר חשבון',
    smsOtpPayload('+972501234567').create_user===false
+   &&smsOtpPayload('+972501234567',{createUser:false}).data===undefined
    &&smsVerifyPayload('+972501234567','123456','sms').type==='sms'
    &&smsVerifyPayload('+972501234567','123456','phone_change').type==='phone_change');
-  check('SMS: שגיאות בעברית — ספק לא מוגדר / מספר לא מקושר / מגבלת קצב',
+  check('SMS: שגיאות בעברית — ספק לא מוגדר / מספר לא רשום / מגבלת קצב',
    smsErrorMessage({code:'phone_provider_disabled',message:'x'},true).indexOf('אינה פעילה')>-1
-   &&smsErrorMessage(new Error('Signups not allowed for otp'),true).indexOf('לא מקושר')>-1
+   &&smsErrorMessage(new Error('Signups not allowed for otp'),true).indexOf('לא רשום עדיין')>-1
    &&smsErrorMessage({code:'over_sms_send_rate_limit',message:'x'},true).indexOf('יותר מדי')>-1
    &&smsErrorMessage(new Error('Token has expired'),true).indexOf('פג תוקפו')>-1);
   check('SMS: הגנת שימוש לרעה — המתנה 60 שנ׳ ומגבלת שליחות',
    smsGuard([],100000,130000)==='cooldown'
    &&smsGuard([0,1,2,3,4].map(function(i){return 1000000+i*1000}),0,1005000)==='window'
    &&smsGuard([],0,1000000)===null&&smsCooldownLeft(100000,130000)===30);
-  S.authMethod='sms';S.sms.provider='missing';
+  S.authMethod='email';S.authMode='signup';S.authIntent='customer';S.sms.provider='missing';
+  var entryHtml=authCardHtml();
+  check('מסך כניסה: שתי אפשרויות — המשך עם מספר טלפון / המשך עם כתובת דוא״ל',
+   entryHtml.indexOf('המשך עם מספר טלפון')>-1
+   &&entryHtml.indexOf('המשך עם כתובת דוא״ל')>-1
+   &&entryHtml.indexOf('au-email')>-1
+   &&entryHtml.indexOf('לא פעיל עדיין')>-1);
+  S.authMethod='sms';
   var smsHtml=authCardHtml();
-  check('SMS: מסך כניסה ב־SMS קיים ולא מוצג כפעיל לפני הגדרת ספק',
-   smsHtml.indexOf('התחברות באמצעות SMS')>-1&&smsHtml.indexOf('sms-phone')>-1
+  check('SMS הרשמת לקוח: שם מלא, קידומת מדינה, מספר, קוד 6 ספרות — לא מוצג כפעיל בלי ספק',
+   smsHtml.indexOf('הרשמה באמצעות SMS')>-1&&smsHtml.indexOf('sms-name')>-1
+   &&smsHtml.indexOf('sms-cc')>-1&&smsHtml.indexOf('+972')>-1
+   &&smsHtml.indexOf('sms-phone')>-1&&smsHtml.indexOf('6 ספרות')>-1
    &&smsHtml.indexOf('לא פעיל עדיין')>-1&&smsHtml.indexOf('au-pass')<0);
-  S.authMethod='email';S.sms.provider='unknown';
+  S.authIntent='business';
+  var smsBizHtml=authCardHtml(),smsBizSimple=simpleAuthHtml(true);
+  check('SMS הרשמת עסק: גם בכרטיס הכניסה וגם במסך רישום העסק, עם המשך להקמת העסק',
+   smsBizHtml.indexOf('הרשמה כעסק באמצעות SMS')>-1
+   &&smsBizHtml.indexOf('הקמת העסק')>-1
+   &&smsBizSimple.indexOf('המשך עם מספר טלפון')>-1
+   &&smsBizSimple.indexOf('sms-cc')>-1
+   &&smsBizSimple.indexOf('submitSmsSendBiz')>-1);
+  S.authMode='signin';S.authIntent='customer';
+  var smsSigninHtml=authCardHtml();
+  check('SMS התחברות: בלי שם מלא, עם קידומת ומספר',
+   smsSigninHtml.indexOf('התחברות באמצעות SMS')>-1
+   &&smsSigninHtml.indexOf('sms-name')<0
+   &&smsSigninHtml.indexOf('sms-cc')>-1);
+  S.sms.step='code';S.sms.phone='+972501234567';
+  var smsCodeHtml=authCardHtml();
+  check('SMS קוד: שדה קוד בן 6 ספרות בלבד (maxlength/pattern/autocomplete)',
+   smsCodeHtml.indexOf('maxlength="6"')>-1
+   &&smsCodeHtml.indexOf('pattern="[0-9]{6}"')>-1
+   &&smsCodeHtml.indexOf('one-time-code')>-1
+   &&smsCodeHtml.indexOf('קוד בן 6 ספרות')>-1);
+  S.sms.step='phone';S.sms.phone='';S.authMethod='email';S.sms.provider='unknown';
   check('SMS: כניסת דוא״ל/סיסמה נשמרה לצד SMS',
-   authCardHtml().indexOf('au-email')>-1&&authCardHtml().indexOf('התחברות באמצעות SMS')>-1);
+   authCardHtml().indexOf('au-email')>-1
+   &&authCardHtml().indexOf('המשך עם מספר טלפון')>-1);
   S.backend.user={id:'owner-9'};S.backend.role='customer';
   applyCatalog({businesses:[{id:'srv-biz-own',owner_id:'owner-9',client_id:'biz-own-1',
     name:'העסק שלי',category:'garage',city:'beersheba',description:'',phone:'',
