@@ -128,13 +128,13 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 <div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">OPEN NOW נטען…</h2>
 <p class="mut" style="margin:0">אם המסך נשאר כך יותר מכמה שניות, יופיעו כאן כפתורי שחזור.</p>
-<p class="mut small" style="margin:8px 0 0">גרסה v14 · first-business-registration</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v15 · role-claim-error-fix</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Boot guard (v14): the page must never sit blank. If the main script
+/* Boot guard (v15): the page must never sit blank. If the main script
    fails to parse/run on this browser, or first render throws, show a
    recovery card with a cache-busting reload instead of an empty screen. */
 window.__onBooted=false;window.__onBootError='';
@@ -147,7 +147,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v14 · first-business-registration</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v15 · role-claim-error-fix</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -383,9 +383,16 @@ var ON_BACKEND={connected:false,
   return fetch(S.backend.url.trim().replace(/\/$/,'')+path,opts).then(function(r){
    return r.text().then(function(txt){var data=null;try{data=txt?JSON.parse(txt):null}catch(e){}
     if(!r.ok){var em=(data&&(data.message||data.msg||data.error_description||data.hint))||('HTTP '+r.status);
-     if(/permission denied/i.test(em))em=S.lang==='he'?'הטבלאות on_ קיימות בשרת אך חסרות הרשאות GRANT — הרץ פעם אחת את קטע ההרשאות בסוף schema.sql ב-SQL Editor':'on_ tables exist on the server but GRANT privileges are missing — run the grants section at the end of schema.sql once in the SQL Editor';
+     /* Only a TABLE permission error means missing table GRANTs. A
+        FUNCTION permission error (42501, e.g. on_claim_business_owner
+        execute revoked from anon) is a different fault and must keep its
+        raw message+code so callers can classify it — rewriting it as a
+        table-GRANT problem (or as "not deployed") misleads the owner. */
+     if(/permission denied for table/i.test(em))em=S.lang==='he'?'הטבלאות on_ קיימות בשרת אך חסרות הרשאות GRANT — הרץ פעם אחת את קטע ההרשאות בסוף schema.sql ב-SQL Editor':'on_ tables exist on the server but GRANT privileges are missing — run the grants section at the end of schema.sql once in the SQL Editor';
      var err=new Error(em);err.status=r.status;
-     err.code=(data&&(data.error_code||data.code))||'';throw err}
+     err.code=(data&&(data.error_code||data.code))||'';
+     err.details=(data&&data.details)||'';err.hint=(data&&data.hint)||'';
+     err.rawMessage=(data&&data.message)||em;throw err}
     return data})})},
  health:function(){var self=this;
   return this.call('/auth/v1/health').then(function(){return self.call('/rest/v1/on_businesses?select=id&limit=1')})
@@ -597,22 +604,45 @@ function smsProviderBadge(he){var p=S.sms.provider;
    role='business_owner' (or 'admin'); RLS enforces the same. */
 function canCreateBusinessRole(role){return role==='business_owner'||role==='admin'}
 function roleClaimErrorMessage(e,he){
- var m=(e&&e.message)||'';
- if(/PGRST202|on_claim_business_owner|Could not find the function/i.test(m))
-  return he?'הקצאת התפקיד business_owner טרם הופעלה בשרת — יש להריץ פעם אחת את ADDENDUM 4 בסוף schema.sql ב־SQL Editor. שום דבר לא נשמר.'
-           :'business_owner role assignment is not deployed on the server yet — run ADDENDUM 4 at the end of schema.sql once in the SQL Editor. Nothing was saved.';
- if(/EMAIL_NOT_CONFIRMED/.test(m))
+ /* Classify by the server error CODE first, message second. The four
+    faults are different and must never be conflated:
+      PGRST202          function not in schema cache = ADDENDUM 4 missing
+      42501             function EXISTS, execute permission denied for
+                        this session (anon by design; authenticated only)
+      EMAIL_NOT_CONFIRMED  raised by the function itself (P0001)
+      AUTH_REQUIRED        raised by the function itself (P0001)
+    The bare function name appears in BOTH the PGRST202 and the 42501
+    messages, so matching on the name alone misreports a permission
+    error as "not deployed" — that was the bug this replaces. */
+ var code=String((e&&e.code)||'');
+ var m=String((e&&(e.rawMessage||e.message))||'');
+ var all=code+' '+m+' '+String((e&&e.details)||'')+' '+String((e&&e.hint)||'');
+ if(/EMAIL_NOT_CONFIRMED/.test(all))
   return he?'התפקיד business_owner מוקצה רק לאחר אימות דוא״ל — אשר את המייל, התחבר שוב ונסה שוב. שום דבר לא נשמר.'
            :'business_owner is assigned only after email confirmation — confirm your email, sign in again and retry. Nothing was saved.';
- if(/AUTH_REQUIRED/.test(m))
-  return he?'נדרשת התחברות כדי לקבל הרשאת business_owner מהשרת. שום דבר לא נשמר.'
-           :'Sign-in is required to receive business_owner from the server. Nothing was saved.';
- return (he?'הקצאת התפקיד business_owner נכשלה בשרת: ':'business_owner assignment failed on the server: ')+m}
+ if(/AUTH_REQUIRED/.test(all)||code==='PGRST301'||/jwt expired|invalid jwt/i.test(all))
+  return he?'נדרשת התחברות תקפה כדי לקבל הרשאת business_owner מהשרת — התחבר שוב ונסה שוב. שום דבר לא נשמר.'
+           :'Sign-in is required to receive business_owner from the server — sign in again and retry. Nothing was saved.';
+ if(code==='PGRST202'||/PGRST202/.test(all)
+    ||/could not find the function[^.]*in the schema cache/i.test(all))
+  return he?'הקצאת התפקיד business_owner טרם הופעלה בשרת (PGRST202: הפונקציה לא נמצאה) — יש להריץ פעם אחת את ADDENDUM 4 בסוף schema.sql ב־SQL Editor. שום דבר לא נשמר.'
+           :'business_owner role assignment is not deployed on the server yet (PGRST202: function not found) — run ADDENDUM 4 at the end of schema.sql once in the SQL Editor. Nothing was saved.';
+ if(code==='42501'||/42501/.test(all)||/permission denied for function/i.test(all))
+  return he?'שגיאת הרשאה (42501): הפונקציה קיימת בשרת, אך לסשן הנוכחי אין הרשאת ביצוע שלה — זו שגיאת הרשאה, לא חוסר פריסה. התחבר מחדש כעסק עם דוא״ל מאומת ונסה שוב; אם זה חוזר גם אחרי כניסה תקפה, הבעלים צריך לבדוק ב־SQL Editor שיש GRANT EXECUTE על on_claim_business_owner ל־authenticated. שום דבר לא נשמר.'
+           :'Permission error (42501): the function exists on the server, but the current session has no execute permission for it — this is a permission fault, not a missing deployment. Sign in again as a business with a confirmed email and retry; if it persists after a valid sign-in, the owner must check in the SQL Editor that GRANT EXECUTE on on_claim_business_owner is given to authenticated. Nothing was saved.';
+ return (he?'הקצאת התפקיד business_owner נכשלה בשרת: ':'business_owner assignment failed on the server: ')
+  +(code?'['+code+'] ':'')+(m||all)}
 function ensureBusinessRole(){
  if(!serverReady())return Promise.reject(new Error(S.lang==='he'
   ?'אין חשבון מחובר — התחבר כעסק כדי לקבל הרשאת business_owner מהשרת.':'No signed-in account — sign in as a business to receive business_owner from the server.'));
  if(canCreateBusinessRole(S.backend.role))return Promise.resolve(S.backend.role);
+ /* Only the RPC's own failure goes through roleClaimErrorMessage; a
+    profile-reload failure after a successful claim, or a role the server
+    still reports as customer, is a different fault and keeps its own
+    exact message instead of being relabeled as a claim error. */
  return ON_BACKEND.rpc('on_claim_business_owner',{})
+ .catch(function(e){var w=new Error(roleClaimErrorMessage(e,S.lang==='he'));
+  w.code=(e&&e.code)||'';throw w})
  .then(function(){return ON_BACKEND.loadProfile()}) /* reload true role */
  .then(function(role){
   if(!canCreateBusinessRole(role))
@@ -620,8 +650,7 @@ function ensureBusinessRole(){
     ?'השרת לא הקצה business_owner (התפקיד הנוכחי: '+role+') — העסק לא נוצר.'
     :'The server did not assign business_owner (current role: '+role+') — the business was not created.');
   audit('system','Server assigned role business_owner (account_type '+(S.backend.accountType||'?')+')','');
-  return role})
- .catch(function(e){throw new Error(roleClaimErrorMessage(e,S.lang==='he'))})}
+  return role})}
 /* Business lifecycle: draft -> pending_verification -> active (admin/verification
    only) or suspended (admin only). 'verified' is a separate server flag and is
    never claimed by the client. Old rows without lifecycle_status map from
@@ -2987,10 +3016,22 @@ function runSelfTests(){
    canCreateBusinessRole('business_owner')&&canCreateBusinessRole('admin')
    &&!canCreateBusinessRole('customer')&&!canCreateBusinessRole('business_staff')
    &&!canCreateBusinessRole('guest'));
-  check('כשל הקצאת תפקיד: הודעה מדויקת (ADDENDUM 4 / אימות דוא״ל), לא הצלחה',
-   roleClaimErrorMessage(new Error('Could not find the function public.on_claim_business_owner in the schema cache'),true).indexOf('ADDENDUM 4')>-1
-   &&roleClaimErrorMessage(new Error('EMAIL_NOT_CONFIRMED'),true).indexOf('אימות דוא״ל')>-1
-   &&roleClaimErrorMessage(new Error('AUTH_REQUIRED'),false).indexOf('Sign-in is required')>-1);
+  var rcMissing=roleClaimErrorMessage({code:'PGRST202',message:'Could not find the function public.on_claim_business_owner in the schema cache'},true);
+  var rcPerm=roleClaimErrorMessage({code:'42501',message:'permission denied for function on_claim_business_owner'},true);
+  var rcPermEn=roleClaimErrorMessage({code:'42501',message:'permission denied for function on_claim_business_owner'},false);
+  check('כשל הקצאת תפקיד PGRST202: רק אז "טרם הופעלה / ADDENDUM 4"',
+   rcMissing.indexOf('ADDENDUM 4')>-1&&rcMissing.indexOf('PGRST202')>-1
+   &&roleClaimErrorMessage(new Error('Could not find the function public.on_claim_business_owner in the schema cache'),true).indexOf('ADDENDUM 4')>-1);
+  check('כשל הקצאת תפקיד 42501: שגיאת הרשאה — לא "לא נפרס", בלי ADDENDUM 4',
+   rcPerm.indexOf('42501')>-1&&rcPerm.indexOf('הרשאה')>-1
+   &&rcPerm.indexOf('ADDENDUM 4')<0&&rcPerm.indexOf('טרם הופעלה')<0
+   &&rcPermEn.indexOf('Permission error (42501)')>-1
+   &&rcPermEn.indexOf('not deployed')<0&&rcPermEn.indexOf('ADDENDUM 4')<0);
+  check('כשל הקצאת תפקיד: EMAIL_NOT_CONFIRMED ו־AUTH_REQUIRED בנפרד',
+   roleClaimErrorMessage({code:'P0001',message:'EMAIL_NOT_CONFIRMED'},true).indexOf('אימות דוא״ל')>-1
+   &&roleClaimErrorMessage({code:'P0001',message:'EMAIL_NOT_CONFIRMED'},true).indexOf('ADDENDUM 4')<0
+   &&roleClaimErrorMessage({code:'P0001',message:'AUTH_REQUIRED'},false).indexOf('Sign-in is required')>-1
+   &&roleClaimErrorMessage({code:'P0001',message:'AUTH_REQUIRED'},true).indexOf('התחברות')>-1);
   /* --- email confirmation link, resend, recovery, duplicate signup --- */
   var hashOk=parseAuthHash('#access_token=tok123&refresh_token=ref456&type=signup');
   var hashErr=parseAuthHash('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
