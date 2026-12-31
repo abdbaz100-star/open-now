@@ -1151,7 +1151,7 @@ function resumeGuestAction(){var a=S.guestAction;
  return done}
 function enterGuest(){if(S.backend.token){routeAfterAuth();return}
  onStore('on_guest','1'); /* guest choice remembered: next open goes straight to search, no welcome again */
- S.gate='guest';S.mode='app';S.view='home';render();window.scrollTo(0,0);
+ S.gate='guest';S.mode='app';S.view='home';S.searchEditing=true;render();window.scrollTo(0,0);
  refreshCatalog()}
 function scrubGuestCatalog(){ /* sign-out: supplier identity leaves memory */
  S.providers.forEach(function(p){if(p.serverId){
@@ -9195,16 +9195,21 @@ function bizStepService(){var he=S.lang==='he';
   bizStepDetails()}}
 function ownBusinesses(){return S.providers.filter(function(x){
  return x.ownerId==='local-user'&&x.status!=='demo'})}
-function routeAfterAuth(){ /* the SERVER account_type decides the landing
-   screen (SMS login keeps the existing type/role); local intent is only a
-   fallback while account_type is unknown on the server */
+function routeAfterAuth(homeFirst){ /* v78: first entry (app open /
+   saved-session restore) always lands on the home page — guest,
+   customer and business owner alike; the business area stays one tap
+   away (אזור עסק) with the active business pre-selected. Only the
+   in-session auth flow keeps the old routing: a brand-new business
+   account still gets its step-2 registration form, an existing owner
+   signing in goes to the requests inbox. */
  var mine=ownBusinesses();
  var bizAccount=S.backend.accountType==='business'
   ||(S.backend.accountType==null&&S.authIntent==='business');
- if(bizAccount||mine.length){
+ if(mine.length){S.activeBiz=mine[0].id;S.bizView='req';S.reqTab='pending'}
+ if(homeFirst){S.mode='app';S.view='home';S.searchEditing=true}
+ else if(bizAccount||mine.length){
   S.mode='biz';
-  if(mine.length){S.activeBiz=mine[0].id;S.bizView='req';S.reqTab='pending'}
-  else S.bizView='reg';
+  if(!mine.length)S.bizView='reg';
  }else{S.mode='app';S.view='home'}
  S.gate='open'; /* signed in: never show welcome/registration again */
  startRealtime();
@@ -12108,6 +12113,10 @@ function runSelfTests(){
   routeAfterAuth();
   check('v37 ניתוב: לקוח רשום לחיפוש, בעל עסק רשום לניהול בקשות',
    v37cust&&S.mode==='biz'&&S.bizView==='req'&&S.reqTab==='pending');
+  routeAfterAuth(true); /* v78: app open / session restore */
+  check('v78 כניסה ראשונה: גם בעל עסק מחובר נוחת בדף הבית, אזור העסק מוכן בלחיצה',
+   S.mode==='app'&&S.view==='home'&&S.searchEditing&&S.gate==='open'
+   &&!!S.activeBiz&&S.bizView==='req');
   S.providers=S.providers.filter(function(x){return x.id!=='v37-biz'});
   S.backend.token='';S.backend.user=null;S.backend.role='guest';
   S.backend.accountType=null;S.gate='guest';S.mode='app';S.view='home';
@@ -14571,9 +14580,10 @@ try{
  if(document.getElementById('main').innerHTML.indexOf('bootcard')===-1)
   window.__onBooted=true;
 }catch(e){window.__onBootError=(e&&e.message)||'boot error';onShowRecovery()}
-/* boot (v37): a saved Supabase session is checked BEFORE any screen.
-   Valid session -> straight to search (customer) / request management
-   (business owner), no registration again. No session or an invalid one
+/* boot (v37, landing v78): a saved Supabase session is checked BEFORE
+   any screen. Valid session -> straight to the home page for everyone
+   (customer and business owner alike; business area one tap away), no
+   registration again. No session or an invalid one
    -> guest straight into search, no prior registration; registration is
    asked only on an action that needs an account, or via the register
    buttons (לקוח חדש / עסק חדש). Explicit sign-out still lands on the
@@ -14596,7 +14606,7 @@ function bootSession(){
    in the top bar. */
   if(S.gate!=='auth'&&S.gate!=='open'){
    S.gate='guest';
-   S.mode='app';S.view='home'}
+   S.mode='app';S.view='home';S.searchEditing=true} /* v78: first entry = home page */
   ON_BACKEND.health().then(function(){
    audit('system','Backend health check PASS (on_ tables reachable)','')},
    function(e){S.backend.lastError=e.message;
@@ -14618,13 +14628,13 @@ function bootSession(){
    if(S.gate==='open'&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()},
    function(e){S.backend.lastError=e.message});
   return claim.then(function(){return withTimeout(pull,10000).catch(function(){})})
-   .then(function(){if(S.backend.token)routeAfterAuth()})},
+   .then(function(){if(S.backend.token)routeAfterAuth(true)})}, /* v78: app open = home page first, also for a business owner */
  function(e){
   if(sessionInvalid(e)){ /* expired/revoked: entry screen, clean state */
    S.backend.refresh='';S.backend.token='';S.backend.user=null;
    S.backend.role='guest';S.backend.accountType=null;onStore('on_refresh',null);
    scrubGuestCatalog();onStore('on_guest',null);
-   S.gate='guest';S.mode='app';S.view='home';S.backend.lastError='';
+   S.gate='guest';S.mode='app';S.view='home';S.searchEditing=true;S.backend.lastError='';
    audit('system','Saved session invalid — guest search shown (v60)','');
    toast(S.lang==='he'?'ההתחברות פגה — היכנס שוב':'Your sign-in expired — please sign in again');
    render();return}
