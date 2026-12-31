@@ -1443,6 +1443,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 @media(prefers-reduced-motion:reduce){
  .bellflash{animation:none;outline:3px solid rgba(217,45,32,.55);
   outline-offset:2px}}
+/* v106 bell "no unread" note (owner request): instead of the dark
+   bottom toast, it appears at the TOP of the screen (under the
+   search area), gentle light blue, for exactly 2 seconds. */
+.toast.topsoft{top:calc(var(--topbar-h,60px) + 92px);bottom:auto;
+ background:#e2effd;color:#1d4e79;border:1px solid #b7d4f4;
+ font-weight:600;text-align:center;padding:11px 16px;
+ box-shadow:0 6px 18px rgba(29,90,160,.14);
+ animation:topsoft 2s ease 1}
+@keyframes topsoft{0%{opacity:0;transform:translateY(-6px)}
+ 12%,82%{opacity:1;transform:none}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ .toast.topsoft{animation:none}}
 /* v98 MATCH menu dropdown (owner request): tapping the menu arrow
    drops the menu window down directly under the MATCH bar — no
    bottom sheet, no dimmed screen. A tap anywhere outside it (or on
@@ -2498,7 +2510,13 @@ function audit(actor,action,ref){var prev=S.audit.length&&S.audit[0].hash?S.audi
  entry.hash=auditHash(prev+'|'+entry.time+'|'+actor+'|'+action+'|'+entry.ref);
  S.audit.unshift(entry);
  if(actor!=='system'&&typeof ON_SYNC!=='undefined')ON_SYNC.enqueue('audit',action,ref||'')}
-function toast(msg){var el=document.getElementById('toast');el.innerHTML='<div class="toast">'+esc(msg)+'</div>';setTimeout(function(){el.innerHTML=''},4200)}
+var toastToken=0;
+function toast(msg,topSoft){var el=document.getElementById('toast');
+ var tk=++toastToken;
+ el.innerHTML='<div class="toast'+(topSoft?' topsoft':'')+'">'
+  +esc(msg)+'</div>';
+ setTimeout(function(){if(tk===toastToken)el.innerHTML=''},
+  topSoft?2000:4200)}
 function distKm(a,b){var R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lon-a.lon)*Math.PI/180;
  var h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
  return Math.round(R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))*10)/10}
@@ -6821,7 +6839,8 @@ function bellTap(retried){
   /* match row not loaded yet — refresh once, then jump */
   if(S.match.busy){setTimeout(function(){bellTap(true)},900);return}
   matchLoad().then(function(){bellTap(true)});return}
- toast(S.lang==='he'?'אין הודעות שלא נקראו':'No unread messages')}
+ toast(S.lang==='he'?'אין הודעות שלא נקראו':'No unread messages',
+  true) /* v106: top, gentle light blue, 2 seconds */}
 function homeBannerHtml(){var he=S.lang==='he';
  var feed=adFeed(),ad=feed[0];
  if(!ad)return '<h2 class="homesec">'+(he?'מבצעים ופרסומים':'Deals & ads')+'</h2>'
@@ -14903,8 +14922,12 @@ function runSelfTests(){
  v103ok=v103ok
   &&document.getElementById('modal').innerHTML===''
   &&document.getElementById('toast').innerHTML.indexOf('אין הודעות שלא נקראו')>-1;
+ var v106ok=document.getElementById('toast').innerHTML
+  .indexOf('toast topsoft')>-1;
  bellLastFlashId=null;bellFlashUntil=0;
  check('v103 לחיצה בפעמון קופצת להודעה שלא נקראה עם הבהוב עדין',v103ok);
+ check('v106 אין הודעות שלא נקראו: למעלה, כחול בהיר עדין, 2 שניות',
+  v106ok);
  /* v104: a local update alone never counts and never opens a list */
  S.notifications=[{time:'',msg:'עדכון מקומי',read:false}];
  bellTap();
