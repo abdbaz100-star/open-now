@@ -764,7 +764,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .matchform textarea{min-height:56px;font-size:17px;padding:13px 14px;border-radius:14px}
 .matchbig{width:100%;min-height:64px;font-size:20px;font-weight:900;border-radius:16px;margin-top:16px}
 .matchnewjob{margin-top:2px}
+/* v97 owner request: "פרסום משרה חדשה" opens as a bottom sheet —
+   anchored to the bottom edge at every width (never centered),
+   sliding up; a tap on the dimmed area outside it closes it,
+   taps/scrolls inside never do (see matchPostBackdropDown). */
+.modal.matchpostmodal{align-items:flex-end;padding:0;
+ animation:matchpostfade .22s ease-out}
+.sheet.matchpostsheet{width:100%;max-width:560px;max-height:92dvh;
+ border-radius:22px 22px 0 0;overscroll-behavior:contain;
+ padding-bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ animation:matchpostup .26s ease-out}
+.matchpostgrab{width:44px;height:5px;border-radius:99px;
+ background:var(--line);margin:0 auto 14px}
 .matchpostsheet .matchform label:first-of-type{margin-top:6px}
+@keyframes matchpostup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes matchpostfade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .modal.matchpostmodal,.sheet.matchpostsheet{animation:none}}
 .matchfind{width:100%;min-height:54px;font-size:17px;border-radius:16px;margin-top:12px}
 details.matchmore{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;
  padding:0 14px;background:var(--chip)}
@@ -1407,6 +1423,32 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
  border-radius:14px;background:var(--card);color:var(--brandText);
  font:inherit;font-weight:800;cursor:pointer;box-shadow:var(--shadow)}
 .unreadmore:active{background:var(--chip)}
+/* v98 MATCH menu dropdown (owner request): tapping the menu arrow
+   drops the menu window down directly under the MATCH bar — no
+   bottom sheet, no dimmed screen. A tap anywhere outside it (or on
+   the arrow again) closes it; see openMatchMenu/closeMatchMenu. */
+.matchmenuwrap{position:relative;z-index:60;margin:0 0 14px}
+.matchmenuwrap .ordbar{margin:0}
+.matchmenuwrap .ofchev{display:inline-block;
+ transition:transform .18s ease}
+.matchmenuwrap.open .ofchev{transform:rotate(180deg)}
+.matchmenuwrap.open .ordfilter{border-color:var(--brand);
+ background:var(--chip)}
+.matchmenudrop{position:absolute;top:calc(100% + 6px);
+ inset-inline:0;z-index:70;background:var(--card);
+ border:1.5px solid var(--line);border-radius:16px;padding:6px;
+ box-shadow:0 18px 40px rgba(6,24,16,.22);
+ animation:matchmenudown .18s ease-out}
+.matchmenudrop .statlist{margin:0;border:0;border-radius:12px}
+.matchmenudrop .statrow{min-height:54px;border-radius:12px;
+ border-bottom:0}
+.matchmenudrop .statrow:active{background:var(--chip)}
+@keyframes matchmenudown{
+ from{opacity:0;transform:translateY(-8px)}
+ to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+ .matchmenudrop{animation:none}
+ .matchmenuwrap .ofchev{transition:none}}
 </style>
 </head>
 <body>
@@ -14513,6 +14555,29 @@ function runSelfTests(){
  S.match.matches=[];S.match.messages={};S.match.notifications=notif92;
  S.match.chatId=null;S.match.chatLoading=null;S.match.tab='messages';
  check('v94 תיקון נתונים: הודעות חשמלאי רק תחת חשמלאי, נהג נקי ונפרד',v94ok);
+ /* v98: MATCH menu drops down under the bar; outside tap closes,
+    arrow again closes, never a bottom-sheet modal */
+ S.mode='app';S.view='match';S.match.menuOpen=false;render();
+ var v98menu=matchMenuSheetHtml();
+ var v98ok=v98menu.indexOf('matchmenudrop')>-1
+  &&v98menu.indexOf('class="modal"')<0
+  &&!!document.getElementById('matchmenuwrap')
+  &&!document.getElementById('matchmenudrop');
+ openMatchMenu();
+ v98ok=v98ok&&!!document.getElementById('matchmenudrop')
+  &&document.getElementById('matchmenubtn')
+    .getAttribute('aria-expanded')==='true'
+  &&document.getElementById('matchmenuwrap')
+    .contains(document.getElementById('matchmenudrop'));
+ document.getElementById('main')
+  .dispatchEvent(new MouseEvent('click',{bubbles:true}));
+ v98ok=v98ok&&!document.getElementById('matchmenudrop')
+  &&document.getElementById('matchmenubtn')
+    .getAttribute('aria-expanded')==='false';
+ openMatchMenu();openMatchMenu(); /* arrow again -> closes */
+ v98ok=v98ok&&!document.getElementById('matchmenudrop')
+  &&!S.match.menuOpen;
+ check('v98 תפריט MATCH יורד מתחת לשורה, לחיצה בחוץ סוגרת',v98ok);
  S.view='home';S.query='';S.searchEditing=true;runSearch('',true);
  check('MATCH: כניסה נפרדת בבית, לא בתוצאות החיפוש',
   viewHome(true).indexOf('OPEN NOW MATCH')>-1);
@@ -15529,6 +15594,7 @@ function matchEntryHtml(){var he=matchHe();
  +(unread?'<span class="nbadge">'+unread+'</span>':'')
  +'<span class="chev" aria-hidden="true">›</span></button></section>'}
 function openMatch(tab){if(isGuest()){requireAuth({type:'view',id:'match'});return}
+ S.match.menuOpen=false; /* v98: entering MATCH, menu starts closed */
  S.match.tab=matchAllowedTab(tab||S.match.tab); /* v90 role separation */
  S.mode='app';S.view='match';render();window.scrollTo(0,0);
  matchLoad()}
@@ -15654,13 +15720,28 @@ function matchPostForm(kind,inSheet){var he=matchHe(),job=kind==='job';
    fill in, and publishing adds the job to המשרות שלי and the
    sheet disappears. On a server error the sheet stays open with
    the typed details so nothing is lost. */
+/* v97: bottom sheet — closes only on a real tap outside it.
+   The press must START on the dimmed backdrop: a tap, scroll or
+   drag that starts inside the sheet and ends outside must not
+   make the form disappear while filling it in. */
+var _matchPostDownOutside=false;
+function matchPostBackdropDown(ev){
+ _matchPostDownOutside=(ev.target===ev.currentTarget)}
+function matchPostBackdropClick(ev){
+ if(_matchPostDownOutside&&ev.target===ev.currentTarget)closeModal();
+ _matchPostDownOutside=false}
 function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
  if(job&&!matchIsBiz()){matchRoleBlocked();return}
+ _matchPostDownOutside=false;
  document.getElementById('modal').innerHTML=
- '<div class="modal" onclick="if(event.target===this)closeModal()">'
+ '<div class="modal matchpostmodal"'
+ +' onpointerdown="matchPostBackdropDown(event)"'
+ +' onclick="matchPostBackdropClick(event)">'
  +'<div class="sheet matchpostsheet" role="dialog" aria-modal="true"'
+ +' tabindex="-1"'
  +' aria-label="'+(job?(he?'פרסום משרה חדשה':'Post a new job')
    :(he?'פרסום הזדמנות':'Post an opportunity'))+'">'
+ +'<div class="matchpostgrab" aria-hidden="true"></div>'
  +'<div class="row spread"><h2 style="margin:0">'
  +(job?(he?'פרסום משרה חדשה':'Post a new job')
    :(he?'פרסום הזדמנות':'Post an opportunity'))+'</h2>'
@@ -15670,8 +15751,11 @@ function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
  +'<button type="button" class="btn soft matchbig" style="margin-top:10px"'
  +' onclick="closeModal()">'+(he?'ביטול':'Cancel')+'</button>'
  +'</div></div>';
- var first=document.getElementById('mo-'+kind+'-title');
- if(first)first.focus()}
+ /* v97: focus the sheet itself, not the first field — auto-focusing
+    an input pops the phone keyboard up at once and shoves the
+    sheet around; the user taps the field when ready to type. */
+ var sheet=document.querySelector('.matchpostsheet');
+ if(sheet)sheet.focus({preventScroll:true})}
 function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
  if(S.match.busy)return false;
  if(kind==='job'&&!matchIsBiz()){matchRoleBlocked();return false}
@@ -15982,26 +16066,54 @@ function matchNotificationsHtml(){var he=matchHe();
     +(n.is_read?'':'● ')+'<b dir="auto">'+esc(n.title||'')+'</b> '
     +'<span dir="auto">'+esc(n.body||'')+'</span></p>'}).join('')+'</div></details>'}
 function matchMarkRead(){matchCall('on_match_mark_notifications_read',{},null)}
+/* v98: the MATCH menu is a dropdown window under the MATCH bar,
+   not a bottom sheet. Tap the arrow -> it drops down; tap outside
+   it (or the arrow again) -> it closes. S.match.menuOpen carries
+   the state across re-renders (background refresh never slams it
+   shut), and choosing an area closes it. */
 function matchMenuSheetHtml(){var he=matchHe();
  var tab=matchAllowedTab(S.match.tab);S.match.tab=tab; /* v90 */
  var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
  var tabs=matchTabs();
- return '<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">'
- +'<div class="row spread"><h2 style="margin:0">OPEN NOW MATCH</h2>'
- +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
+ return '<div class="matchmenudrop" id="matchmenudrop" role="menu"'
+ +' aria-label="OPEN NOW MATCH">'
  +'<div class="statlist">'+tabs.map(function(tb){
    var on=tab===tb[0];
-   return '<button type="button" class="statrow'+(on?' on':'')+'"'
+   return '<button type="button" role="menuitem" class="statrow'+(on?' on':'')+'"'
    +(on?' aria-current="page"':'')
    +' onclick="setMatchTab(\''+tb[0]+'\')">'
    +'<span class="stname">'+tb[2]+'</span>'
    +(tb[0]==='messages'&&unread?'<span class="stcount">'+unread+'</span>':'')
    +'<span class="stcheck">'+(on?'✓':'')+'</span></button>'}).join('')
- +'</div></div></div>'}
+ +'</div></div>'}
+function closeMatchMenu(){if(S.match)S.match.menuOpen=false;
+ var drop=document.getElementById('matchmenudrop');
+ if(drop&&drop.parentNode)drop.parentNode.removeChild(drop);
+ var wrap=document.getElementById('matchmenuwrap');
+ if(wrap)wrap.classList.remove('open');
+ var btn=document.getElementById('matchmenubtn');
+ if(btn)btn.setAttribute('aria-expanded','false')}
 function openMatchMenu(){
- document.getElementById('modal').innerHTML=matchMenuSheetHtml()}
+ if(S.match.menuOpen||document.getElementById('matchmenudrop')){
+  closeMatchMenu();return} /* arrow again -> closes */
+ var wrap=document.getElementById('matchmenuwrap');
+ if(!wrap)return;
+ S.match.menuOpen=true;
+ wrap.insertAdjacentHTML('beforeend',matchMenuSheetHtml());
+ wrap.classList.add('open');
+ var btn=document.getElementById('matchmenubtn');
+ if(btn)btn.setAttribute('aria-expanded','true')}
+/* v98: a tap/click anywhere outside the MATCH menu closes it,
+   without blocking whatever was tapped. Registered once. */
+document.addEventListener('click',function(e){
+ var wrap=document.getElementById('matchmenuwrap');
+ if(!wrap||!document.getElementById('matchmenudrop'))return;
+ if(e.target&&wrap.contains(e.target))return;
+ closeMatchMenu()});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape')closeMatchMenu()});
 function setMatchTab(tab){S.match.tab=matchAllowedTab(tab);
- S.match.chatId=null;closeModal();render()}
+ S.match.chatId=null;S.match.menuOpen=false;closeModal();render()}
 function viewMatch(){var he=matchHe();
  var tab=matchAllowedTab(S.match.tab);S.match.tab=tab; /* v90 */
  /* v77 simple: one screen, 4 big buttons, short form, one big action.
@@ -16011,15 +16123,21 @@ function viewMatch(){var he=matchHe();
  var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
  var tabs=matchTabs(); /* v90: only this account type's areas */
  var cur=tabs.filter(function(t){return t[0]===tab})[0]||tabs[0];
- /* v85: one button carries the four MATCH areas in a sheet */
+ /* v85: one button carries the MATCH areas; v98: it drops down
+    as a menu window under this bar, outside tap closes it */
+ var menuOpen=!!S.match.menuOpen;
  var html='<div class="matchwrap"><h2 class="sec">OPEN NOW MATCH</h2>'
- +'<div class="ordbar"><button type="button" class="ordfilter"'
- +' onclick="openMatchMenu()" aria-haspopup="dialog" aria-label="MATCH">'
+ +'<div class="matchmenuwrap'+(menuOpen?' open':'')+'" id="matchmenuwrap">'
+ +'<div class="ordbar"><button type="button" class="ordfilter" id="matchmenubtn"'
+ +' onclick="openMatchMenu()" aria-haspopup="menu"'
+ +' aria-expanded="'+(menuOpen?'true':'false')+'"'
+ +' aria-controls="matchmenudrop" aria-label="MATCH">'
  +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
  +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
  +'<span class="ofmain"><small>MATCH</small><b>'+cur[2]
  +(unread?' · '+unread+' '+(he?'הודעות חדשות':'new messages'):'')
- +'</b></span><span class="ofchev" aria-hidden="true">▾</span></button></div>';
+ +'</b></span><span class="ofchev" aria-hidden="true">▾</span></button></div>'
+ +(menuOpen?matchMenuSheetHtml():'')+'</div>';
  if(S.match.server.state==='pending')
   html+='<div class="slimbar"><b>'+(he
    ?'MATCH ממתין להפעלה בשרת — עדיין לא נשמר ולא נשלח.'
