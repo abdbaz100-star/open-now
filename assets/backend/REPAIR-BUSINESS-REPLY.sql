@@ -1,6 +1,19 @@
 -- OPEN NOW on_business_reply MINIMAL REPAIR — DO NOT RUN WITHOUT OWNER APPROVAL
 -- Root cause: ADDENDUM 11 was uploaded to GitHub but never executed in Supabase (stopped before run); live probe 404 PGRST202.
-alter table public.on_requests add column if not exists business_reply text not null default '', add column if not exists business_reply_at timestamptz;
+alter table public.on_requests
+  add column if not exists kind text not null default '',
+  add column if not exists location_text text not null default '',
+  add column if not exists quantity int not null default 1,
+  add column if not exists customer_photo_url text not null default '',
+  add column if not exists seen_price_agorot bigint,
+  add column if not exists business_note text not null default '',
+  add column if not exists read_by_business_at timestamptz,
+  add column if not exists read_by_customer_at timestamptz,
+  add column if not exists delivery_mode text not null default '',
+  add column if not exists description text not null default '',
+  add column if not exists attachment_paths text[] not null default '{}',
+  add column if not exists business_reply text not null default '',
+  add column if not exists business_reply_at timestamptz;
 create or replace function public.on_business_reply(
   p_request_id uuid, p_message text)
 returns public.on_requests
