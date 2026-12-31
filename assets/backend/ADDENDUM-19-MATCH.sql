@@ -1,14 +1,21 @@
 
 -- =====================================================================
--- ADDENDUM 19 — OPEN NOW MATCH (2026-12-31, v4 after third NO-GO
--- review of v3) — additive only. NOT deployed; run only on explicit
--- owner approval, ONCE, in the Supabase SQL Editor. v4 supersedes
--- v3 (also never deployed): provenance marker bumped to
--- 'OPEN-NOW-ADDENDUM-19-MATCH-v4' in this file and in the rollback,
--- and the 20-action cap is now per on_match_opportunities() CALL in
--- total across all posts (remaining-budget passing, see below), not
--- 20 per post. Per-user match-run lock with atomic hourly quota and
--- preflight coverage of domain/enum types are unchanged from v3.
+-- ADDENDUM 19 — OPEN NOW MATCH (2026-12-31, v5 focused fix after
+-- review of v4) — additive only. NOT deployed; run only on explicit
+-- owner approval, ONCE, in the Supabase SQL Editor. v5 supersedes
+-- v4 (also never deployed) with ONE change: the early return on a
+-- spent hourly quota in on_match_run_for_post is removed, so a
+-- spent 60-new-matches-per-hour quota no longer blocks
+-- refreshes of existing pending matches — it skips NEW matches only
+-- (see HOURLY QUOTA below). Per owner instruction the provenance
+-- marker is intentionally UNCHANGED ('OPEN-NOW-ADDENDUM-19-MATCH-v4'
+-- in this file and in the rollback), rollback protection is
+-- unchanged, and the rollback file needs no compatibility change
+-- (no object or signature changed). The 20-action cap per
+-- on_match_opportunities() CALL in total across all posts
+-- (remaining-budget passing), the per-user match-run lock with
+-- atomic hourly quota, and preflight coverage of domain/enum types
+-- are unchanged from v4.
 -- Independent matching center: job seekers, employers, partnerships,
 -- mutual-consent contact, private messages, block/report, in-app
 -- notifications.
@@ -55,7 +62,9 @@
 --   call; the budget never resets when moving to the next post, and
 --   scanning stops immediately once 20 actions are done (later posts
 --   get no call at all). New matches and refreshes of existing
---   pending matches both consume budget. The single-post entry
+--   pending matches both consume budget. A spent hourly quota skips
+--   new matches only; pending refreshes still run within that
+--   budget (v5). The single-post entry
 --   points (on_match_candidates, on_match_upsert_post) pass a budget
 --   of 20 for that one post.
 -- * Remote scoring is an intentional owner decision (2026-12-31):
@@ -318,7 +327,11 @@ $$;
 --   enforced exactly: a run may create at most (60 - new matches in
 --   the last hour) new matches, never overshooting on a partial
 --   headroom. Counted via the caller's 'new_match' notifications
---   (exactly one per new match the caller is a party to).
+--   (exactly one per new match the caller is a party to). When the
+--   quota is already spent (v_hourly_left <= 0) the run does NOT
+--   return early (v5): it creates no new matches, but refreshes of
+--   existing pending matches still proceed, each consuming one
+--   action of the budget below.
 -- * ACTION BUDGET (v4): the caller supplies p_action_budget — the
 --   maximum match ACTIONS this call may perform: new matches PLUS
 --   refreshes of existing still-pending matches combined (v_count).
@@ -367,7 +380,11 @@ begin
    where user_id = v_uid and kind = 'new_match'
      and created_at > now() - interval '1 hour';
   v_hourly_left := 60 - v_recent_new;
-  if v_hourly_left <= 0 then return 0; end if;  -- hourly quota spent
+  -- v5: no early return when the hourly quota is spent
+  -- (v_hourly_left <= 0). The in-loop guard below then skips pairs
+  -- with no existing match (new matches only), while refreshes of
+  -- existing pending matches still proceed and each still consumes
+  -- one action of the 20-action budget.
   for v_prof in
     select * from public.on_match_profiles
      where kind = v_want_kind and is_active and user_id <> v_post.user_id
