@@ -1156,6 +1156,22 @@ table{font-size:14px}td,th{padding:9px 6px;border-bottom:1px solid var(--line)}
  gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);
  border-radius:var(--r-ctl);padding:8px 14px;font:inherit;font-weight:800;
  font-size:14px;cursor:pointer}
+/* v87 attach inside the description rectangle: the attach button sits
+   inside the textarea box (bottom corner), never beside/below it.
+   Same on home, urgent and every request description field. */
+.descwrap{position:relative}
+.descwrap.has-attach textarea{padding-bottom:52px}
+.descwrap .attach-in{position:absolute;bottom:8px;inset-inline-start:8px;z-index:2;
+ display:inline-flex;align-items:center;gap:6px;min-height:38px;max-width:calc(100% - 16px);
+ margin:0;padding:7px 13px;border:1.5px solid var(--line);border-radius:999px;
+ background:var(--chip);color:var(--ink);font-size:14px;font-weight:800;cursor:pointer}
+.descwrap .attach-in svg{width:17px;height:17px;flex:none}
+.descwrap .clear-in{position:absolute;bottom:8px;inset-inline-end:8px;z-index:2;
+ min-height:38px;padding:7px 12px;border:1.5px solid var(--line);border-radius:999px;
+ background:var(--card);color:var(--ink);font-size:13px;font-weight:800;cursor:pointer}
+.noterow.descwrap{display:block}
+.noterow.descwrap textarea{width:100%;height:88px;min-height:88px;max-height:140px}
+.urgsheet .descwrap textarea{min-height:98px}
 </style>
 </head>
 <body>
@@ -2289,14 +2305,18 @@ function descFieldHtml(prefix,opts){var he=S.lang==='he';opts=opts||{};
     return '<button type="button" onclick="descPick(\''+id+'\',this)">'+esc(x)+'</button>'}).join('')
   +'</div>'
   +'<label for="'+id+'" class="small mut">'+(he?'התיאור שלך':'Your description')+'</label>'
+  /* v87: attach button inside the description rectangle */
+  +'<div class="descwrap'+(opts.attach===false?'':' has-attach')+'">'
   +'<textarea id="'+id+'" dir="auto" maxlength="'+DESC_MAX+'" rows="3"'
   +(req?' required':'')+' oninput="descCount(\''+id+'\')" placeholder="'
   +(he?'כתוב כאן במילים שלך…':'Write here in your own words…')+'">'+esc(val)+'</textarea>'
+  +(opts.attach===false?''
+   :'<label class="attach-in filelabel" for="'+prefix+'-file">📎 '+(he?'צרף תמונה':'Attach photo')
+    +'<input type="file" id="'+prefix+'-file" accept="image/*,video/*" onchange="descAttachChange(\''+prefix+'\',this)"></label>')
+  +'</div>'
   +'<div class="desccount" id="'+id+'-count">'+val.length+'/'+DESC_MAX+'</div>'
   +(opts.attach===false?''
-   :'<label for="'+prefix+'-file">'+(he?'צרף תמונה או סרטון (אם רלוונטי)':'Attach a photo or video (if relevant)')+'</label>'
-    +'<input type="file" id="'+prefix+'-file" accept="image/*,video/*" onchange="descAttachChange(\''+prefix+'\',this)">'
-    +'<div id="'+prefix+'-fileprev"></div>'
+   :'<div id="'+prefix+'-fileprev"></div>'
     +'<p class="small mut">🔒 '+(he?'פרטי — רק אתה והעסק רואים.':'Private — only you and the business see it.')+'</p>')
   +'</div>'}
 function descCount(id){var el=document.getElementById(id),c=document.getElementById(id+'-count');
@@ -6450,17 +6470,16 @@ function viewHome(skipHero){
  +'<button class="go" type="submit" aria-label="'+t('search')+'">'+dsIcon('search')+t('search')+'</button></form>'
  +'<div id="acbox" class="acbox" role="listbox" aria-label="'+(S.lang==='he'?'הצעות חיפוש':'Search suggestions')+'"'
  +(S.ac&&S.ac.open?'':' hidden')+'>'+autocompleteHtml(true)+'</div></div>'
- /* v85 home: one row — short-description field + attach button,
-    no separate label row; same field, same attach, fewer words */
- +'<div class="notewrap"><div class="noterow">'
+ /* v87 home: attach button inside the description rectangle */
+ +'<div class="notewrap"><div class="noterow descwrap has-attach">'
  +'<textarea id="qnote" dir="auto" rows="1" maxlength="500" placeholder="'
  +esc(S.lang==='he'
    ?'תיאור קצר (לא חובה) — לדוגמה: יש קצר בבית והחשמל קופץ'
    :'Short description (optional) — e.g. a short at home')
  +'" aria-label="'+(S.lang==='he'?'תיאור קצר של הצורך':'Short description of your need')
  +'" oninput="noteInput(this)">'+esc(S.queryNote||'')+'</textarea>'
- +'<button type="button" class="attachbtn" onclick="document.getElementById(\'attach-input\').click()" aria-label="'+(S.lang==='he'?'צירוף קובץ':'Attach a file')+'">'+dsIcon('clip')+(S.lang==='he'?'קובץ':'File')+'</button>'
- +'<button type="button" id="qnote-clear" class="noteclear" onclick="clearQueryNote()" style="display:'
+ +'<button type="button" class="attachbtn attach-in" onclick="document.getElementById(\'attach-input\').click()" aria-label="'+(S.lang==='he'?'צירוף קובץ':'Attach a file')+'">'+dsIcon('clip')+(S.lang==='he'?'צרף תמונה':'Attach photo')+'</button>'
+ +'<button type="button" id="qnote-clear" class="noteclear clear-in" onclick="clearQueryNote()" style="display:'
  +(S.queryNote?'':'none')+'">✕ '+(S.lang==='he'?'נקה':'Clear')+'</button></div>'
  +'<input class="srfile" id="attach-input" type="file" accept="image/*,.pdf,.doc,.docx" tabindex="-1" aria-hidden="true" onchange="attachFile(this)">'
  +'<p class="notehint" id="qnote-hint">'+esc(noteHintText())+'</p></div>'
@@ -8470,13 +8489,14 @@ function openUrgent(){if(!requireAuth({type:'urgent',id:''}))return;
  +'</div>'
  +'<div id="urg-pro-list" class="prolist" role="listbox" hidden></div></div>'
  +'<div class="urgsec">'
+ /* v87: צרף תמונה inside the description rectangle */
+ +'<div class="descwrap has-attach">'
  +'<textarea id="urg-desc" dir="auto" maxlength="'+DESC_MAX+'" rows="2"'
  +' aria-label="'+(he?'תיאור קצר':'Short description')+'"'
  +' oninput="descCount(\'urg-desc\')" placeholder="'
  +(he?'תיאור קצר — מה קרה?':'Short description — what happened?')+'">'
  +esc(descVal)+'</textarea>'
- +'<div class="urgdescrow">'
- +'<label class="btn soft sm filelabel urgattach">📎 '+(he?'צרף תמונה':'Attach photo')
+ +'<label class="filelabel urgattach attach-in">📎 '+(he?'צרף תמונה':'Attach photo')
  +'<input type="file" id="urg-photo" accept="image/*,video/*" onchange="urgentPhoto(this)"></label></div>'
  +'<div id="urg-photo-prev"></div></div>'
  +'<div class="urgsec"><div class="urglocrow">'
@@ -13017,6 +13037,14 @@ function runSelfTests(){
   &&Object.keys(urgentRpcArgs(v48vals,[],'idem-v48')).length===13
   &&addendum9Msg().length<130
   &&addendum9Msg().indexOf('לא נשלחה')>-1);
+ check('v87 צרף תמונה בתוך מלבן התיאור (דחוף + בית + בקשה)',
+  v41urg.indexOf('descwrap has-attach')>-1
+  &&v41urg.indexOf('descwrap has-attach')<v41urg.indexOf('urg-desc')
+  &&v41urg.indexOf('urg-desc')<v41urg.indexOf('attach-in')
+  &&v41urg.indexOf('attach-in')<v41urg.indexOf('urg-photo-prev')
+  &&v41urg.indexOf('urgdescrow')<0
+  &&descFieldHtml('v87t',{}).indexOf('descwrap has-attach')>-1
+  &&descFieldHtml('v87t',{}).indexOf('צרף תמונה')>-1);
  closeModal();
  S.mode='app';S.view='home';S.query='';S.queryNote='';S.intent=null;runSearch('',true);
  var v41home=viewHome(),v41hero=document.getElementById('hero').innerHTML;
