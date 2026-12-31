@@ -1336,6 +1336,24 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 .bottomnav .ic{height:20px;min-height:20px;line-height:1;flex:none}
 .bottomnav .bnlabel{display:block;max-width:100%;line-height:1.25;
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v90 one clear Back button, same place on every internal page:
+   sticky directly under the top bar, start side (right in RTL,
+   left in LTR), always visible while scrolling. The home search
+   page is the root and has no Back. */
+.backbar{position:sticky;top:var(--topbar-h,60px);z-index:40;
+ display:flex;justify-content:flex-start;padding:0 0 10px;
+ background:var(--bg)}
+.backbtn{display:inline-flex;align-items:center;gap:6px;
+ min-height:48px;padding:10px 20px;border:1.5px solid var(--brand);
+ background:var(--card);color:var(--brandText);
+ border-radius:var(--r-ctl,12px);font-size:16px;font-weight:800;
+ box-shadow:var(--shadow);cursor:pointer}
+.backbtn svg{width:20px;height:20px;flex:none}
+[dir=rtl] .backbtn svg{transform:scaleX(-1)}
+.backbtn:active{background:var(--chip)}
+/* scrolled-to cards/fields stop below top bar + sticky Back */
+.card,input,textarea,select{
+ scroll-margin-top:calc(var(--topbar-h,60px) + 72px)}
 </style>
 </head>
 <body>
@@ -5980,11 +5998,7 @@ function resultsHeaderHtml(total,showLoc){
  +'<b>'+esc(count)+'</b>'
  +(showLoc?' · <span>'+centerLabel()+' · '+S.radiusKm+' '
    +(he?'ק״מ':'km')+'</span>':'')
- +'</div></div>'
- +'<div class="resactions">'
- +'<button type="button" class="backsearch" onclick="changeSearch()" '
- +'aria-label="'+(he?'חזרה למסך החיפוש':'Back to search')+'">'
- +(he?'חזרה':'Back')+'</button></div></div>'}
+ +'</div></div></div>'} /* v90: Back is the one global backbar */
 function setSortQuick(id){S.sort=id;runSearch(S.query,true);render()}
 function filterRowHtml(){ /* v85: ONE button carries filter+sort.
    The sheet keeps every option (sort incl. arrival, radius, category,
@@ -7502,10 +7516,8 @@ function simpleAuthHtml(he){
 }
 function bizReg(){
  var he=S.lang==='he',b=S.backend;
- var homeLink='<div class="links">'+(b.token
-  ?'<button type="button" onclick="S.mode=\'app\';S.view=\'home\';render()">'+(he?'← חזרה לבית':'← Back home')+'</button>'
-  :'<button type="button" onclick="goWelcome()">'+(he?'← חזרה למסך הכניסה':'← Back to sign-in screen')+'</button>')
-  +(b.token?'<button type="button" onclick="S.bizView=\'dash\';render()">'+t('bizDash')+'</button>':'')+'</div>';
+ var homeLink=b.token?'<div class="links"><button type="button" onclick="S.bizView=\'dash\';render()">'+t('bizDash')+'</button></div>':'';
+ /* v90: Back is the one global backbar at the top */
  if(!b.token) /* step 1 only: account. No business form yet. */
   return '<div class="simple"><section class="card" id="authcard">'
   +'<p class="step">'+(he?'שלב 1 מתוך 2 — חשבון':'Step 1 of 2 — account')+'</p>'+progHtml(50)
@@ -7549,7 +7561,6 @@ function bizReg(){
  +(S.bizSaving?(he?'שומר…':'Saving…'):(he?'שמירת העסק והמשך':'Save business & continue'))+'</button></form>'
  +'<p class="small mut" style="text-align:center">'+(he?'השאר בהמשך, בניהול העסק.':'The rest later, in business management.')+'</p>'
  +'<div class="links">'
- +(mine?'<button type="button" onclick="S.simpleRegNew=false;render()">'+(he?'← חזרה לעסק שלי':'← Back to my business')+'</button>':'')
  +'<button type="button" onclick="saveBizDraft()">'+(he?'שמור טיוטה':'Save draft')+'</button>'
  +'<button type="button" onclick="S.bizView=\'dash\';render()">'+t('bizDash')+'</button>'
  +'</div></section></div>';
@@ -13381,9 +13392,9 @@ function runSelfTests(){
  S.providers.forEach(function(p){p.reviews=[]});
  S.query='חשמלאי';S.queryNote='';runSearch('חשמלאי',true);
  var v44home=viewHome();
- check('v44/v56 תוצאות: כותרת שירות, מיקום לקוח, כפתור חזרה אחד, שורת סינון קצרה',
-  v44home.indexOf('reshead')>-1&&v44home.indexOf('backsearch')>-1
-  &&v44home.indexOf('>חזרה</button>')>-1
+ check('v44/v90 תוצאות: כותרת שירות, מיקום לקוח, חזרה גלובלית אחת, שורת סינון קצרה',
+  v44home.indexOf('reshead')>-1&&v44home.indexOf('backsearch')<0
+  &&showBackBar()&&backBarHtml().indexOf('goBackPage()')>-1
   &&v44home.indexOf('שינוי חיפוש')<0&&v44home.indexOf('mapbtn')<0
   &&v44home.indexOf('openFilterSheet()')>-1
   &&v44home.indexOf('מומלץ')>-1&&v44home.indexOf('דירוג')>-1
@@ -13573,10 +13584,10 @@ function runSelfTests(){
  var v49places=localPlaces(100);
  var v49home=viewHome(),v49hero=document.getElementById('hero').innerHTML;
  var v49row=filterRowHtml();
- check('v49/v51/v56 תוצאות: בלי מלבן חיפוש גדול, כותרת עם המילה, מיקום וכפתור חזרה אחד',
+ check('v49/v51/v90 תוצאות: בלי מלבן חיפוש גדול, כותרת עם המילה, מיקום וחזרה גלובלית אחת',
   v49hero===''&&v49home.indexOf('id="q"')<0
   &&v49home.indexOf('תוצאות עבור "חשמלאי"')>-1
-  &&v49home.indexOf('>חזרה</button>')>-1
+  &&v49home.indexOf('backsearch')<0&&showBackBar()
   &&v49home.indexOf('שינוי חיפוש')<0&&v49home.indexOf('mapbtn')<0
   &&v49home.indexOf('OPEN NOW')<0);
  check('v85 סינון תוצאות: כפתור אחד סינון ומיון, כל האפשרויות בחלון',
@@ -13721,7 +13732,7 @@ function runSelfTests(){
    &&v51html.indexOf('searchbox')<0
    &&v51html.indexOf('תוצאות עבור "'+word+'"')>-1
    &&v51html.indexOf(v51sets.total===1?'תוצאה אחת':v51sets.total+' תוצאות')>-1
-   &&v51html.indexOf('>חזרה</button>')>-1
+   &&v51html.indexOf('backsearch')<0&&showBackBar()
    &&v51html.indexOf('שינוי חיפוש')<0&&v51html.indexOf('mapbtn')<0
    &&v51html.indexOf('openFilterSheet()')>-1
    &&localPlaces(100).every(function(pl){return pl.cat===catId})
@@ -13743,11 +13754,11 @@ function runSelfTests(){
   v51demoOnly.demo.length===0&&v51demoOnly.total===0
   &&v51demoReal.demo.length===0&&v51demoReal.total===1);
  S.query='ספר';S.lang='en';
- var v51en=resultsHeaderHtml(3,true);S.lang='he';
- check('v51/v56 English: Results for + one Back button, no Change search / Map',
+ var v51en=resultsHeaderHtml(3,true),v51backEn=backBarHtml();S.lang='he';
+ check('v51/v90 English: Results for + one global Back, no Change search / Map',
   v51en.indexOf('Results for "ספר"')>-1
-  &&v51en.indexOf('>Back</button>')>-1
-  &&(v51en.match(/<button/g)||[]).length===1
+  &&v51backEn.indexOf('>Back</button>')>-1
+  &&(v51en.match(/<button/g)||[]).length===0
   &&v51en.indexOf('Change search')<0&&v51en.indexOf('mapbtn')<0
   &&v51en.indexOf('3 results')>-1);
  S.local.places=[];S.radiusKm=5;S.query='';S.queryNote='';
@@ -13968,44 +13979,62 @@ function runSelfTests(){
  S.lang='he';document.documentElement.dir='rtl';
  S.query='';S.queryNote='';S.searchEditing=false;runSearch('',true);render();
 
- /* --- v56 simple results header: exactly one "Back" button in the
-    same place/design on every results screen; no "Change search",
-    no top "Map" button; search engine, results and filters intact.
-    Back returns to the previous search page with the word kept. --- */
+ /* --- v90 one clear Back button, same place on every internal
+    page (sticky backbar under the top bar); the home search page
+    has none. Results Back returns to the search page, word kept.
+    No "Change search", no top "Map" button. --- */
  S.lang='he';document.documentElement.dir='rtl';
  S.mode='app';S.view='home';S.radiusKm=100;S.sort='rel';
  S.filterCats=[];S.filterSpecs=[];S.deliveryModes=[];S.minRating=0;
  S.maxPrice=null;S.onlyAvail=false;S.queryNote='';
  var v56ok=['ספר','חשמלאי','אינסטלטור'].every(function(word){
-  runSearch(word,true);S.searchEditing=false;
+  runSearch(word,true);S.searchEditing=false;render();
   var head=resultsHeaderHtml(2,true);
-  return isResultsPage()
-   &&(head.match(/<button/g)||[]).length===1
-   &&head.indexOf('class="backsearch" onclick="changeSearch()"')>-1
-   &&head.indexOf('>חזרה</button>')>-1
+  var main90=document.getElementById('main').innerHTML;
+  return isResultsPage()&&showBackBar()
+   &&(head.match(/<button/g)||[]).length===0
+   &&main90.split('class="backbtn"').length===2
+   &&main90.indexOf('backbar')<main90.indexOf('reshead')
    &&head.indexOf('שינוי חיפוש')<0
    &&head.indexOf('mapbtn')<0&&head.indexOf('openMapFull()')<0
    &&head.indexOf('תוצאות עבור "'+word+'"')>-1
    &&head.indexOf('2 תוצאות')>-1});
- check('v56 ראש תוצאות: כפתור חזרה אחד בלבד, בלי שינוי חיפוש ובלי מפה (ספר/חשמלאי/אינסטלטור)',v56ok);
+ check('v90 תוצאות: חזרה גלובלית אחת בראש הדף, בלי שינוי חיפוש ובלי מפה (ספר/חשמלאי/אינסטלטור)',v56ok);
  runSearch('חשמלאי',true);S.searchEditing=false;render();
- var v56btn=document.querySelector('.reshead .backsearch');
+ var v56btn=document.querySelector('.backbar .backbtn');
  var v56filters=filterRowHtml();
- var v56headBtns=document.querySelectorAll('.reshead button').length;
  if(v56btn)v56btn.click();
- check('v56 לחיצה על חזרה: חוזרים למסך החיפוש הקודם עם המילה בשדה, סינון לא שונה',
-  v56headBtns===1&&!!v56btn&&v56btn.textContent.trim()==='חזרה'
+ check('v90 לחיצה על חזרה בתוצאות: חוזרים למסך החיפוש עם המילה בשדה, בלי חזרה בבית',
+  !!v56btn&&v56btn.textContent.trim()==='חזרה'
   &&S.searchEditing&&!isResultsPage()&&S.query==='חשמלאי'
+  &&!showBackBar()
   &&document.getElementById('hero').innerHTML.indexOf('id="q"')>-1
   &&document.getElementById('hero').innerHTML.indexOf('חשמלאי')>-1
   &&document.getElementById('main').innerHTML.indexOf('reshead')<0
+  &&document.getElementById('main').innerHTML.indexOf('backbar')<0
   &&(v56filters.match(/<button/g)||[]).length===1
   &&v56filters.indexOf('openFilterSheet()')>-1);
+ /* every internal page carries the same backbar; Back goes home */
+ S.backend.token='t';S.gate='open';
+ var v90pages=[['app','bookings'],['app','profile'],['app','match'],
+  ['app','map'],['biz','req'],['sys','home']].every(function(pg){
+  S.mode=pg[0];S.view=pg[1];S.acctOpen='';S.custTab='orders';
+  if(S.match)S.match.chatId=null;
+  render();
+  var m=document.getElementById('main').innerHTML;
+  return showBackBar()&&m.split('class="backbtn"').length===2
+   &&m.indexOf('backbar')===0});
+ S.mode='app';S.view='profile';S.acctOpen='';render();goBackPage();
+ check('v90 חזרה קבועה בכל דף פנימי באותו מקום, ולחיצה מחזירה לבית',
+  v90pages&&S.mode==='app'&&S.view==='home'&&S.searchEditing
+  &&document.getElementById('main').innerHTML.indexOf('backbar')<0);
+ S.backend.token='';S.gate='guest';S.mode='app';S.view='home';
  S.lang='en';document.documentElement.dir='ltr';S.query='plumber';
- var v56en=resultsHeaderHtml(1,true);
- check('v56 English LTR: one Back button only, same class and action',
-  (v56en.match(/<button/g)||[]).length===1
-  &&v56en.indexOf('class="backsearch" onclick="changeSearch()"')>-1
+ S.searchEditing=false;render();
+ var v56en=document.getElementById('main').innerHTML;
+ check('v90 English LTR: one global Back button, same place and action',
+  v56en.split('class="backbtn"').length===2
+  &&v56en.indexOf('onclick="goBackPage()"')>-1
   &&v56en.indexOf('>Back</button>')>-1
   &&v56en.indexOf('Change search')<0&&v56en.indexOf('mapbtn')<0);
  S.lang='he';document.documentElement.dir='rtl';
@@ -14161,8 +14190,9 @@ function runSelfTests(){
  S.catalog.state='error';S.catalog.error='x';S.local.state='idle';
  S.local.places=[];S.local.fetchedRadius=100;S.radiusKm=5;runSearch('ספר',true);
  var v61html=viewHome();
- check('v61 תוצאות: כפתור חזרה אחד, בלי שגיאה כפולה באופליין, בלי הרחבה ריקה',
-  v61html.split('>חזרה</button>').length===2
+ check('v61/v90 תוצאות: חזרה גלובלית אחת, בלי שגיאה כפולה באופליין, בלי הרחבה ריקה',
+  v61html.indexOf('backsearch')<0&&showBackBar()
+  &&backBarHtml().split('>חזרה</button>').length===2
   &&v61html.indexOf(t('catalogError'))<0
   &&v61html.indexOf('הצג עוד עסקים באזור רחב יותר')<0
   &&v61html.indexOf('תוצאות עבור')>-1);
@@ -14205,12 +14235,40 @@ function runSelfTests(){
  S.match={tab:'seeker',server:{state:'pending',error:''},profiles:[],posts:[],
   matches:[],notifications:[],messages:{},chatId:null,busy:false,loaded:false};
  S.backend.token='t';S.gate='open';S.mode='app';S.view='match';
- var mHtml=viewMatch();
- check('v85 MATCH: כפתור אחד, 4 האזורים בגיליון + מצב PENDING כן',
-  mHtml.indexOf('openMatchMenu()')>-1&&mHtml.indexOf('matchtabs')<0
-  &&['מחפש עבודה','מחפש עובדים','שיתופי פעולה','ההודעות שלי']
-    .every(function(w){return matchMenuSheetHtml().indexOf(w)>-1})
-  &&mHtml.indexOf('ADDENDUM 19')>-1&&mHtml.indexOf('לא נשמרים')>-1);
+ var mRole0=S.backend.role,mType0=S.backend.accountType;
+ /* v90: customer never sees "מחפש עובדים" (menu, page, home card),
+    and a leftover employer tab is corrected to seeker */
+ S.backend.role='customer';S.backend.accountType='customer';
+ S.match.tab='employer';
+ var mCustHtml=viewMatch(),mCustMenu=matchMenuSheetHtml(),
+  mCustEntry=matchEntryHtml();
+ var mCustOk=S.match.tab==='seeker'
+  &&mCustMenu.indexOf('מחפש עבודה')>-1
+  &&mCustMenu.indexOf('מחפש עובדים')<0
+  &&mCustHtml.indexOf('מחפש עובדים')<0
+  &&mCustEntry.indexOf('עובדים')<0
+  &&mCustMenu.indexOf('שיתופי פעולה')>-1
+  &&mCustMenu.indexOf('ההודעות שלי')>-1;
+ /* v90: business owner never sees "מחפש עבודה", tab corrected */
+ S.backend.role='business_owner';S.backend.accountType='business';
+ S.match.tab='seeker';
+ var mHtml=viewMatch(),mBizMenu=matchMenuSheetHtml(),
+  mBizEntry=matchEntryHtml();
+ var mBizOk=S.match.tab==='employer'
+  &&mBizMenu.indexOf('מחפש עובדים')>-1
+  &&mBizMenu.indexOf('מחפש עבודה')<0
+  &&mHtml.indexOf('מחפש עבודה')<0
+  &&mBizEntry.indexOf('עבודה')<0
+  &&mBizMenu.indexOf('שיתופי פעולה')>-1
+  &&mBizMenu.indexOf('ההודעות שלי')>-1;
+ check('v90 MATCH הפרדת תפקידים: בעל עסק בלי מחפש עבודה, לקוח בלי מחפש עובדים',
+  mCustOk&&mBizOk
+  &&mHtml.indexOf('openMatchMenu()')>-1&&mHtml.indexOf('matchtabs')<0
+  &&mHtml.indexOf('ADDENDUM 19')>-1&&mHtml.indexOf('לא נשמר')>-1);
+ S.backend.role=mRole0;S.backend.accountType=mType0;S.match.tab='seeker';
+ S.match.tab='messages';S.match.chatId='chat90';goBackPage();
+ check('v90 חזרה בצ׳אט MATCH: סוגרת את השיחה וחוזרת להודעות',
+  S.match.chatId===null&&S.view==='match'&&showBackBar());
  S.view='home';S.query='';S.searchEditing=true;runSearch('',true);
  check('MATCH: כניסה נפרדת בבית, לא בתוצאות החיפוש',
   viewHome(true).indexOf('OPEN NOW MATCH')>-1);
@@ -15144,6 +15202,29 @@ if(!S.match)S.match={tab:'seeker',server:{state:'unknown',error:''},
  profiles:[],posts:[],matches:[],notifications:[],messages:{},
  chatId:null,busy:false,loaded:false};
 function matchHe(){return S.lang==='he'}
+/* v90 role separation (owner rule): a business account never sees
+   "מחפש עבודה" and a customer account never sees "מחפש עובדים" —
+   not in the MATCH menu, not on the home card, not as the active
+   tab, and the matching save/find actions are blocked too. While
+   the role is still unknown (guest / profile loading) neither
+   label is shown. Partnerships + messages stay for both. */
+function matchIsBiz(){return isBizAccount()}
+function matchIsCustomer(){var b=S.backend;return !!b.token
+ &&!matchIsBiz()&&(b.accountType==='customer'||b.role==='customer')}
+function matchTabs(){var he=matchHe(),tabs=[];
+ if(matchIsCustomer())
+  tabs.push(['seeker','user',he?'מחפש עבודה':'Job seeker']);
+ if(matchIsBiz())
+  tabs.push(['employer','briefcase',he?'מחפש עובדים':'Hiring']);
+ tabs.push(['collab','heart',he?'שיתופי פעולה':'Partnerships']);
+ tabs.push(['messages','bell',he?'ההודעות שלי':'My messages']);
+ return tabs}
+function matchAllowedTab(tab){var tabs=matchTabs();
+ for(var i=0;i<tabs.length;i++)if(tabs[i][0]===tab)return tab;
+ return tabs[0][0]} /* biz→employer, customer→seeker, unknown→collab */
+function matchRoleBlocked(){toast(matchHe()
+ ?'האזור הזה לא זמין בסוג החשבון שלך.'
+ :'This area is not available for your account type.')}
 function matchSkillsParse(s){return String(s||'').split(/[,،;]/)
  .map(function(x){return x.trim()}).filter(function(x){return x})
  .slice(0,20)}
@@ -15192,17 +15273,19 @@ function matchCanChat(m){return !!m&&m.status==='accepted'
  &&m.my_decision==='accepted'&&m.other_decision==='accepted'}
 function matchEntryHtml(){var he=matchHe();
  var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
+ var sub=matchIsBiz()?(he?'עובדים · שיתופי פעולה':'Workers · Partnerships')
+  :matchIsCustomer()?(he?'עבודה · שיתופי פעולה':'Jobs · Partnerships')
+  :(he?'שיתופי פעולה':'Partnerships'); /* v90: role not known yet */
  return '<section class="matchentry" aria-label="OPEN NOW MATCH">'
  +'<button type="button" class="matchentrybtn" onclick="openMatch()">'
  +'<span class="matchentryic" aria-hidden="true">'+dsIcon('heart')+'</span>'
  +'<span class="matchentrytxt"><b>OPEN NOW MATCH</b>'
- +'<span>'+(he?'עבודה · עובדים · שיתופי פעולה'
-   :'Jobs · Workers · Partnerships')
+ +'<span>'+sub
  +'</span></span>'
  +(unread?'<span class="nbadge">'+unread+'</span>':'')
  +'<span class="chev" aria-hidden="true">›</span></button></section>'}
 function openMatch(tab){if(isGuest()){requireAuth({type:'view',id:'match'});return}
- if(tab)S.match.tab=tab;
+ S.match.tab=matchAllowedTab(tab||S.match.tab); /* v90 role separation */
  S.mode='app';S.view='match';render();window.scrollTo(0,0);
  matchLoad()}
 function matchMissing(e){return /PGRST202|Could not find the function|on_match_/i
@@ -15277,6 +15360,7 @@ function matchProfileForm(kind){var he=matchHe(),p=matchProfile(kind)||{};
  +(he?'בלי שם ובלי טלפון — קשר רק באישור שני הצדדים.'
    :'No name or phone — contact only after both sides approve.')+'</p></form>'}
 function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
+ if(kind==='seeker'&&!matchIsCustomer()){matchRoleBlocked();return false}
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
  var title=v('mp-'+kind+'-title'),prof=v('mp-'+kind+'-profession');
  if(!title||!prof){toast(he?'צריך כותרת ומקצוע.':'Title and profession are required.');
@@ -15317,6 +15401,7 @@ function matchPostForm(kind){var he=matchHe(),job=kind==='job';
  +'<button class="btn matchbig'+(job?'':' soft')+'"'
  +(S.match.busy?' disabled':'')+'>'+(he?'פרסום':'Publish')+'</button></form>'}
 function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
+ if(kind==='job'&&!matchIsBiz()){matchRoleBlocked();return false}
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
  var title=v('mo-'+kind+'-title'),prof=v('mo-'+kind+'-profession');
  if(!title||!prof){toast(he?'צריך כותרת ומקצוע.':'Title and profession are required.');
@@ -15330,6 +15415,8 @@ function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
   he?'פורסם בשרת ✓':'Published on the server ✓');
  return false}
 function matchFind(kind){var he=matchHe();
+ if((kind==='seeker'&&!matchIsCustomer())
+  ||(kind==='employer'&&!matchIsBiz())){matchRoleBlocked();return}
  /* employer/partner-owner: candidates for each of my posts;
     seeker/partner: opportunities matching my profile. The server
     creates match rows + notifications; reload shows them. */
@@ -15409,9 +15496,7 @@ function matchChatHtml(){var he=matchHe(),id=S.match.chatId;
  var msgs=S.match.messages[id]||[];
  var myId=S.backend.user&&S.backend.user.id;
  return '<section class="card"><div class="row spread"><h3 style="margin:0">💬 '
- +(he?'שיחה פרטית':'Private chat')+'</h3>'
- +'<button class="btn soft sm" onclick="S.match.chatId=null;render()">'
- +(he?'חזרה':'Back')+'</button></div>'
+ +(he?'שיחה פרטית':'Private chat')+'</h3></div>' /* v90 global Back closes the chat */
  +'<div class="matchchat">'+(msgs.length?msgs.map(function(x){
    return '<div class="matchmsg'+(x.sender_id===myId?' mine':'')+'">'
     +'<span dir="auto">'+esc(x.body)+'</span>'
@@ -15452,12 +15537,10 @@ function matchNotificationsHtml(){var he=matchHe();
     +(n.is_read?'':'● ')+'<b dir="auto">'+esc(n.title||'')+'</b> '
     +'<span dir="auto">'+esc(n.body||'')+'</span></p>'}).join('')+'</div></details>'}
 function matchMarkRead(){matchCall('on_match_mark_notifications_read',{},null)}
-function matchMenuSheetHtml(){var he=matchHe(),tab=S.match.tab||'seeker';
+function matchMenuSheetHtml(){var he=matchHe();
+ var tab=matchAllowedTab(S.match.tab);S.match.tab=tab; /* v90 */
  var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
- var tabs=[['seeker','user',he?'מחפש עבודה':'Job seeker'],
-  ['employer','briefcase',he?'מחפש עובדים':'Hiring'],
-  ['collab','heart',he?'שיתופי פעולה':'Partnerships'],
-  ['messages','bell',he?'ההודעות שלי':'My messages']];
+ var tabs=matchTabs();
  return '<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">'
  +'<div class="row spread"><h2 style="margin:0">OPEN NOW MATCH</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
@@ -15472,18 +15555,16 @@ function matchMenuSheetHtml(){var he=matchHe(),tab=S.match.tab||'seeker';
  +'</div></div></div>'}
 function openMatchMenu(){
  document.getElementById('modal').innerHTML=matchMenuSheetHtml()}
-function setMatchTab(tab){S.match.tab=tab;S.match.chatId=null;
- closeModal();render()}
-function viewMatch(){var he=matchHe(),tab=S.match.tab||'seeker';
+function setMatchTab(tab){S.match.tab=matchAllowedTab(tab);
+ S.match.chatId=null;closeModal();render()}
+function viewMatch(){var he=matchHe();
+ var tab=matchAllowedTab(S.match.tab);S.match.tab=tab; /* v90 */
  /* v77 simple: one screen, 4 big buttons, short form, one big action.
     Same tabs, same matchFind kinds, same filters — UI only. The
     "find matches" button appears once a profile/post exists, so each
     screen has exactly one big clear action at a time. */
  var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
- var tabs=[['seeker','user',he?'מחפש עבודה':'Job seeker'],
-  ['employer','briefcase',he?'מחפש עובדים':'Hiring'],
-  ['collab','heart',he?'שיתופי פעולה':'Partnerships'],
-  ['messages','bell',he?'ההודעות שלי':'My messages']];
+ var tabs=matchTabs(); /* v90: only this account type's areas */
  var cur=tabs.filter(function(t){return t[0]===tab})[0]||tabs[0];
  /* v85: one button carries the four MATCH areas in a sheet */
  var html='<div class="matchwrap"><h2 class="sec">OPEN NOW MATCH</h2>'
@@ -15574,6 +15655,45 @@ function setView(v){if(S.ac)S.ac.open=false;
   else requireAuth({type:'view',id:v});
   return}
  if(S.gate!=='open')return;S.view=v;render();window.scrollTo(0,0)}
+/* v90 one clear Back button on every internal page, same place
+   (sticky under the top bar, start side). Only the home search
+   page, the entry page and the session-check page have no Back.
+   Back goes one level up: chat→messages, results→search page
+   (word kept), business sub-page→business inbox, open account
+   section→account, requests tab→orders, anything else→home. */
+function showBackBar(){
+ if(S.gate==='welcome'||S.gate==='checking'||S.gate==='checkfail')
+  return false;
+ if(S.mode==='app'&&S.view==='home'&&!isResultsPage())return false;
+ return true}
+function backBarHtml(){var he=S.lang==='he';
+ return '<div class="backbar"><button type="button" class="backbtn"'
+ +' onclick="goBackPage()" aria-label="'+(he?'חזרה':'Back')+'">'
+ +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+ +' stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"'
+ +' aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
+ +(he?'חזרה':'Back')+'</button></div>'}
+function goBackPage(){
+ var modal=document.getElementById('modal');
+ if(modal&&modal.innerHTML){closeModal();return}
+ if(S.mode==='app'&&S.view==='match'&&S.match&&S.match.chatId){
+  S.match.chatId=null;render();window.scrollTo(0,0);return}
+ if(S.mode==='app'&&S.view==='home'&&isResultsPage()){
+  changeSearch();return}
+ if(S.mode==='biz'&&S.bizView==='reg'&&S.simpleRegNew
+  &&ownBusinesses().length){
+  S.simpleRegNew=false;render();window.scrollTo(0,0);return}
+ if(S.mode==='biz'&&ownBusinesses().length
+  &&S.bizView&&S.bizView!=='req'){
+  S.bizView='req';S.reqTab='pending';render();
+  window.scrollTo(0,0);return}
+ if(S.mode==='app'&&S.view==='profile'&&S.acctOpen){
+  S.acctOpen='';render();window.scrollTo(0,0);return}
+ if(S.mode==='app'&&S.view==='bookings'&&S.custTab==='requests'){
+  S.custTab='orders';render();window.scrollTo(0,0);return}
+ S.mode='app';S.view='home';S.searchEditing=true;
+ if(!S.backend.token&&S.gate==='auth')S.gate='guest';
+ render();window.scrollTo(0,0)}
 function openModeMenu(){var he=S.lang==='he';
  var rows=[['biz',he?'אזור עסק':'Business area'],['sys',he?'מערכת':'System']];
  document.getElementById('modal').innerHTML=
@@ -15677,7 +15797,11 @@ function renderInner(){
  else if(S.view==='match')html=viewMatch();
  else if(S.view==='profile')html=viewProfile();
  else html=viewHome();
+ if(showBackBar())html=backBarHtml()+html; /* v90 */
  document.getElementById('main').innerHTML=html;
+ var tb=document.querySelector('.topbar');
+ if(tb)document.documentElement.style.setProperty(
+  '--topbar-h',tb.offsetHeight+'px'); /* sticky Back sits under it */
  maybeHideSplash();
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
