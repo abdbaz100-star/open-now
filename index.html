@@ -760,6 +760,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .matchform input[type=text],.matchform input[type=number],.matchform select,
 .matchform textarea{min-height:56px;font-size:17px;padding:13px 14px;border-radius:14px}
 .matchbig{width:100%;min-height:64px;font-size:20px;font-weight:900;border-radius:16px;margin-top:16px}
+/* v109: publish button turns green once both required fields
+   (כותרת + מקצוע) are filled — job (business) and opportunity
+   (customer) alike; gray (.soft) until then. */
+.matchpublish{transition:background .2s ease,color .2s ease,border-color .2s ease}
 .matchnewjob,.matchprofilebtn{margin-top:2px}
 /* v97 owner request: "פרסום משרה חדשה" opens as a bottom sheet —
    anchored to the bottom edge at every width (never centered),
@@ -777,7 +781,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @keyframes matchpostup{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes matchpostfade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
- .modal.matchpostmodal,.sheet.matchpostsheet{animation:none}}
+ .modal.matchpostmodal,.sheet.matchpostsheet{animation:none}
+ .matchpublish{transition:none}}
 .matchfind{width:100%;min-height:54px;font-size:17px;border-radius:16px;margin-top:12px}
 details.matchmore{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;
  padding:0 14px;background:var(--chip)}
@@ -14915,6 +14920,40 @@ function runSelfTests(){
   &&emp108.scrolls&&emp108.overflowY==='auto'
   &&emp108.el.className.indexOf('scrollable')>-1
   &&!!three108&&three108.rows===3&&!three108.scrolls);
+ /* v109 publish button green when both fields filled, BOTH
+    accounts: gray while כותרת or מקצוע is empty, green once
+    both are filled, gray again when one is cleared — job
+    (business) and opportunity (customer) alike. */
+ var busy109=S.match.busy;S.match.busy=false;
+ var holder109=document.createElement('div');
+ holder109.innerHTML=matchPostForm('job',true)
+  +matchPostForm('collab',true)
+  +'<button class="btn" id="ref109">x</button>';
+ document.body.appendChild(holder109);
+ var green109=getComputedStyle(
+  document.getElementById('ref109')).backgroundColor;
+ var probe109=function(kind){
+  var t=document.getElementById('mo-'+kind+'-title'),
+      p=document.getElementById('mo-'+kind+'-profession'),
+      btn=t.closest('form').querySelector('.matchpublish');
+  btn.style.transition='none';
+  var fire=function(el){el.dispatchEvent(
+   new Event('input',{bubbles:true}))};
+  var startGray=btn.classList.contains('soft');
+  t.value='333';fire(t);
+  var oneGray=btn.classList.contains('soft');
+  p.value='   ';fire(p);
+  var spacesGray=btn.classList.contains('soft');
+  p.value='333';fire(p);
+  var bothGreen=!btn.classList.contains('soft')
+   &&getComputedStyle(btn).backgroundColor===green109;
+  t.value='';fire(t);
+  var clearedGray=btn.classList.contains('soft');
+  return startGray&&oneGray&&spacesGray&&bothGreen&&clearedGray};
+ var job109=probe109('job'),collab109=probe109('collab');
+ holder109.remove();S.match.busy=busy109;
+ check('v109 פרסום ירוק כששני השדות מלאים, בשני החשבונות',
+  job109&&collab109);
  /* v101 bell counter: only truly unread count; read ones and
     pending requests never count; opening the bell or a chat
     drops the number immediately (local + server mark) */
@@ -16161,8 +16200,21 @@ function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
   if(d!==false)closeModal(); /* v107: profile sheet disappears */
   else if(btn)btn.disabled=false}); /* error: sheet stays, typed details kept */
  return false}
+/* v109 owner request, BOTH accounts: the פרסום button is gray
+   while a required field is empty and turns green the moment
+   both כותרת and מקצוע are filled (job=business,
+   opportunity=customer). Typing only toggles the class — no
+   re-render, so focus and the keyboard stay put. Clearing a
+   field turns it gray again. */
+function matchPublishReady(form,kind){
+ var t=document.getElementById('mo-'+kind+'-title'),
+     p=document.getElementById('mo-'+kind+'-profession'),
+     btn=form?form.querySelector('.matchpublish'):null;
+ if(!btn)return;
+ var ready=!!(t&&p&&t.value.trim()&&p.value.trim());
+ btn.classList.toggle('soft',!ready)}
 function matchPostForm(kind,inSheet){var he=matchHe(),job=kind==='job';
- return '<form class="'+(inSheet?'':'card ')+'matchform" onsubmit="return matchSavePost(event,\''+kind+'\')">'
+ return '<form class="'+(inSheet?'':'card ')+'matchform" oninput="matchPublishReady(this,\''+kind+'\')" onsubmit="return matchSavePost(event,\''+kind+'\')">'
  +(inSheet?'':'<h3>'+(job?(he?'פרסום משרה':'Post a job')
    :(he?'פרסום הזדמנות':'Post an opportunity'))+'</h3>')
  +matchField('mo-'+kind+'-title',he?'כותרת':'Title','',
@@ -16185,7 +16237,7 @@ function matchPostForm(kind,inSheet){var he=matchHe(),job=kind==='job';
  +'<label for="mo-'+kind+'-desc">'+(he?'תיאור':'Description')+'</label>'
  +'<textarea id="mo-'+kind+'-desc" dir="auto" maxlength="1000" rows="3"></textarea>'
  +'</div></details>'
- +'<button class="btn matchbig'+(job?'':' soft')+'"'
+ +'<button class="btn matchbig soft matchpublish"'
  +(S.match.busy?' disabled':'')+'>'+(he?'פרסום':'Publish')+'</button></form>'}
 /* v96 owner request: the job form is NOT open on the employer
    page. The page shows a "פרסום משרה חדשה" button, המשרות שלי
