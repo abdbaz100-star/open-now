@@ -2499,8 +2499,11 @@ function notify(msg){S.notifications.unshift({time:nowStr(),msg:msg,read:false})
    ההזמנות שלי and in the business updates. Opening a chat marks
    its notices read at once, so the number drops immediately. */
 function bellUnreadCount(){
+ var ms=(S.match&&S.match.matches)||[];
  return ((S.match&&S.match.notifications)||[])
-  .filter(function(n){return !n.is_read}).length}
+  .filter(function(n){return !n.is_read&&!ms.some(function(m){
+   return m.id===n.match_id&&m.post_kind==='collab'})}).length}
+ /* v110: deleted-area notices never count on the bell */
 function matchNotifKey(n){return n.id||((n.match_id||'')+'|'
  +(n.kind||'')+'|'+(n.created_at||'')+'|'+(n.title||''))}
 /* Session watermark: notifications the user already opened/read.
@@ -6828,7 +6831,7 @@ function bellUnreadTargets(){
   if(n.is_read||!n.match_id)return;
   var m=((S.match&&S.match.matches)||[])
    .filter(function(x){return x.id===n.match_id})[0];
-  if(!m)return;
+  if(!m||m.post_kind==='collab')return; /* v110 deleted */
   if(!byId[m.id]){byId[m.id]={m:m,msg:0,at:0};order.push(byId[m.id])}
   if(n.kind==='new_message')byId[m.id].msg++;
   byId[m.id].at=Math.max(byId[m.id].at,matchTs(n.created_at))});
@@ -14549,28 +14552,33 @@ function runSelfTests(){
  S.match.tab='employer';
  var mCustHtml=viewMatch(),mCustMenu=matchMenuSheetHtml(),
   mCustEntry=matchEntryHtml();
- var mCustOk=S.match.tab==='seeker'
+ var mCustOk=S.match.tab==='seeker'&&matchTabs().length===1
   &&mCustMenu.indexOf('מחפש עבודה')>-1
   &&mCustMenu.indexOf('מחפש עובדים')<0
   &&mCustHtml.indexOf('מחפש עובדים')<0
-  &&mCustEntry.indexOf('עובדים')<0
-  &&mCustMenu.indexOf('שיתופי פעולה')>-1
+  &&mCustEntry.indexOf('מחפש עבודה')>-1
+  &&mCustMenu.indexOf('שיתופי פעולה')<0 /* v110 deleted */
+  &&mCustHtml.indexOf('שיתופי פעולה')<0
+  &&mCustEntry.indexOf('שיתופי פעולה')<0
   &&mCustMenu.indexOf('ההודעות שלי')<0; /* v99 */
  /* v90: business owner never sees "מחפש עבודה", tab corrected */
  S.backend.role='business_owner';S.backend.accountType='business';
  S.match.tab='seeker';
  var mHtml=viewMatch(),mBizMenu=matchMenuSheetHtml(),
   mBizEntry=matchEntryHtml();
- var mBizOk=S.match.tab==='employer'
+ var mBizOk=S.match.tab==='employer'&&matchTabs().length===1
   &&mBizMenu.indexOf('מחפש עובדים')>-1
   &&mBizMenu.indexOf('מחפש עבודה')<0
   &&mHtml.indexOf('מחפש עבודה')<0
-  &&mBizEntry.indexOf('עבודה')<0
-  &&mBizMenu.indexOf('שיתופי פעולה')>-1
+  &&mBizEntry.indexOf('מחפש עובדים')>-1
+  &&mBizMenu.indexOf('שיתופי פעולה')<0 /* v110 deleted */
+  &&mHtml.indexOf('שיתופי פעולה')<0
+  &&mBizEntry.indexOf('שיתופי פעולה')<0
   &&mBizMenu.indexOf('ההודעות שלי')<0; /* v99 */
- check('v90 MATCH הפרדת תפקידים: בעל עסק בלי מחפש עבודה, לקוח בלי מחפש עובדים',
+ check('v90/v110 MATCH: בעל עסק רק מחפש עובדים, לקוח רק מחפש עבודה, בלי שיתופי פעולה',
   mCustOk&&mBizOk
-  &&mHtml.indexOf('openMatchMenu()')>-1&&mHtml.indexOf('matchtabs')<0
+  &&mHtml.indexOf('openMatchMenu()')<0&&mHtml.indexOf('matchmenubtn')<0
+  &&mHtml.indexOf('matchtabs')<0
   &&mHtml.indexOf('ADDENDUM 19')>-1&&mHtml.indexOf('לא נשמר')>-1);
  S.backend.role=mRole0;S.backend.accountType=mType0;S.match.tab='seeker';
  S.match.tab='employer';S.match.chatId='chat90';goBackPage();
@@ -14765,29 +14773,38 @@ function runSelfTests(){
  S.match.matches=[];S.match.messages={};S.match.notifications=notif92;
  S.match.chatId=null;S.match.chatLoading=null;S.match.tab='employer';
  check('v94 תיקון נתונים: הודעות חשמלאי רק תחת חשמלאי, נהג נקי ונפרד',v94ok);
- /* v98: MATCH menu drops down under the bar; outside tap closes,
-    arrow again closes, never a bottom-sheet modal */
- S.mode='app';S.view='match';S.match.menuOpen=false;render();
- var v98menu=matchMenuSheetHtml();
- var v98ok=v98menu.indexOf('matchmenudrop')>-1
-  &&v98menu.indexOf('class="modal"')<0
-  &&!!document.getElementById('matchmenuwrap')
-  &&!document.getElementById('matchmenudrop');
- openMatchMenu();
- v98ok=v98ok&&!!document.getElementById('matchmenudrop')
-  &&document.getElementById('matchmenubtn')
-    .getAttribute('aria-expanded')==='true'
-  &&document.getElementById('matchmenuwrap')
-    .contains(document.getElementById('matchmenudrop'));
- document.getElementById('main')
-  .dispatchEvent(new MouseEvent('click',{bubbles:true}));
- v98ok=v98ok&&!document.getElementById('matchmenudrop')
-  &&document.getElementById('matchmenubtn')
-    .getAttribute('aria-expanded')==='false';
- openMatchMenu();openMatchMenu(); /* arrow again -> closes */
- v98ok=v98ok&&!document.getElementById('matchmenudrop')
-  &&!S.match.menuOpen;
- check('v98 תפריט MATCH יורד מתחת לשורה, לחיצה בחוץ סוגרת',v98ok);
+ /* v110: שיתופי פעולה deleted from BOTH accounts — exactly one
+    MATCH area per account, shown as a static bar: no dropdown
+    arrow, no menu button, a leftover collab tab is corrected,
+    and the deleted partner/collab forms render nothing */
+ var role110=S.backend.role,type110=S.backend.accountType;
+ S.mode='app';S.view='match';S.match.menuOpen=false;S.match.chatId=null;
+ S.backend.role='business_owner';S.backend.accountType='business';
+ S.match.tab='collab';
+ var page110b=viewMatch();render();
+ var v110ok=S.match.tab==='employer'&&matchTabs().length===1
+  &&page110b.indexOf('מחפש עובדים')>-1
+  &&page110b.indexOf('שיתופי פעולה')<0
+  &&page110b.indexOf('matchmenubtn')<0
+  &&page110b.indexOf('ofchev')<0
+  &&!document.getElementById('matchmenubtn')
+  &&matchEntryHtml().indexOf('שיתופי פעולה')<0;
+ openMatchMenu(); /* no menu left to open */
+ v110ok=v110ok&&!document.getElementById('matchmenudrop')
+  &&matchPostForm('collab',true)===''
+  &&matchProfileForm('partner',true)==='';
+ S.backend.role='customer';S.backend.accountType='customer';
+ S.match.tab='collab';
+ var page110c=viewMatch();render();
+ v110ok=v110ok&&S.match.tab==='seeker'&&matchTabs().length===1
+  &&page110c.indexOf('מחפש עבודה')>-1
+  &&page110c.indexOf('שיתופי פעולה')<0
+  &&page110c.indexOf('matchmenubtn')<0
+  &&page110c.indexOf('ofchev')<0
+  &&matchEntryHtml().indexOf('שיתופי פעולה')<0;
+ S.backend.role=role110;S.backend.accountType=type110;
+ S.match.tab='employer';S.match.menuOpen=false;
+ check('v110 שיתופי פעולה נמחקו משני החשבונות, אזור אחד בלי תפריט',v110ok);
  /* v99: no "ההודעות שלי" in the top MATCH menu (messages are on
     the page), no notifications list on the page — the top bell
     carries MATCH notifications + mark-read */
@@ -14920,14 +14937,13 @@ function runSelfTests(){
   &&emp108.scrolls&&emp108.overflowY==='auto'
   &&emp108.el.className.indexOf('scrollable')>-1
   &&!!three108&&three108.rows===3&&!three108.scrolls);
- /* v109 publish button green when both fields filled, BOTH
-    accounts: gray while כותרת or מקצוע is empty, green once
-    both are filled, gray again when one is cleared — job
-    (business) and opportunity (customer) alike. */
+ /* v109 publish button green when both fields filled: gray
+    while כותרת or מקצוע is empty, green once both are filled,
+    gray again when one is cleared (job form, business account;
+    the customer collab publish form was deleted in v110). */
  var busy109=S.match.busy;S.match.busy=false;
  var holder109=document.createElement('div');
  holder109.innerHTML=matchPostForm('job',true)
-  +matchPostForm('collab',true)
   +'<button class="btn" id="ref109">x</button>';
  document.body.appendChild(holder109);
  var green109=getComputedStyle(
@@ -14950,10 +14966,10 @@ function runSelfTests(){
   t.value='';fire(t);
   var clearedGray=btn.classList.contains('soft');
   return startGray&&oneGray&&spacesGray&&bothGreen&&clearedGray};
- var job109=probe109('job'),collab109=probe109('collab');
+ var job109=probe109('job');
  holder109.remove();S.match.busy=busy109;
- check('v109 פרסום ירוק כששני השדות מלאים, בשני החשבונות',
-  job109&&collab109);
+ check('v109 פרסום ירוק כששני השדות מלאים (פרסום משרה בעסק)',
+  job109);
  /* v101 bell counter: only truly unread count; read ones and
     pending requests never count; opening the bell or a chat
     drops the number immediately (local + server mark) */
@@ -15994,7 +16010,7 @@ function applyAds(rows,actionRows){ /* server rows -> local DISCOVER state */
 
 
 /* ---------- OPEN NOW MATCH (v66): independent center ----------
-   People / employers / partners matching with mutual consent.
+   People / employers matching with mutual consent.
    Own screens, own data (on_match_* tables, ADDENDUM 19), own
    permissions. The existing search page, search engine, results
    and centers are untouched; the only home-screen change is one
@@ -16015,9 +16031,12 @@ function matchHe(){return S.lang==='he'}
    not in the MATCH menu, not on the home card, not as the active
    tab, and the matching save/find actions are blocked too. While
    the role is still unknown (guest / profile loading) neither
-   label is shown. Partnerships stay for both. v99: no "ההודעות
-   שלי" in the top menu — the messages already live on the page
-   itself (employer page list, seeker/collab chat rectangles),
+   label is shown. v110 (owner: "למחוק שיתופי פעולה משני
+   החשבונות"): partnerships are deleted from BOTH accounts —
+   customer keeps only מחפש עבודה, business only מחפש עובדים,
+   one area each, so the MATCH bar is static with no menu.
+   v99: no "ההודעות שלי" in the top menu — the messages already
+   live on the page itself (employer/seeker page lists),
    and no notifications list anywhere (v104): the top bell only
    jumps to the unread message with a gentle flash. */
 function matchIsBiz(){return isBizAccount()}
@@ -16028,15 +16047,13 @@ function matchTabs(){var he=matchHe(),tabs=[];
   tabs.push(['seeker','user',he?'מחפש עבודה':'Job seeker']);
  if(matchIsBiz())
   tabs.push(['employer','briefcase',he?'מחפש עובדים':'Hiring']);
- tabs.push(['collab','heart',he?'שיתופי פעולה':'Partnerships']);
- return tabs} /* v99: messages are on the page, not in the menu */
+ return tabs} /* v110: no partnerships tab in either account */
 /* v99: the area a chat belongs to — opening a chat lands on that
    area's page (Back returns to its message list), no messages tab */
-function matchAreaOf(m){return m&&m.post_kind==='collab'?'collab'
- :m&&m.role==='post'?'employer':'seeker'}
+function matchAreaOf(m){return m&&m.role==='post'?'employer':'seeker'}
 function matchAllowedTab(tab){var tabs=matchTabs();
  for(var i=0;i<tabs.length;i++)if(tabs[i][0]===tab)return tab;
- return tabs[0][0]} /* biz→employer, customer→seeker, unknown→collab */
+ return tabs.length?tabs[0][0]:''} /* biz→employer, customer→seeker, unknown→none yet */
 function matchRoleBlocked(){toast(matchHe()
  ?'האזור הזה לא זמין בסוג החשבון שלך.'
  :'This area is not available for your account type.')}
@@ -16087,10 +16104,10 @@ function matchNextStatus(myDecision,otherDecision,current){
 function matchCanChat(m){return !!m&&m.status==='accepted'
  &&m.my_decision==='accepted'&&m.other_decision==='accepted'}
 function matchEntryHtml(){var he=matchHe();
- var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
- var sub=matchIsBiz()?(he?'עובדים · שיתופי פעולה':'Workers · Partnerships')
-  :matchIsCustomer()?(he?'עבודה · שיתופי פעולה':'Jobs · Partnerships')
-  :(he?'שיתופי פעולה':'Partnerships'); /* v90: role not known yet */
+ var unread=bellUnreadCount();
+ var sub=matchIsBiz()?(he?'מחפש עובדים':'Hiring')
+  :matchIsCustomer()?(he?'מחפש עבודה':'Job seeker')
+  :(he?'עבודה':'Jobs'); /* v110: one area per account, no partnerships */
  return '<section class="matchentry" aria-label="OPEN NOW MATCH">'
  +'<button type="button" class="matchentrybtn" onclick="openMatch()">'
  +'<span class="matchentryic" aria-hidden="true">'+dsIcon('heart')+'</span>'
@@ -16111,8 +16128,21 @@ function matchLoad(){if(isGuest()||S.match.busy)return Promise.resolve();
  return ON_BACKEND.rpc('on_match_my',{}).then(function(d){
   S.match.busy=false;S.match.loaded=true;
   S.match.server={state:'ok',error:''};
-  d=d||{};S.match.profiles=d.profiles||[];S.match.posts=d.posts||[];
-  S.match.matches=d.matches||[];S.match.notifications=d.notifications||[];
+  d=d||{};
+  /* v110: שיתופי פעולה deleted from both accounts — partner
+     profiles, collab posts/matches and their notices are
+     dropped here so they cannot surface anywhere in the UI */
+  var collabIds={};
+  (d.matches||[]).forEach(function(m){
+   if(m.post_kind==='collab')collabIds[m.id]=1});
+  S.match.profiles=(d.profiles||[]).filter(function(x){
+   return x.kind!=='partner'});
+  S.match.posts=(d.posts||[]).filter(function(x){
+   return x.kind!=='collab'});
+  S.match.matches=(d.matches||[]).filter(function(x){
+   return x.post_kind!=='collab'});
+  S.match.notifications=(d.notifications||[]).filter(function(n){
+   return !collabIds[n.match_id]});
   applyMatchReadKeys(); /* v101: read stays read across refresh */
   if(S.view==='match')render();
   else if(S.mode==='app'&&S.view==='home'&&!isResultsPage()){
@@ -16148,12 +16178,11 @@ function matchField(id,label,val,ph,req){return '<label for="'+id+'">'+label
  +(req?' *':'')+'</label><input type="text" id="'+id+'" dir="auto" maxlength="300"'
  +' value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'"'+(req?' required':'')+'>'}
 function matchProfileForm(kind,inSheet){var he=matchHe(),p=matchProfile(kind)||{};
- var seeker=kind==='seeker';
+ if(kind!=='seeker')return ''; /* v110: partner profile deleted */
  return '<form class="'+(inSheet?'':'card ')+'matchform" onsubmit="return matchSaveProfile(event,\''+kind+'\')">'
  +(inSheet?'':'<h3>'+(he?'הפרופיל שלי':'My profile')+'</h3>')
  +matchField('mp-'+kind+'-title',he?'כותרת':'Title',p.title,
-   seeker?(he?'לדוגמה: חשמלאי מוסמך':'e.g. Certified electrician')
-         :(he?'לדוגמה: יזם בתחום המזון':'e.g. Food-sector entrepreneur'),true)
+   he?'לדוגמה: חשמלאי מוסמך':'e.g. Certified electrician',true)
  +matchField('mp-'+kind+'-profession',he?'מקצוע':'Profession',
    p.profession,'',true)
  +'<details class="matchmore"><summary>'+(he?'עוד פרטים (לא חובה)':'More details (optional)')
@@ -16163,10 +16192,8 @@ function matchProfileForm(kind,inSheet){var he=matchHe(),p=matchProfile(kind)||{
  +'<label for="mp-'+kind+'-exp">'+(he?'ניסיון (שנים)':'Experience (years)')+'</label>'
  +'<input type="number" id="mp-'+kind+'-exp" min="0" max="70" value="'
  +(p.experience_years||0)+'">'
- +(seeker?matchField('mp-'+kind+'-edu',he?'השכלה':'Education',p.education)
-   +matchField('mp-'+kind+'-cert',he?'הסמכות':'Certifications',p.certifications)
-   :matchField('mp-'+kind+'-seeking',he?'מה אני מחפש':'What I am looking for',
-     p.seeking,he?'שותף, ספק, משקיע…':'Partner, supplier, investor…'))
+ +matchField('mp-'+kind+'-edu',he?'השכלה':'Education',p.education)
+ +matchField('mp-'+kind+'-cert',he?'הסמכות':'Certifications',p.certifications)
  +matchField('mp-'+kind+'-area',he?'אזור':'Area',p.area,
    he?'לדוגמה: באר שבע והסביבה':'e.g. Beersheba area')
  +'<label for="mp-'+kind+'-mode">'+(he?'אופן עבודה':'Work mode')+'</label>'
@@ -16181,7 +16208,7 @@ function matchProfileForm(kind,inSheet){var he=matchHe(),p=matchProfile(kind)||{
  +(he?'בלי שם ובלי טלפון — קשר רק באישור שני הצדדים.'
    :'No name or phone — contact only after both sides approve.')+'</p></form>'}
 function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
- if(kind==='seeker'&&!matchIsCustomer()){matchRoleBlocked();return false}
+ if(kind!=='seeker'||!matchIsCustomer()){matchRoleBlocked();return false}
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
  var title=v('mp-'+kind+'-title'),prof=v('mp-'+kind+'-profession');
  if(!title||!prof){toast(he?'צריך כותרת ומקצוע.':'Title and profession are required.');
@@ -16214,12 +16241,11 @@ function matchPublishReady(form,kind){
  var ready=!!(t&&p&&t.value.trim()&&p.value.trim());
  btn.classList.toggle('soft',!ready)}
 function matchPostForm(kind,inSheet){var he=matchHe(),job=kind==='job';
+ if(!job)return ''; /* v110: collab opportunity post deleted */
  return '<form class="'+(inSheet?'':'card ')+'matchform" oninput="matchPublishReady(this,\''+kind+'\')" onsubmit="return matchSavePost(event,\''+kind+'\')">'
- +(inSheet?'':'<h3>'+(job?(he?'פרסום משרה':'Post a job')
-   :(he?'פרסום הזדמנות':'Post an opportunity'))+'</h3>')
+ +(inSheet?'':'<h3>'+(he?'פרסום משרה':'Post a job')+'</h3>')
  +matchField('mo-'+kind+'-title',he?'כותרת':'Title','',
-   job?(he?'לדוגמה: דרוש נהג גרר':'e.g. Tow driver wanted')
-      :(he?'לדוגמה: מחפש שותף למסעדה':'e.g. Partner wanted for a restaurant'),true)
+   he?'לדוגמה: דרוש נהג גרר':'e.g. Tow driver wanted',true)
  +matchField('mo-'+kind+'-profession',he?'מקצוע':'Profession','','',true)
  +'<details class="matchmore"><summary>'+(he?'עוד פרטים (לא חובה)':'More details (optional)')
  +'</summary><div class="matchmorebody">'
@@ -16229,10 +16255,8 @@ function matchPostForm(kind,inSheet){var he=matchHe(),job=kind==='job';
  +matchField('mo-'+kind+'-area',he?'מיקום':'Location','')
  +'<label for="mo-'+kind+'-mode">'+(he?'אופן עבודה':'Work mode')+'</label>'
  +'<select id="mo-'+kind+'-mode">'+matchWorkModes('any')+'</select>'
- +(job?matchField('mo-'+kind+'-salary',he?'שכר':'Salary','',
+ +matchField('mo-'+kind+'-salary',he?'שכר':'Salary','',
      he?'לדוגמה: 9,000–11,000 ₪':'e.g. 9,000–11,000 ILS')
-   :matchField('mo-'+kind+'-ptype',he?'סוג שותף מבוקש':'Partner type wanted','',
-     he?'שותף עסקי / ספק / משקיע / יזם':'Business partner / supplier / investor / entrepreneur'))
  +matchField('mo-'+kind+'-cond',he?'תנאים':'Conditions','')
  +'<label for="mo-'+kind+'-desc">'+(he?'תיאור':'Description')+'</label>'
  +'<textarea id="mo-'+kind+'-desc" dir="auto" maxlength="1000" rows="3"></textarea>'
@@ -16256,7 +16280,7 @@ function matchPostBackdropClick(ev){
  if(_matchPostDownOutside&&ev.target===ev.currentTarget)closeModal();
  _matchPostDownOutside=false}
 function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
- if(job&&!matchIsBiz()){matchRoleBlocked();return}
+ if(kind!=='job'||!matchIsBiz()){matchRoleBlocked();return}
  _matchPostDownOutside=false;
  document.getElementById('modal').innerHTML=
  '<div class="modal matchpostmodal"'
@@ -16264,12 +16288,10 @@ function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
  +' onclick="matchPostBackdropClick(event)">'
  +'<div class="sheet matchpostsheet" role="dialog" aria-modal="true"'
  +' tabindex="-1"'
- +' aria-label="'+(job?(he?'פרסום משרה חדשה':'Post a new job')
-   :(he?'פרסום הזדמנות':'Post an opportunity'))+'">'
+ +' aria-label="'+(he?'פרסום משרה חדשה':'Post a new job')+'">'
  +'<div class="matchpostgrab" aria-hidden="true"></div>'
  +'<div class="row spread"><h2 style="margin:0">'
- +(job?(he?'פרסום משרה חדשה':'Post a new job')
-   :(he?'פרסום הזדמנות':'Post an opportunity'))+'</h2>'
+ +(he?'פרסום משרה חדשה':'Post a new job')+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')
  +'">✕</button></div>'
  +matchPostForm(kind,true)
@@ -16288,7 +16310,7 @@ function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
    same bottom sheet as פרסום משרה חדשה (outside tap closes,
    taps inside never do); saving closes the sheet. */
 function openMatchProfileForm(kind){var he=matchHe();
- if(kind==='seeker'&&!matchIsCustomer()){matchRoleBlocked();return}
+ if(kind!=='seeker'||!matchIsCustomer()){matchRoleBlocked();return}
  _matchPostDownOutside=false;
  document.getElementById('modal').innerHTML=
  '<div class="modal matchpostmodal"'
@@ -16309,7 +16331,7 @@ function openMatchProfileForm(kind){var he=matchHe();
  if(sheet)sheet.focus({preventScroll:true})}
 function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
  if(S.match.busy)return false;
- if(kind==='job'&&!matchIsBiz()){matchRoleBlocked();return false}
+ if(kind!=='job'||!matchIsBiz()){matchRoleBlocked();return false}
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
  var title=v('mo-'+kind+'-title'),prof=v('mo-'+kind+'-profession');
  if(!title||!prof){toast(he?'צריך כותרת ומקצוע.':'Title and profession are required.');
@@ -16331,13 +16353,15 @@ function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
  return false}
 function matchFind(kind){var he=matchHe();
  if((kind==='seeker'&&!matchIsCustomer())
-  ||(kind==='employer'&&!matchIsBiz())){matchRoleBlocked();return}
- /* employer/partner-owner: candidates for each of my posts;
-    seeker/partner: opportunities matching my profile. The server
-    creates match rows + notifications; reload shows them. */
- if(kind==='employer'||kind==='collab-post'){
-  var posts=matchPosts(kind==='employer'?'job':'collab');
-  if(!posts.length){toast(he?'קודם מפרסמים משרה/הזדמנות.':'Publish a post first.');
+  ||(kind==='employer'&&!matchIsBiz())
+  ||(kind!=='seeker'&&kind!=='employer')){matchRoleBlocked();return}
+ /* employer: candidates for each of my job posts; seeker:
+    opportunities matching my profile. The server creates
+    match rows + notifications; reload shows them.
+    v110: collab kinds are deleted and blocked above. */
+ if(kind==='employer'){
+  var posts=matchPosts('job');
+  if(!posts.length){toast(he?'קודם מפרסמים משרה.':'Publish a job first.');
    return}
   var chain=Promise.resolve();
   posts.forEach(function(p){chain=chain.then(function(){
@@ -16477,7 +16501,8 @@ function matchChatListHtml(chats){
    does the same in on_match_messages_list (ADDENDUM 22), so the
    rows stay gone after a reload too. */
 function matchUnreadChats(){return (S.match.matches||[])
- .filter(function(m){return matchCanChat(m)&&matchChatUnread(m)>0})
+ .filter(function(m){return m.post_kind!=='collab'
+  &&matchCanChat(m)&&matchChatUnread(m)>0}) /* v110 deleted */
  .sort(function(a,b){return matchChatTime(b)-matchChatTime(a)})}
 function homeUnreadHtml(){if(isGuest())return '';
  var chats=matchUnreadChats();if(!chats.length)return '';
@@ -16564,6 +16589,8 @@ function matchOpenChat(id){
  var m=(S.match.matches||[]).filter(function(x){return x.id===id})[0];
  if(!m){toast(matchHe()?'ההתאמה לא נמצאה — מרענן.':'Match not found — refreshing.');
   matchLoad();return}
+ if(m.post_kind==='collab'){toast(matchHe()
+  ?'האזור הזה נמחק.':'This area was deleted.');return} /* v110 */
  var switching=S.match.chatId!==id;
  S.mode='app';S.view='match'; /* v93: direct from home too */
  S.match.tab=matchAreaOf(m);S.match.chatId=id; /* v99 */
@@ -16657,6 +16684,7 @@ function closeMatchMenu(){if(S.match)S.match.menuOpen=false;
  var btn=document.getElementById('matchmenubtn');
  if(btn)btn.setAttribute('aria-expanded','false')}
 function openMatchMenu(){
+ if(matchTabs().length<=1)return; /* v110: one area, static bar */
  if(S.match.menuOpen||document.getElementById('matchmenudrop')){
   closeMatchMenu();return} /* arrow again -> closes */
  var wrap=document.getElementById('matchmenuwrap');
@@ -16679,28 +16707,34 @@ function setMatchTab(tab){S.match.tab=matchAllowedTab(tab);
  S.match.chatId=null;S.match.menuOpen=false;closeModal();render()}
 function viewMatch(){var he=matchHe();
  var tab=matchAllowedTab(S.match.tab);S.match.tab=tab; /* v90 */
- /* v77 simple: one screen, 4 big buttons, short form, one big action.
-    Same tabs, same matchFind kinds, same filters — UI only.
-    v102/v107: employer + seeker pages show ההודעות שלי on top
-    with the action below and no "מצא התאמות"; collab keeps it. */
- var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
- var tabs=matchTabs(); /* v90: only this account type's areas */
- var cur=tabs.filter(function(t){return t[0]===tab})[0]||tabs[0];
- /* v85: one button carries the MATCH areas; v98: it drops down
-    as a menu window under this bar, outside tap closes it */
- var menuOpen=!!S.match.menuOpen;
+ /* v102/v107: employer + seeker pages show ההודעות שלי on top
+    with the action below and no "מצא התאמות".
+    v110: שיתופי פעולה deleted from both accounts — exactly one
+    area per account, so the MATCH bar is a static label with
+    no dropdown arrow and no menu. */
+ var unread=bellUnreadCount();
+ var tabs=matchTabs(); /* v90/v110: only this account's one area */
+ var cur=tabs.filter(function(t){return t[0]===tab})[0]||tabs[0]
+  ||['','',he?'עבודה':'Jobs']; /* role not known yet */
+ var menuOpen=tabs.length>1&&!!S.match.menuOpen;
+ var barLabel='<span class="ofmain"><small>MATCH</small><b>'+cur[2]
+  +(unread?' · '+unread+' '+(he?'הודעות חדשות':'new messages'):'')
+  +'</b></span>';
+ var barIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
+  +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
  var html='<div class="matchwrap"><h2 class="sec">OPEN NOW MATCH</h2>'
  +'<div class="matchmenuwrap'+(menuOpen?' open':'')+'" id="matchmenuwrap">'
- +'<div class="ordbar"><button type="button" class="ordfilter" id="matchmenubtn"'
- +' onclick="openMatchMenu()" aria-haspopup="menu"'
- +' aria-expanded="'+(menuOpen?'true':'false')+'"'
- +' aria-controls="matchmenudrop" aria-label="MATCH">'
- +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
- +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
- +'<span class="ofmain"><small>MATCH</small><b>'+cur[2]
- +(unread?' · '+unread+' '+(he?'הודעות חדשות':'new messages'):'')
- +'</b></span><span class="ofchev" aria-hidden="true">▾</span></button></div>'
- +(menuOpen?matchMenuSheetHtml():'')+'</div>';
+ +(tabs.length>1
+  ?'<div class="ordbar"><button type="button" class="ordfilter" id="matchmenubtn"'
+   +' onclick="openMatchMenu()" aria-haspopup="menu"'
+   +' aria-expanded="'+(menuOpen?'true':'false')+'"'
+   +' aria-controls="matchmenudrop" aria-label="MATCH">'
+   +barIcon+barLabel
+   +'<span class="ofchev" aria-hidden="true">▾</span></button></div>'
+   +(menuOpen?matchMenuSheetHtml():'')
+  :'<div class="ordbar"><div class="ordfilter" style="cursor:default"'
+   +' aria-label="MATCH">'+barIcon+barLabel+'</div></div>')
+ +'</div>';
  if(S.match.server.state==='pending')
   html+='<div class="slimbar"><b>'+(he
    ?'MATCH ממתין להפעלה בשרת — עדיין לא נשמר ולא נשלח.'
@@ -16712,9 +16746,6 @@ function viewMatch(){var he=matchHe();
    +(he?'נסה שוב':'Retry')+'</button></div>';
  else if(!S.match.loaded)
   html+='<div class="slimbar"><b>'+(he?'טוען…':'Loading…')+'</b></div>';
- function findBtn(kind,label){
-  return '<button type="button" class="matchfindlink"'
-   +' onclick="matchFind(\''+kind+'\')">'+label+'</button>'}
  /* v99: an open chat replaces the area page; Back returns to the
     area page where the messages already are. No notifications
     list here — the top bell carries them. */
@@ -16750,22 +16781,6 @@ function viewMatch(){var he=matchHe();
      :'<p class="small mut" style="margin:6px 0">'
        +(he?'עדיין לא פורסמו משרות.':'No job posts yet.')+'</p>')
    +'</section>';
- }else if(tab==='collab'){
-  html+=matchProfileForm('partner');
-  if(matchProfile('partner'))
-   html+=findBtn('collab',he?'מצא התאמות':'Find matches');
-  var cposts=matchPosts('collab');
-  html+='<details class="matchmore" style="background:var(--card)">'
-   +'<summary>'
-   +(cposts.length?(he?'פרסום הזדמנות נוספת':'Post another opportunity')
-     :(he?'פרסום הזדמנות (לא חובה)':'Post an opportunity (optional)'))
-   +'</summary><div class="matchmorebody">'+matchPostForm('collab')
-   +(cposts.length?findBtn('collab-post',
-      he?'מצא שותפים לפרסומים שלי':'Find partners for my posts'):'')
-   +'</div></details>'
-  +'<div style="height:14px"></div>'
-  +matchListHtml(function(m){return m.post_kind==='collab'},
-   'אין התאמות עדיין.','No matches yet.');
  }
  return html+'</div>'}
 
