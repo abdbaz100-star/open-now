@@ -634,6 +634,14 @@ body.home-wolt .searchbox .iconbtn{width:46px;height:46px}
 .resmeta{color:var(--mut);font-size:14.5px;margin-top:2px;line-height:1.5}
 .resactions{display:flex;gap:8px;margin-top:9px}
 .resactions .btn{min-height:46px}
+/* v117 (owner, marked on screenshot): the message-to-owner button
+   sits in the result card under the thumbnail — the empty spot he
+   circled — on every card, free slots or not. */
+.thumbcol{display:flex;flex-direction:column;gap:8px;flex:none;width:64px}
+.thumbcol .thumb{width:64px;height:64px}
+.msgbtn{flex-direction:column;gap:2px;width:64px;min-height:54px;padding:8px 2px;
+ font-size:13.5px;line-height:1.15}
+.msgbtn svg{width:20px;height:20px}
 .ressec{margin:14px 0 8px;font-size:17px;font-weight:900}
 
 /* v50 account page, simplified: one short list — personal details,
@@ -2250,9 +2258,18 @@ function applySmsSettings(d){ /* honest provider status: settings alone never
  if(S.sms.provider==='sent')return;
  if(!phoneOn||!prov||prov==='none'){S.sms.provider='missing';S.sms.providerName=''}
  else{S.sms.provider='configured';S.sms.providerName=prov}}
+var smsProbeInFlight=null;
 function checkSmsProvider(){if(!ON_BACKEND.configured())return Promise.resolve();
- return ON_BACKEND.smsSettings().then(function(d){applySmsSettings(d);render()},
-  function(){/* probe failed (offline/blocked): status stays unverified */})}
+ /* v116: entry/auth transitions called this several times at once,
+    firing duplicate /auth/v1/settings probes (and renders). Calls
+    during a probe share it; the next call after it settles probes
+    fresh, so provider status is never cached stale. */
+ if(smsProbeInFlight)return smsProbeInFlight;
+ smsProbeInFlight=ON_BACKEND.smsSettings().then(function(d){
+  smsProbeInFlight=null;applySmsSettings(d);render()},
+  function(){smsProbeInFlight=null;
+   /* probe failed (offline/blocked): status stays unverified */});
+ return smsProbeInFlight}
 function smsProviderBadge(he){var p=S.sms.provider;
  if(p==='sent')return '<span class="badge">✓ '+(he?'קוד נשלח בפועל דרך Supabase בהפעלה זו':'A code was actually sent via Supabase in this session')+'</span>';
  if(p==='configured')return '<span class="badge demo">◐ '+(he?'Supabase מדווח על ספק SMS ('+esc(S.sms.providerName)+') — שליחה בפועל טרם אומתה כאן':'Supabase reports an SMS provider ('+esc(S.sms.providerName)+') — a real send is not verified here yet')+'</span>';
@@ -5374,13 +5391,40 @@ function placeName(pl){ /* unnamed listings are not displayed at all */
  if(pl.name)return pl.name;
  return pl.cat?cat(pl.cat)[S.lang]:(S.lang==='he'?'עסק בקרבתך':'Business near you')}
 function navUrl(lat,lon){return 'https://www.google.com/maps/dir/?api=1&destination='+lat+','+lon}
+function msgBtnHtml(onclick,guest,external){var he=S.lang==='he';
+ return '<button type="button" class="btn '+(external?'ghost ':'')+'msgbtn" onclick="'+onclick+'" aria-label="'
+ +(he?'הודעה לבעל העסק':'Message the business owner')
+ +(external?(he?' — העסק לא מחובר ל־OPEN NOW':' — business not connected to OPEN NOW'):'')
+ +(guest?(he?' — אחרי הרשמה':' — after registration'):'')+'">'
+ +dsIcon('chat')+(guest?dsIcon('lock'):'')
+ +'<span>'+(he?'הודעה':'Message')+'</span></button>'}
+function openPlaceMessage(id){ /* external listing: no owner account in
+   OPEN NOW, so no message can be delivered — say so honestly and
+   offer call/navigate instead of faking a send */
+ if(!requireAuth({type:'place',id:id}))return;
+ var pl=null;S.local.places.forEach(function(x){if(x.id===id)pl=x});if(!pl)return;
+ var he=S.lang==='he';
+ document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()">'
+ +'<div class="sheet" role="dialog" aria-modal="true">'
+ +'<div class="row spread"><h2 style="margin:0">💬 '+(he?'הודעה לבעל העסק':'Message the business owner')+'</h2>'
+ +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
+ +'<p><b dir="auto">'+esc(placeTitle(pl))+'</b></p>'
+ +'<p><span class="badge warn">'+(he?'לא מחובר ל־OPEN NOW':'Not connected to OPEN NOW')+'</span></p>'
+ +'<p class="mut">'+(he?'העסק הזה רשום במאגר החיצוני ואין לו חשבון ב־OPEN NOW, לכן אי אפשר לשלוח לו הודעה דרך המערכת כרגע. אפשר להתקשר אליו ישירות או לנווט אליו.'
+   :'This business is listed in the external database and has no OPEN NOW account, so a message cannot be sent to it here right now. You can call it directly or navigate to it.')+'</p>'
+ +'<div class="row">'
+ +(pl.phone?'<a class="btn" style="text-decoration:none" href="tel:'+esc(pl.phone.replace(/[^+0-9]/g,''))+'">📞 '+(he?'התקשר':'Call')+'</a>':'')
+ +'<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+navUrl(pl.lat,pl.lon)+'">🧭 '+(he?'ניווט':'Navigate')+'</a>'
+ +'</div></div></div>'}
 function placeCard(pl){var he=S.lang==='he';
  var meta=[];
  if(pl.cat&&placeTitle(pl).indexOf(cat(pl.cat)[S.lang])<0)meta.push(esc(cat(pl.cat)[S.lang]));
  if(!isGuest()&&pl.address)meta.push(esc(pl.address));
  if(pl.hours)meta.push(esc(pl.hours));
  if(!isGuest()&&pl.phone)meta.push(esc(pl.phone));
- return '<article class="card result">'+thumbHtml(pl.cat||'',pl.image||'')
+ return '<article class="card result"><div class="thumbcol">'+thumbHtml(pl.cat||'',pl.image||'')
+ +msgBtnHtml(isGuest()?"requireAuth({type:'place',id:'"+pl.id+"'})"
+   :"openPlaceMessage('"+pl.id+"')",isGuest(),true)+'</div>'
  +'<div style="flex:1;min-width:0">'
  +'<div class="row spread"><b style="font-size:17px" dir="auto">'+esc(placeTitle(pl))+'</b>'
  +'<span class="price">'+fmtDist(pl.dist)+'</span></div>'
@@ -5451,10 +5495,11 @@ function openBizDetails(serviceId){
  +'<p class="small mut">'+(he?'מחיר וזמינות כפי שהעסק פרסם ב־OPEN NOW. הזמנה מאושרת רק אחרי אישור העסק — שליחת בקשה אינה אישור.'
    :'Price and availability as published by the business in OPEN NOW. A booking is confirmed only after the business approves — sending a request is not a confirmation.')+'</p>'
  +'<div class="row">'
- +(free?'<button class="btn" onclick="openRequest(\''+s.id+'\')">💬 '
-    +(he?'הודעה לבעל העסק':'Message the business owner')+'</button>'
-   :'<span class="badge warn">'+t('noSlots')+' — '
-    +(he?'בלי מועד פנוי אי אפשר לשלוח הודעה לעסק כרגע':'with no free time, a message cannot be sent to the business right now')+'</span>')
+ /* v117: message button always — no free slot needed to message */
+ +'<button class="btn" onclick="openRequest(\''+s.id+'\')">💬 '
+ +(he?'הודעה לבעל העסק':'Message the business owner')+'</button>'
+ +(free?'':'<span class="badge warn">'+t('noSlots')+' — '
+   +(he?'אפשר לשלוח הודעה בלי מועד':'you can message without a time')+'</span>')
  +'<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+navUrl(c.lat,c.lon)+'">🧭 '+(he?'ניווט':'Navigate')+'</a>'
  +'</div></div></div>'}
 function sourcesHtml(full){
@@ -5622,7 +5667,7 @@ function drawRequest(serviceId,presetSlotId){
   return '<button type="button" id="slot-'+x.id+'" '+((full||mine)?'disabled':'')+' onclick="pickSlot(\''+x.id+'\')">'+esc(x.date)+' · '+esc(x.time)
    +(mine?' · '+(he?'כבר שלחת בקשה למועד זה ('+esc(mine.code)+')':'You already requested this time ('+esc(mine.code)+')')
      :full?' · '+t('full'):' · '+(x.capacity-x.booked)+' '+t('placesLeft'))+'</button>';
- }).join(''):'<span class="mut">'+t('noSlots')+(he?' — העסק טרם פרסם מועד עתידי פנוי.':' — the business has not published a future free time yet.')+'</span>';
+ }).join(''):'<span class="mut">'+t('noSlots')+(he?' — העסק טרם פרסם מועד עתידי פנוי. אפשר לשלוח הודעה לבעל העסק בלי מועד, והוא יחזור אליך.':' — the business has not published a future free time yet. You can still message the owner without a time and he will get back to you.')+'</span>';
  var modes0=effectiveDeliveryModes(s,p);
  var wanted0=hardDeliverySelection().concat((S.intent&&S.intent.suggestedModes)||[]);
  var preferredMode=modes0.filter(function(id){return wanted0.indexOf(id)>-1})[0]||modes0[0]||'';
@@ -5647,7 +5692,7 @@ function drawRequest(serviceId,presetSlotId){
  +'<form onsubmit="return submitRequest(event)">'
  +descFieldHtml('rq',{id:'rq-note',required:descReq,
    value:(S.adNote?S.adNote+(requestDescriptionPrefill()||''):own&&!hasSearch()?(he?'בקשת בדיקה כלקוח':'Test request as a customer'):requestDescriptionPrefill())})
- +'<label>'+t('chooseSlot')+'</label><div class="slotpick">'+slotHtml+'</div>'
+ +'<label>'+t('chooseSlot')+' ('+(he?'לא חובה — אפשר לשלוח הודעה בלי מועד':'optional — you can message without a time')+')</label><div class="slotpick">'+slotHtml+'</div>'
  +(function(){var modes=effectiveDeliveryModes(s,p);
    if(!modes.length)return '<label>'+(he?'אופן קבלת השירות':'How you receive it')+'</label>'
     +'<p><span class="badge warn">'+(he?'העסק טרם הגדיר אופן מתן שירות — לא מוצגת אפשרות שלא אושרה על ידי העסק. אפשר לשלוח בקשה בלי בחירת אופן, והעסק יאשר מולך.'
@@ -5671,7 +5716,7 @@ function drawRequest(serviceId,presetSlotId){
  +'<input type="number" id="rq-qty" min="1" max="999" value="1"></div></div>'
  +'<p class="small mut">'+t('idem')+': '+pendingReq.idem+'</p></details>'
  +'<p class="small mut">'+(he?'ההזמנה מאושרת רק אחרי אישור העסק.':'Confirmed only after the business approves.')+'</p>'
- +'<button class="btn" id="rq-submit" style="width:100%;min-height:60px;font-size:18px" type="submit"'+(slots.some(function(x){return x.booked<x.capacity&&!activeReqFor(serviceId,x.id)})?'':' disabled')+'>'+t('submit')+'</button></form></div></div>';
+ +'<button class="btn" id="rq-submit" style="width:100%;min-height:60px;font-size:18px" type="submit">'+t('submit')+'</button></form></div></div>';
  if(presetSlotId){var ps=slot(presetSlotId);
   if(ps&&ps.serviceId===serviceId&&!slotPast(ps)&&ps.booked<ps.capacity)pickSlot(presetSlotId)}}
 function rqModeChanged(){var m=document.getElementById('rq-mode'),w=document.getElementById('rq-subwrap');
@@ -5681,9 +5726,10 @@ function rqModeChanged(){var m=document.getElementById('rq-mode'),w=document.get
  var req=descRequiredFor(sv?(sv.cat||(pv&&pv.cat)):'',m?m.value:'',kindForDeliveryMode(m?m.value:'',sub));
  var ta=document.getElementById('rq-note'),mk=document.getElementById('rq-note-req');
  if(ta)ta.required=req;if(mk)mk.textContent=descReqLabel(req)}
-function pickSlot(id){pendingReq.slotId=id;
+function pickSlot(id){pendingReq.slotId=pendingReq.slotId===id?null:id; /* tap again = message with no time */
  document.querySelectorAll('.slotpick button').forEach(function(b){b.classList.remove('on')});
- var el=document.getElementById('slot-'+id);if(el)el.classList.add('on');}
+ var el=document.getElementById('slot-'+id);
+ if(el&&pendingReq.slotId===id)el.classList.add('on');}
 function closeModal(){if(window._bizMap){window._bizMap.remove();window._bizMap=null}
  window._bizMapTarget=null;
  document.getElementById('modal').innerHTML='';pendingReq=null;descAttach={};S.adNote=''}
@@ -5691,10 +5737,10 @@ function submitRequest(ev){
  ev.preventDefault();
  if(isGuest()){requireAuth({type:'request',
   id:pendingReq?pendingReq.serviceId:''});return false}
- if(!pendingReq||!pendingReq.slotId){toast(t('chooseSlot'));return false}
- var sl=slot(pendingReq.slotId);
- if(!sl||sl.booked>=sl.capacity){toast(t('full'));return false}
- if(slotPast(sl)){toast(S.lang==='he'?'המועד הזה כבר עבר — בחר מועד עתידי':'That time has already passed — choose a future time');
+ if(!pendingReq)return false;
+ var sl=pendingReq.slotId?slot(pendingReq.slotId):null; /* v117: no slot = plain message to the owner */
+ if(pendingReq.slotId&&(!sl||sl.booked>=sl.capacity)){toast(t('full'));return false}
+ if(sl&&slotPast(sl)){toast(S.lang==='he'?'המועד הזה כבר עבר — בחר מועד עתידי':'That time has already passed — choose a future time');
   drawRequest(pendingReq.serviceId);return false}
  var s=svc(pendingReq.serviceId),pv=prov(s.providerId);
  var modesNow=effectiveDeliveryModes(s,pv);
@@ -5713,11 +5759,11 @@ function submitRequest(ev){
   var ta0=document.getElementById('rq-note');if(ta0)ta0.focus();return false}
  var dup=S.requests.some(function(r){return r.idem===pendingReq.idem});
  if(dup){toast(t('reqSent'));closeModal();return false}
- var activeDup=activeReqFor(pendingReq.serviceId,pendingReq.slotId);
+ var activeDup=sl?activeReqFor(pendingReq.serviceId,pendingReq.slotId):null;
  if(activeDup){toast(S.lang==='he'?'כבר יש לך בקשה פעילה למועד הזה ('+activeDup.code+') — לא נוצרה הזמנה כפולה.'
    :'You already have an active request for this time ('+activeDup.code+') — no duplicate booking was created.');
   closeModal();S.mode='app';S.view='bookings';render();return false}
- if(pv.status!=='demo'&&(pv.serverId||s.serverId||sl.serverId||ON_BACKEND.connected)){ /* real/server business: the request must reach the server */
+ if(pv.status!=='demo'&&(pv.serverId||s.serverId||(sl&&sl.serverId)||ON_BACKEND.connected)){ /* real/server business: the request must reach the server */
   if(!serverReady()){
    toast(S.lang==='he'?'כדי לשלוח בקשה לעסק אמיתי יש להתחבר לחשבון (מסך מערכת ← Backend)':'Sign in first to send a request to a real business (System screen, Backend)');
    return false}
@@ -5733,14 +5779,29 @@ function submitRequest(ev){
    kind:chosenKind,deliveryMode:chosenMode,
    location:((document.getElementById('rq-location')||{}).value||'').trim(),
    qty:Math.max(1,Math.min(999,+(document.getElementById('rq-qty')||{}).value||1))};
-  var prep=pv.ownerId==='local-user'?ensureSlot(sl)
+  var prep=!sl?(s.serverId?Promise.resolve(null)
+     :Promise.reject(new Error(S.lang==='he'?'השירות טרם נטען מהשרת — סגור, רענן ונסה שוב':'The service is not loaded from the server yet — close, refresh and retry')))
+   :pv.ownerId==='local-user'?ensureSlot(sl)
    :(s.serverId&&sl.serverId?Promise.resolve(sl)
      :Promise.reject(new Error(S.lang==='he'?'הזמינות טרם נטענה מהשרת — סגור, רענן ונסה שוב':'Availability is not loaded from the server yet — close, refresh and retry')));
   var attachPaths=[],descFallback=false;
   prep.then(function(){
    if(!payload.attachFile)return null;
    return uploadReqAttachment(payload.attachFile).then(function(path){attachPaths=[path]})})
-  .then(function(){return ON_BACKEND.rpc('on_create_request_v3',
+  .then(function(){if(!sl)return ON_BACKEND.rpc('on_create_request_v4',
+   {p_service_id:s.serverId,p_slot_id:null,p_customer_name:payload.name,
+    p_customer_phone:payload.phone,p_description:payload.description,
+    p_idempotency_key:payload.idem,p_kind:payload.kind,
+    p_location:payload.location,p_quantity:payload.qty,
+    p_customer_photo_url:'',p_delivery_mode:payload.deliveryMode,
+    p_attachment_paths:attachPaths})
+   .catch(function(e){
+    if(!/PGRST202|Could not find the function|on_create_request_v4/i.test((e&&e.message)||''))throw e;
+    var done=function(){throw new Error('MESSAGE_NEEDS_ADDENDUM27')};
+    if(attachPaths.length){var orphan27=attachPaths[0];attachPaths=[];
+     return deleteReqAttachment(orphan27).then(done,done)}
+    done()});
+  return ON_BACKEND.rpc('on_create_request_v3',
    {p_service_id:s.serverId,p_slot_id:sl.serverId,p_customer_name:payload.name,
     p_customer_phone:payload.phone,p_description:payload.description,
     p_idempotency_key:payload.idem,p_kind:payload.kind,
@@ -5767,7 +5828,7 @@ function submitRequest(ev){
        p_idempotency_key:payload.idem})})})})
   .then(function(row){
    var req={id:uid('req'),serverId:row.id,code:row.code,providerId:s.providerId,
-    serviceId:s.id,slotId:sl.id,customer:payload.name,phone:payload.phone,
+    serviceId:s.id,slotId:sl?sl.id:null,customer:payload.name,phone:payload.phone,
     note:payload.note,description:payload.description,
     attachmentPaths:(row.attachment_paths&&row.attachment_paths.length)?row.attachment_paths:attachPaths,
     businessReply:row.business_reply||'',
@@ -5789,15 +5850,18 @@ function submitRequest(ev){
    render();pullSoon()})
   .catch(function(e){var b=document.getElementById('rq-submit');
    if(b){b.disabled=false;b.textContent=t('submit')}
-   if(/ATTACH_NEEDS_ADDENDUM11/.test((e&&e.message)||''))toast(addendum11Msg()
+   if(/MESSAGE_NEEDS_ADDENDUM27/.test((e&&e.message)||''))toast(S.lang==='he'
+    ?'ההודעה לא נשלחה — שליחת הודעה בלי משבצת פנויה טרם הופעלה בשרת. יש להריץ פעם אחת את ADDENDUM 27 (assets/backend/ADDENDUM-27-MESSAGE-NO-SLOT.sql) ב־SQL Editor ואז לשלוח שוב. שום דבר לא נשלח.'
+    :'Message not sent — messaging without a free slot is not deployed on the server yet. Run ADDENDUM 27 (assets/backend/ADDENDUM-27-MESSAGE-NO-SLOT.sql) once in the SQL Editor, then send again. Nothing was sent.');
+   else if(/ATTACH_NEEDS_ADDENDUM11/.test((e&&e.message)||''))toast(addendum11Msg()
     +' '+(S.lang==='he'?'הבקשה לא נשלחה עם הקובץ — הסר את הקובץ ושלח שוב, או הפעל את ADDENDUM 11.':'The request was not sent with the file — remove the file and resend, or deploy ADDENDUM 11.'));
    else{var friendly=reqErrorMessage(e);
     if(friendly)toast(friendly);else serverErr(e)}
    pullSoon()});
   return false}
  var btn=document.getElementById('rq-submit');if(btn){if(btn.disabled)return false;btn.disabled=true;btn.textContent=t('doubleGuard')}
- sl.booked++; /* capacity lock — prevents double booking */
- var req={id:uid('req'),code:'ON-'+Math.floor(1000+Math.random()*9000),providerId:s.providerId,serviceId:s.id,slotId:sl.id,
+ if(sl)sl.booked++; /* capacity lock — prevents double booking */
+ var req={id:uid('req'),code:'ON-'+Math.floor(1000+Math.random()*9000),providerId:s.providerId,serviceId:s.id,slotId:sl?sl.id:null,
   customer:document.getElementById('rq-name').value,phone:document.getElementById('rq-phone').value,
   note:descText,description:descText,attachmentPaths:[],
   localAttachUrl:(descAttach.rq&&descAttach.rq.url)||'',
@@ -6072,7 +6136,9 @@ function resultCard(r){
  if(s.price&&verified)meta.push('<b class="price">'+esc(t('from')+'₪'+s.price+' ✓')+'</b>');
  if(r.nextSlot&&verified)meta.push(nextSlotLabel(r));
  return '<article class="card result'+(isDemo?' demo-card':'')+'">'
- +thumbHtml(s.cat,photo)+'<div style="flex:1;min-width:0">'
+ +'<div class="thumbcol">'+thumbHtml(s.cat,photo)
+ +msgBtnHtml("openRequest('"+s.id+"')",isGuest())+'</div>'
+ +'<div style="flex:1;min-width:0">'
  +'<div class="row spread"><b style="font-size:17px" dir="auto">'+esc(bizTitle(p))+'</b>'
  +'<span class="price">'+fmtDist(r.dist)+(exact?'':' <span class="small mut">('+(he?'בקירוב':'approx.')+')</span>')+'</span></div>'
  +(isDemo?'<div style="margin:4px 0"><span class="demo-tag">⚠ '+t('demoData')+'</span></div>':'')
@@ -6080,8 +6146,7 @@ function resultCard(r){
    ?'<div class="resmeta"><b>★ '+(he?'ההתאמה הטובה ביותר':'Best match')+'</b></div>':'')
  +(meta.length?'<div class="resmeta">'+meta.join(' · ')+'</div>':'')
  +'<div class="resactions">'
- +(r.free?'<button class="btn" style="flex:1" onclick="openRequest(\''+s.id+'\')">'+t('request')+'</button>':'')
- +'<button class="btn soft"'+(r.free?'':' style="flex:1"')+' onclick="openBizDetails(\''+s.id+'\')">'+(he?'פרטים':'Details')+'</button>'
+ +'<button class="btn soft" style="flex:1" onclick="openBizDetails(\''+s.id+'\')">'+(he?'פרטים':'Details')+'</button>'
  +(isGuest()
    ?'<button class="btn ghost" onclick="requireAuth({type:\'biz\',id:\''+s.id+'\'})" aria-label="'+(he?'התקשר — אחרי הרשמה':'Call — after registration')+'">'+dsIcon('phone')+dsIcon('lock')+'</button>'
    :p.phone?'<a class="btn ghost" style="text-decoration:none" onclick="recordSearchOutcome(\'contact_click\',{cat:\''+s.cat+'\'})" href="tel:'+esc(p.phone.replace(/[^+0-9]/g,''))+'" aria-label="'+(he?'התקשר':'Call')+'">'+dsIcon('phone')+'</a>':'')
@@ -11118,6 +11183,22 @@ function coalesceAsync(fn){var cur=null,queued=null;
   return cur};
  wrapped.inFlight=function(){return !!cur};
  return wrapped}
+/* v116: share ONE in-flight run (no trailing run). For actions where
+   a second concurrent call is the same intent — e.g. double-tapping
+   Sync now — the duplicate must neither re-run the work nor fail
+   with SYNC_BUSY; it waits for the run already in flight. */
+function dedupeInFlight(fn){var cur=null;
+ var wrapped=function(){
+  if(cur)return cur;
+  var r;try{r=fn.apply(this,arguments)}
+  catch(e){return Promise.reject(e)}
+  cur=Promise.resolve(r).then(
+   function(v){cur=null;return v},
+   function(e){cur=null;throw e});
+  return cur};
+ wrapped.inFlight=function(){return !!cur};
+ return wrapped}
+ON_SYNC.flush=dedupeInFlight(ON_SYNC.flush.bind(ON_SYNC));
 ON_SYNC.pull=coalesceAsync(function(){
  if(!ON_BACKEND.configured()){S.catalog.state='idle';
   return Promise.reject(new Error('NOT_CONNECTED'))}
@@ -15415,6 +15496,50 @@ function runSelfTests(){
  if(release115)release115({businesses:0,services:0,requests:0});
  S.backend.token=tok115;S.match.busy=busy115;S.match.loadAgain=false;
  check('v115 סנכרון בלי כפילויות: pull מתאחד, רענון MATCH בתור',v115ok);
+ /* v116: identical MATCH actions dedupe by key, flush/SMS probes
+    share one in-flight run instead of duplicating or erroring. */
+ var calls116=0,release116=null;
+ var wrapped116=dedupeInFlight(function(){calls116++;
+  return new Promise(function(res){release116=res})});
+ var p116a=wrapped116(),p116b=wrapped116();
+ var v116ok=calls116===1&&p116a===p116b&&wrapped116.inFlight()
+  &&typeof ON_SYNC.flush.inFlight==='function'
+  &&matchCallKey('on_match_decide',{p_match_id:'x',p_decision:'accepted'})
+   ===matchCallKey('on_match_decide',{p_match_id:'x',p_decision:'accepted'})
+  &&matchCallKey('on_match_decide',{p_match_id:'x',p_decision:'accepted'})
+   !==matchCallKey('on_match_decide',{p_match_id:'x',p_decision:'declined'});
+ if(release116)release116(true);
+ check('v116 בלי פעולות כפולות: MATCH/flush/SMS-probe מתאחדים',v116ok);
+ /* v117 owner (marked screenshot): message button inside the result
+    card under the thumbnail, also with NO free slots; the form
+    sends with no slot picked (server: ADDENDUM 27 / v4 RPC). */
+ var p117={id:'v117-p',name:'ע.ב גרר',cat:'tow',city:'tel-sheva',lat:null,lon:null,
+  phone:'050-0000000',address:'',reviews:[],status:'pending',serverId:'srv-117',
+  photoPaths:[],deliveryModes:['at_customer']};
+ var s117={id:'v117-s',providerId:'v117-p',name:'גרירה',cat:'tow',price:600,
+  duration:60,active:true,serverId:'srv-117-s',deliveryModes:['at_customer']};
+ S.providers.push(p117);S.services.push(s117);
+ var card117=resultCard({provider:p117,service:s117,dist:6.1,free:0,matchKind:'best'});
+ var place117=placeCard({id:'v117-pl',name:'Keren Towers',cat:'tow',dist:0.9,
+  lat:31.25,lon:34.79,phone:'',address:'',hours:'',image:''});
+ drawRequest('v117-s');
+ var form117=document.getElementById('modal').innerHTML;
+ var submit117=document.getElementById('rq-submit');
+ pickSlot('v117-none');var picked117=pendingReq.slotId;
+ pickSlot('v117-none');var unpicked117=pendingReq.slotId;
+ var v117ok=card117.indexOf('msgbtn')>-1
+  &&card117.indexOf("openRequest('v117-s')")>-1
+  &&card117.indexOf('הודעה')>-1
+  &&card117.indexOf('thumbcol')<card117.indexOf('msgbtn')
+  &&place117.indexOf('msgbtn')>-1
+  &&form117.indexOf('אפשר לשלוח הודעה לבעל העסק בלי מועד')>-1
+  &&submit117&&!submit117.disabled
+  &&picked117==='v117-none'&&unpicked117===null
+  &&typeof openPlaceMessage==='function';
+ check('v117 כפתור הודעה בכרטיס התוצאה מתחת לתמונה, גם בלי משבצות פנויות',v117ok);
+ closeModal();
+ S.providers=S.providers.filter(function(x){return x.id!=='v117-p'});
+ S.services=S.services.filter(function(x){return x.id!=='v117-s'});
  S.notifications=[];
  ON_BACKEND.rpc=rpc101;
  S.backend.url=url101;S.backend.anon=anon101;S.backend.token=tok101;
@@ -16460,7 +16585,7 @@ function matchLoad(){if(isGuest())return Promise.resolve();
  if(S.match.busy){S.match.loadAgain=true;return Promise.resolve()}
  S.match.loadAgain=false;
  S.match.busy=true;
- return ON_BACKEND.rpc('on_match_my',{}).then(function(d){
+ var loadP=ON_BACKEND.rpc('on_match_my',{}).then(function(d){
   S.match.busy=false;S.match.loaded=true;
   S.match.server={state:'ok',error:''};
   d=d||{};
@@ -16485,24 +16610,51 @@ function matchLoad(){if(isGuest())return Promise.resolve();
    var ae=document.activeElement; /* v93: show/hide unread rows */
    if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))
     &&!document.getElementById('modal').innerHTML)render()}
-  if(S.match.loadAgain)matchLoad(); /* v115 trailing refresh */
+  if(S.match.loadAgain)return matchLoad(); /* v115 trailing refresh */
  }).catch(function(e){S.match.busy=false;
   S.match.server={state:matchMissing(e)?'pending':'error',error:e.message};
   if(S.view==='match')render();
-  if(S.match.loadAgain)matchLoad()})}
+  if(S.match.loadAgain)return matchLoad()});
+ /* v116: callers that must not race a load (matchCall) can wait on
+    this promise; it settles only after any trailing load too. */
+ S.match.loadPromise=loadP;return loadP}
+function matchCallKey(fn,args){
+ try{return fn+'|'+JSON.stringify(args||{})}catch(e){return fn}}
+var matchCallQueue=Promise.resolve(),matchCallInFlight={};
 function matchCall(fn,args,okMsg){var he=matchHe();
  if(S.match.server.state==='pending'){
   toast(he?'MATCH ממתין להפעלה בשרת (ADDENDUM 19) — שום דבר לא נשמר.'
    :'MATCH is pending server activation (ADDENDUM 19) — nothing was saved.');
   return Promise.resolve(false)}
- S.match.busy=true;render();
- return ON_BACKEND.rpc(fn,args).then(function(d){
-  S.match.busy=false;if(okMsg)toast(okMsg);
-  return matchLoad().then(function(){return d})})
- .catch(function(e){S.match.busy=false;
-  if(matchMissing(e))S.match.server={state:'pending',error:e.message};
-  toast((he?'שגיאת שרת: ':'Server error: ')+e.message);render();
-  return false})}
+ /* v116 duplicate-action guard: decide/send/end/block/report had no
+    busy guard, so a double tap fired the same mutating RPC twice,
+    and a call during a load raced its apply (busy overwritten).
+    Now: an identical call already queued/in flight returns the same
+    promise (one RPC), different calls run one at a time, and a call
+    waits for a load already in flight instead of racing it. */
+ var key=matchCallKey(fn,args);
+ if(matchCallInFlight[key])return matchCallInFlight[key];
+ var run=function(){
+  var start=function(){
+   S.match.busy=true;render();
+   return ON_BACKEND.rpc(fn,args).then(function(d){
+    S.match.busy=false;if(okMsg)toast(okMsg);
+    return matchLoad().then(function(){return d})})
+   .catch(function(e){S.match.busy=false;
+    if(matchMissing(e))S.match.server={state:'pending',error:e.message};
+    toast((he?'שגיאת שרת: ':'Server error: ')+e.message);render();
+    /* v116: a refresh queued during a FAILED call was dropped;
+       run the trailing load here too, as matchLoad already did. */
+    if(S.match.loadAgain)matchLoad();
+    return false})};
+  if(S.match.busy&&S.match.loadPromise)
+   return S.match.loadPromise.then(start,start);
+  return start()};
+ var p=matchCallQueue.then(run,run);
+ matchCallInFlight[key]=p;
+ matchCallQueue=p.then(function(){delete matchCallInFlight[key]},
+  function(){delete matchCallInFlight[key]});
+ return p}
 function matchProfiles(kind){return (S.match.profiles||[])
  .filter(function(p){return p.kind===kind})}
 function matchProfile(kind){return matchProfiles(kind)[0]||null}
