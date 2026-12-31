@@ -1354,6 +1354,37 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 /* scrolled-to cards/fields stop below top bar + sticky Back */
 .card,input,textarea,select{
  scroll-margin-top:calc(var(--topbar-h,60px) + 72px)}
+/* v92 MATCH chats as compact rectangles: one row per conversation,
+   titled by the request, tap opens the chat. Newest activity first
+   (sorting in matchChatListHtml), so many chats stay uncrowded. */
+.matchchatshead{font-size:17px;font-weight:800;margin:18px 0 10px}
+.matchchatlist{display:flex;flex-direction:column;gap:8px}
+.matchchatrow{display:flex;align-items:center;gap:12px;width:100%;
+ min-height:68px;padding:12px 14px;text-align:start;cursor:pointer;
+ background:var(--card);color:var(--ink);border:1px solid var(--line);
+ border-radius:14px;box-shadow:var(--shadow);font:inherit}
+.matchchatrow:active{background:var(--chip)}
+.matchchatrow .mcr-ic{width:44px;height:44px;border-radius:50%;flex:none;
+ background:var(--chip);color:var(--brandText);display:flex;
+ align-items:center;justify-content:center}
+.matchchatrow .mcr-ic svg{width:22px;height:22px}
+.matchchatrow .mcr-main{flex:1;min-width:0}
+.matchchatrow .mcr-title{display:block;font-size:17px;font-weight:800;
+ line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.matchchatrow .mcr-sub{display:block;color:var(--mut);font-size:13.5px;
+ line-height:1.4;margin-top:2px;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis}
+.matchchatrow.unread .mcr-sub{color:var(--ink);font-weight:700}
+.matchchatrow .mcr-side{flex:none;display:flex;flex-direction:column;
+ align-items:flex-end;gap:4px}
+.matchchatrow .mcr-time{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.matchchatrow.unread .mcr-time{color:var(--brandText);font-weight:800}
+.matchchatrow .mcr-unread{min-width:22px;height:22px;padding:0 6px;
+ border-radius:999px;background:var(--brand);color:#fff;font-size:12px;
+ font-weight:900;display:flex;align-items:center;justify-content:center}
+.matchchatrow .mcr-chev{flex:none;color:var(--mut);font-size:22px;
+ font-weight:900;line-height:1}
+[dir=rtl] .matchchatrow .mcr-chev{transform:scaleX(-1)}
 </style>
 </head>
 <body>
@@ -14305,6 +14336,41 @@ function runSelfTests(){
  S.match.matches=[];S.match.messages={};S.match.chatId=null;
  S.match.chatLoading=null;S.match.tab='messages';
  check('v91 כל התאמה פותחת רק את השיחה שלה (נהג ≠ חשמלאי)',v91ok);
+ /* v92: chats are compact rectangles titled by the request,
+    newest activity first; pending keeps its decision card */
+ var notif92=S.match.notifications;
+ S.match.matches=[
+  {id:'elec92',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:90,
+   profile_title:'חשמלאי',profession:'חשמלאי',reasons:[],
+   created_at:'2026-12-31T09:00:00'},
+  {id:'drv92',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:50,
+   profile_title:'נהג משאית',profession:'נהג',reasons:[],
+   created_at:'2026-12-30T09:00:00'},
+  {id:'pend92',role:'post',post_kind:'job',status:'pending',
+   my_decision:'pending',other_decision:'accepted',score:70,
+   profile_title:'אינסטלטור',profession:'אינסטלטור',reasons:[],
+   created_at:'2026-12-31T08:00:00'}];
+ S.match.messages={};
+ S.match.notifications=[{match_id:'drv92',kind:'new_message',
+  body:'מתי מתחילים?',is_read:false,
+  created_at:'2026-12-31T12:00:00'}];
+ var chats92=matchListHtml(function(m){return m.status==='accepted'},
+  'אין שיחות עדיין.','No chats yet.');
+ var all92=matchListHtml(function(){return true},'','');
+ var v92ok=chats92.indexOf('matchchatrow')>-1
+  &&chats92.indexOf('matchcard')<0
+  &&chats92.indexOf('נהג משאית')>-1
+  &&chats92.indexOf('נהג משאית')<chats92.indexOf('חשמלאי')
+  &&chats92.indexOf('מתי מתחילים?')>-1
+  &&chats92.indexOf('mcr-unread')>-1
+  &&chats92.indexOf("matchOpenChat('drv92')")>-1
+  &&all92.indexOf('מאשר קשר')>-1
+  &&all92.indexOf('השיחות שלי')>-1
+  &&all92.indexOf('אינסטלטור')<all92.indexOf('נהג משאית');
+ S.match.matches=[];S.match.notifications=notif92;
+ check('v92 שיחות במלבנים לפי כותרת הבקשה, החדשה ביותר ראשונה',v92ok);
  S.view='home';S.query='';S.searchEditing=true;runSearch('',true);
  check('MATCH: כניסה נפרדת בבית, לא בתוצאות החיפוש',
   viewHome(true).indexOf('OPEN NOW MATCH')>-1);
@@ -15509,12 +15575,91 @@ function matchDecide(id,decision){var he=matchHe();
   decision==='accepted'
    ?(he?'אושר. שיחה תיפתח רק אם גם הצד השני יאשר.':'Approved. Chat opens only if the other side also approves.')
    :(he?'נדחה.':'Declined.'))}
+/* v92 conversations as compact rectangles (owner request): each
+   open chat is one rectangle titled by the request title; tapping
+   it opens that chat to read/write. Sorted newest activity first,
+   so a long chat list stays uncrowded and the latest conversation
+   is always on top. Activity time uses the newest real timestamp
+   already returned by the server — last message (ADDENDUM 21,
+   when present), a loaded message, the newest notification for
+   this match, then the match creation time. Pending matches keep
+   their full decision card (approve/decline) above the chats. */
+function matchTitle(m){return (m.role==='post'
+  ?(m.profile_title||m.profession||'')
+  :(m.post_title||m.profession||''))||''}
+function matchTs(v){var t=v?Date.parse(v):NaN;return isNaN(t)?0:t}
+function matchChatTime(m){
+ var t=Math.max(matchTs(m.last_message_at),matchTs(m.updated_at),
+  matchTs(m.created_at));
+ (S.match.notifications||[]).forEach(function(n){
+  if(n.match_id===m.id)t=Math.max(t,matchTs(n.created_at))});
+ matchOwnMessages(S.match.messages[m.id],m.id).forEach(function(x){
+  t=Math.max(t,matchTs(x.created_at))});
+ return t}
+function matchChatPreview(m){var he=matchHe();
+ if(m.last_message_body)return m.last_message_body;
+ var msgs=matchOwnMessages(S.match.messages[m.id],m.id);
+ if(msgs.length&&msgs[msgs.length-1].body)
+  return msgs[msgs.length-1].body;
+ var best=null;
+ (S.match.notifications||[]).forEach(function(n){
+  if(n.match_id===m.id&&n.kind==='new_message'&&n.body
+   &&(!best||matchTs(n.created_at)>matchTs(best.created_at)))best=n});
+ if(best)return best.body;
+ var title=matchTitle(m);
+ if(m.profession&&m.profession!==title)return m.profession;
+ return he?'אושר הדדית — לחץ כדי לשוחח'
+  :'Mutually approved — tap to chat'}
+function matchChatUnread(m){return (S.match.notifications||[])
+ .filter(function(n){return n.match_id===m.id&&!n.is_read
+  &&n.kind==='new_message'}).length}
+function matchChatWhen(ms){if(!ms)return'';
+ var d=new Date(ms),n=new Date();
+ function pad(x){return (x<10?'0':'')+x}
+ if(d.toDateString()===n.toDateString())
+  return pad(d.getHours())+':'+pad(d.getMinutes());
+ return pad(d.getDate())+'/'+pad(d.getMonth()+1)
+  +(d.getFullYear()!==n.getFullYear()?'/'+d.getFullYear():'')}
+function matchChatRow(m){var he=matchHe();
+ var title=matchTitle(m)||(he?'שיחה פרטית':'Private chat');
+ var unread=matchChatUnread(m),when=matchChatWhen(matchChatTime(m));
+ return '<button type="button" class="matchchatrow'
+  +(unread?' unread':'')+'" onclick="matchOpenChat(\''+m.id+'\')"'
+  +' aria-label="'+esc(title)+'">'
+  +'<span class="mcr-ic" aria-hidden="true">'+dsIcon('chat')+'</span>'
+  +'<span class="mcr-main"><b class="mcr-title" dir="auto">'
+  +esc(title)+'</b>'
+  +'<span class="mcr-sub" dir="auto">'
+  +esc(matchChatPreview(m))+'</span></span>'
+  +'<span class="mcr-side">'
+  +(when?'<span class="mcr-time">'+when+'</span>':'')
+  +(unread?'<span class="mcr-unread" aria-label="'
+    +(he?'הודעות חדשות':'new messages')+'">'+unread+'</span>':'')
+  +'</span>'
+  +'<span class="mcr-chev" aria-hidden="true">›</span></button>'}
+function matchChatListHtml(chats){
+ var sorted=chats.slice().sort(function(a,b){
+  return matchChatTime(b)-matchChatTime(a)||(b.score||0)-(a.score||0)});
+ return '<div class="matchchatlist">'
+  +sorted.map(matchChatRow).join('')+'</div>'}
 function matchListHtml(filterFn,emptyHe,emptyEn){var he=matchHe();
- var list=(S.match.matches||[]).filter(filterFn)
-  .sort(function(a,b){return b.score-a.score});
+ var list=(S.match.matches||[]).filter(filterFn);
  if(!list.length)return '<section class="card empty"><div class="big">🤝</div>'
   +(he?emptyHe:emptyEn)+'</section>';
- return '<div class="grid">'+list.map(matchCard).join('')+'</div>'}
+ /* v92: decision cards (not yet chat-open) keep full details,
+    sorted by score; open chats become compact rectangles,
+    newest first. In ההודעות שלי only rectangles show. */
+ var chats=list.filter(matchCanChat);
+ var cards=list.filter(function(m){return !matchCanChat(m)})
+  .sort(function(a,b){return b.score-a.score});
+ var html='';
+ if(cards.length)
+  html+='<div class="grid">'+cards.map(matchCard).join('')+'</div>';
+ if(chats.length){
+  if(cards.length)html+='<h3 class="matchchatshead">'
+   +(he?'השיחות שלי':'My chats')+'</h3>';
+  html+=matchChatListHtml(chats)}
+ return html}
 /* v91 chat isolation: a match opens ONLY its own conversation.
    Messages are fetched by that match id, rows belonging to another
    match are dropped, a late response for a previously open chat
