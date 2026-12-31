@@ -499,7 +499,7 @@ body.home-wolt .urgentbtn{background:var(--card);color:var(--redText);border:1.5
 .welcome{padding-top:12vh}
 .welcome h2{margin:0 0 28px}
 .authbtn.primary{background:var(--brand);color:#fff;border-color:var(--brand);justify-content:center;text-align:center;font-size:20px;min-height:66px}
-.authbtn.guestbtn{background:#fff;color:#0c1a17;border-color:#cfdcd3;justify-content:center;text-align:center;font-size:19px;min-height:66px}
+.authbtn.guestbtn{background:#fff;color:#0c1a17;border-color:#cfdcd3;justify-content:center;text-align:center;font-size:17px;min-height:54px}
 .bizlink{border-top:0;margin-top:26px;padding-top:0;text-align:center}
 .bizlink button{width:auto;min-height:48px;border:0;background:transparent;color:#0a7a4b;font-size:16px;font-weight:800;padding:10px 14px;text-decoration:underline;text-underline-offset:4px}
 .oauthstack{display:grid;gap:10px;margin:0 0 14px}
@@ -745,6 +745,49 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .matchmsg{max-width:85%;background:var(--chip);border-radius:14px;padding:9px 12px;align-self:flex-start;overflow-wrap:anywhere}
 .matchmsg.mine{background:var(--brand);color:#fff;align-self:flex-end}
 .matchmsg small{display:block;opacity:.75;font-size:11px;margin-top:3px}
+/* v77 MATCH simple (phone): 4 big buttons, short form (title+profession),
+   optional fields folded, one big clear action per screen. UI only —
+   same fields, same server calls, nothing removed. */
+.matchwrap{max-width:680px;margin:0 auto}
+.matchwrap h2.sec{margin:2px 0 12px}
+.matchtabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.matchtabs button{min-height:78px;border-radius:18px;border:2px solid var(--line);
+ background:var(--card);color:var(--ink);font-size:18px;font-weight:900;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:3px;padding:10px 6px;line-height:1.2}
+.matchtabs button .mic{font-size:27px;line-height:1}
+.matchtabs button.on{background:var(--navy);color:var(--lime);border-color:var(--navy)}
+.matchform label{font-size:17px;font-weight:800;margin:14px 0 6px}
+.matchform input[type=text],.matchform input[type=number],.matchform select,
+.matchform textarea{min-height:56px;font-size:17px;padding:13px 14px;border-radius:14px}
+.matchbig{width:100%;min-height:64px;font-size:20px;font-weight:900;border-radius:16px;margin-top:16px}
+.matchfind{width:100%;min-height:54px;font-size:17px;border-radius:16px;margin-top:12px}
+details.matchmore{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;
+ padding:0 14px;background:var(--chip)}
+details.matchmore>summary{list-style:none;cursor:pointer;min-height:58px;display:flex;
+ align-items:center;justify-content:space-between;gap:10px;font-weight:900;font-size:17px}
+details.matchmore>summary::-webkit-details-marker{display:none}
+details.matchmore>summary::after{content:'▾';font-size:20px;color:var(--mut)}
+details.matchmore[open]>summary::after{content:'▴'}
+.matchmorebody{padding-bottom:16px}
+.matchmorebody label:first-child{margin-top:2px}
+.matchcard .btn{min-height:56px;font-size:17px;padding:10px 18px;border-radius:14px}
+.matchactions{display:flex;gap:10px;margin-top:10px}
+.matchactions .btn{flex:1}
+.matchactions .btn.soft{flex:0 1 auto}
+.matchchatbtn{width:100%}
+.matchfindlink{display:block;width:100%;min-height:50px;margin-top:10px;border:0;
+ background:transparent;color:var(--brandText);font-size:17px;font-weight:900;
+ text-decoration:underline;text-underline-offset:4px}
+/* v77 registration simple: form first, one big button; inactive
+   Apple/Google + SMS choice folded small under "עוד אפשרויות כניסה",
+   optional phone folded. Same fields/ids/providers, nothing removed. */
+.simple details.more.authmore{border-style:solid;background:var(--chip);margin-top:16px}
+.simple details.more>summary{min-height:52px;display:flex;align-items:center}
+.oauthstack.small{gap:8px;margin:10px 0 4px}
+.oauthstack.small .authbtn{min-height:48px;font-size:15px;padding:8px 14px;border-radius:12px}
+.simple .authmore .choices{grid-template-columns:1fr;margin:8px 0}
+.simple .authmore .choice{padding:10px 12px}
 </style>
 </head>
 <body>
@@ -6521,18 +6564,16 @@ function simpleBizFields(prefix,v,onlyFour){ /* onlyFour = registration step 2:
    :(v.photoPaths&&v.photoPaths.length?v.photoPaths.map(function(x){return '🖼️ '+esc(String(x).split('/').pop())}).join('<br>'):''))
  +'</div>'
  +'<label>'+t('docName')+'</label><input type="text" id="'+prefix+'-doc" value="'+esc(v.doc||'')+'">'
- +'</details>'
- +'<h3 style="margin-top:20px">'+(he?'אופן מתן השירות של העסק':'Business service delivery modes')+'</h3>'
- +'<p class="small mut">'+(he?'בחר את כל האפשרויות שהעסק באמת מציע. אפשר לשנות בכל עת, ולכל שירות אפשר להגדיר אופן שונה במסך השירותים.'
-   :'Choose every option the business really offers. Change anytime; each service can override this in Services.')+'</p>'
- +deliveryModesCheckboxes(prefix+'-mode',v.deliveryModes));
+ +'<h3 style="margin-top:20px">'+(he?'אופן מתן השירות':'Service delivery modes')+'</h3>'
+ +'<p class="small mut">'+(he?'בחר מה העסק מציע. אפשר לשנות בכל עת.'
+   :'Choose what the business offers. Change anytime.')+'</p>'
+ +deliveryModesCheckboxes(prefix+'-mode',v.deliveryModes)+'</details>');
 }
 function simpleAuthSubmit(ev){S.authIntent='business';onStore('on_auth_intent','business');
  return submitAuth(ev)}
 function simpleAuthHtml(he){
  var signup=S.authMode!=='signin',b=S.backend,sms=S.authMethod==='sms';
- return authMethodChoicesHtml(he,true)
- +(sms?smsLoginHtml(he,true)
+ return (sms?authMethodChoicesHtml(he,true)+smsLoginHtml(he,true)
   :(b.status==='confirmation_pending'
    ?'<p><span class="badge demo">✉️ '+(he?'אשר את המייל שנשלח אליך, ואז התחבר כאן.':'Confirm the email we sent you, then sign in here.')+'</span></p>':'')
  +'<form onsubmit="return simpleAuthSubmit(event)">'
@@ -6551,7 +6592,10 @@ function simpleAuthHtml(he){
  +(S.authBusy?(he?'רגע…':'One moment…')
    :signup?(he?'יצירת חשבון עסקי':'Create business account')
           :(he?'התחברות':'Sign in'))+'</button></form>'
- +(signup?'<p class="small mut" style="text-align:center">'+(he?'יישלח מייל אימות — אשר אותו, התחבר, ואז 4 פרטי העסק.':'A verification email will be sent — confirm it, sign in, then the 4 business details.')+'</p>':'')
+ +(signup?'<p class="small mut" style="text-align:center">'+(he?'יישלח מייל אימות. אחר כך פרטי העסק.':'A verification email will be sent. Then the business details.')+'</p>':'')
+ +'<details class="more authmore"><summary>'
+ +(he?'עוד אפשרויות כניסה':'More sign-in options')+'</summary>'
+ +authMethodChoicesHtml(he,true)+'</details>'
  +(!signup?'<div class="links">'
    +'<button type="button" onclick="recoverPassword()" '+(S.authBusy?'disabled':'')+'>'+(he?'שכחתי סיסמה':'Forgot password')+'</button>'
    +'<button type="button" onclick="resendConfirmation()" '+(S.authBusy?'disabled':'')+'>'+(he?'שלח מייל אישור חדש':'Resend confirmation email')+'</button>'
@@ -6574,7 +6618,7 @@ function bizReg(){
   +'<p class="step">'+(he?'שלב 1 מתוך 2 — חשבון':'Step 1 of 2 — account')+'</p>'+progHtml(50)
   +'<h2>'+(S.authMode==='signin'?(he?'כניסה לחשבון העסק':'Sign in to business account')
     :(he?'רישום עסק':'Business registration'))+'</h2>'
-  +'<p class="sub">'+(he?'המשך עם מספר טלפון או עם כתובת דוא״ל. זה הכול.':'Continue with a phone number or an email address. That is all.')+'</p>'
+  +'<p class="sub">'+(he?'דוא״ל וסיסמה. זה הכול.':'Email and password. That is all.')+'</p>'
   +simpleAuthHtml(he)+'</section>'+homeLink+'</div>';
  if(!isBizAccount()) /* signed in as a customer: one clear action */
   return '<div class="simple"><section class="card">'
@@ -6588,14 +6632,14 @@ function bizReg(){
   return '<div class="simple"><section class="card">'
   +'<h2>'+(he?'העסק שלי':'My business')+'</h2>'
   +'<p class="sub"><b>'+esc(mine.name)+'</b></p>'
-  +'<p class="small mut">'+(he?'כאן משלימים בהדרגה: כתובת מלאה, תיאור, תמונות, שעות פעילות ואזורי שירות. שירותים, מחירים וזמינות — במסכי הניהול.':'Complete gradually here: full address, description, photos, opening hours and service areas. Services, prices and availability — in the management screens.')+'</p>'
+  +'<p class="small mut">'+(he?'פרטים נוספים — ב״פרטים נוספים״ למטה.':'More details — under "More details" below.')+'</p>'
   +'<p>'+bizStatusBadge(mine)+' '
   +(mine.serverId?'<span class="badge">✓ '+(he?'נשמר בשרת':'Saved on server')+'</span>'
     :'<span class="badge warn">'+(he?'טרם נשמר בשרת':'Not yet saved on server')+'</span>')+'</p>'
   +(bizLifecycle(mine)==='draft'
     ?'<button type="button" class="btn bigbtn" onclick="publishBiz()">'+(he?'פרסם את העסק ✓':'Publish the business ✓')+'</button>':'')
   +'<form onsubmit="return editBiz(event)">'+simpleBizFields('eb',mine)
-  +'<button class="btn bigbtn" '+(S.bizSaving?'disabled':'')+'>'
+  +'<button class="btn bigbtn'+(bizLifecycle(mine)==='draft'?' soft':'')+'" '+(S.bizSaving?'disabled':'')+'>'
   +(S.bizSaving?(he?'שומר…':'Saving…'):(he?'שמור ✓':'Save ✓'))+'</button></form>'
   +'<div class="links">'
   +'<button type="button" onclick="S.bizView=\'dash\';render()">'+t('bizDash')+'</button>'
@@ -6606,11 +6650,11 @@ function bizReg(){
  return '<div class="simple"><section class="card">'
  +'<p class="step">'+(he?'שלב 2 מתוך 2 — פרטי העסק':'Step 2 of 2 — business details')+'</p>'+progHtml(100)
  +'<h2>'+(he?'רישום עסק':'Business registration')+'</h2>'
- +'<p class="sub">'+(he?'4 פרטים. כפתור אחד. סיימנו.':'4 details. One button. Done.')+'</p>'
+ +'<p class="sub">'+(he?'4 פרטים. כפתור אחד.':'4 details. One button.')+'</p>'
  +'<form onsubmit="return registerBiz(event)">'+simpleBizFields('bz',d,true)
  +'<button class="btn bigbtn" id="bz-submit" '+(S.bizSaving?'disabled':'')+'>'
  +(S.bizSaving?(he?'שומר…':'Saving…'):(he?'שמירת העסק והמשך':'Save business & continue'))+'</button></form>'
- +'<p class="small mut" style="text-align:center">'+(he?'כתובת מלאה, תיאור, תמונות, שעות פעילות, שירותים, מחירים, זמינות ואזורי שירות — בהמשך, במסך ניהול העסק. אחרי השמירה העסק ממתין לאימות.':'Full address, description, photos, opening hours, services, prices, availability and service areas — later, in business management. After saving, the business awaits verification.')+'</p>'
+ +'<p class="small mut" style="text-align:center">'+(he?'השאר בהמשך, בניהול העסק.':'The rest later, in business management.')+'</p>'
  +'<div class="links">'
  +(mine?'<button type="button" onclick="S.simpleRegNew=false;render()">'+(he?'← חזרה לעסק שלי':'← Back to my business')+'</button>':'')
  +'<button type="button" onclick="saveBizDraft()">'+(he?'שמור טיוטה':'Save draft')+'</button>'
@@ -9053,7 +9097,7 @@ function oauthButtonsHtml(he){ /* Apple/Google live in the auth form
    +(he?'לא פעיל עדיין':'Not active yet')+'</span>'};
  var appleOn=S.oauth.apple==='on',googleOn=S.oauth.google==='on';
  var gSvg='<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
- return '<div class="oauthstack">'
+ return '<div class="oauthstack'+(appleOn||googleOn?'':' small')+'">'
  +'<button type="button" class="authbtn apple" onclick="oauthSignIn(\'apple\')" '+(appleOn?'':'disabled')+'>'
  +'<span class="aic" aria-hidden="true"><svg width="20" height="24" viewBox="0 0 384 512" fill="currentColor"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg></span><span class="alabel">'
  +(he?'המשך עם Apple':'Continue with Apple')+'</span>'+soon(appleOn)+'</button>'
@@ -9197,8 +9241,6 @@ function smsPhoneFormHtml(he,st,prefix,submitFn,buttonText){
  +'<input type="tel" id="'+prefix+'-phone" dir="ltr" autocomplete="tel-national" '
  +'inputmode="tel" placeholder="0501234567" value="'+esc(st.local||'')+'" '
  +'oninput="S.'+key+'.local=this.value"></div></div>'
- +'<p class="small mut">'+(he?'לדוגמה: ישראל +972 ואז 0501234567. אפשר גם להדביק מספר מלא עם +.'
-   :'Example: Israel +972 then 0501234567. A full number starting with + also works.')+'</p>'
  +'<button class="btn bigbtn" '+(st.busy?'disabled':'')+'>'
  +(st.busy?(he?'שולח…':'Sending…'):buttonText)+'</button></form>'}
 function smsLoginHtml(he,bizFixed){
@@ -9206,15 +9248,11 @@ function smsLoginHtml(he,bizFixed){
  var biz=bizFixed||S.authIntent==='business';
  var sendFn=bizFixed?'submitSmsSendBiz':'submitSmsSend';
  return '<p>'+smsProviderBadge(he)+'</p>'
- +(signup?'<p class="mut">'+(biz
-    ?(he?'הרשמת עסק ב־SMS: שם מלא ומספר טלפון. יישלח קוד בן 6 ספרות, ואחרי האימות תמשיך להקמת העסק (4 פרטים).'
-        :'Business registration by SMS: full name and phone. A 6-digit code is sent, and after verification you continue to business setup (4 details).')
-    :(he?'הרשמה ב־SMS: שם מלא ומספר טלפון. יישלח קוד בן 6 ספרות, ואחרי האימות תעבור ישר למסך הבית.'
-        :'Register by SMS: full name and phone. A 6-digit code is sent, and after verification you go straight to the home screen.'))
-   +'</p><p class="small mut">'+(he?'אם המספר כבר רשום, הקוד יכניס אותך לחשבון הקיים — לא ייווצר חשבון כפול. יש לך כבר חשבון בדוא״ל? התחבר בדוא״ל וקשר את המספר ב״החשבון שלי״, כדי לא ליצור חשבון שני.'
-        :'If the number is already registered, the code signs you into that existing account — no duplicate is created. Already have an email account? Sign in with email and link the number under "My account" instead of creating a second account.')+'</p>'
-  :'<p class="mut">'+(he?'התחברות ב־SMS למספר שנרשם ב־SMS או קושר לחשבון קיים. הקוד נכנס לאותו חשבון, עם אותו סוג משתמש והרשאות.'
-        :'SMS sign-in for a number registered by SMS or linked to an existing account. The code enters that same account, same type and permissions.')+'</p>')
+ +(signup?'<p class="mut">'+(he?'שם וטלפון. יישלח קוד בן 6 ספרות.'
+        :'Name and phone. A 6-digit code will be sent.')
+   +'</p><p class="small mut">'+(he?'מספר שכבר רשום? הקוד יכניס לחשבון הקיים.'
+        :'Number already registered? The code signs into that account.')+'</p>'
+  :'<p class="mut">'+(he?'קוד בן 6 ספרות לטלפון.':'A 6-digit code to your phone.')+'</p>')
  +(st.error?'<p aria-live="polite"><span class="badge warn">'+esc(st.error)+'</span></p>':'')
  +(st.step==='code'
    ?smsCodeFormHtml(he,st,'sms','submitSmsVerify','resendSms','resetSmsLogin')
@@ -9282,15 +9320,16 @@ function authCardHtml(){
     ?(he?'אין חיבור לשרת כרגע — בדוק אינטרנט ונסה שוב.':'No server connection right now — check your internet and try again.')
     :b.lastError)+'</span></p>':'';
  return '<div class="simple"><section class="card" id="authcard">'
- +(signup?'<p class="step">'+(biz?(he?'שלב 1 מתוך 2 — חשבון':'Step 1 of 2 — account')
-    :(he?'שלב אחד — וסיימנו':'One step — done'))+'</p>'+progHtml(biz?50:100):'')
+ +(signup&&biz?'<p class="step">'+(he?'שלב 1 מתוך 2 — חשבון':'Step 1 of 2 — account')
+    +'</p>'+progHtml(50):'')
  +'<h2>'+title+'</h2>'
- +'<p class="sub">'+(sms?(he?'קוד חד־פעמי בן 6 ספרות לטלפון.':'A 6-digit one-time code to your phone.')
-   :signup?(he?'שם מלא, דוא״ל וסיסמה. זה הכול.':'Full name, email and password. That is all.')
-          :(he?'דוא״ל וסיסמה. זה הכול.':'Email and password. That is all.'))+'</p>'
- +(biz?'':oauthButtonsHtml(he))
- +authMethodChoicesHtml(he,false)
- +(sms?smsLoginHtml(he,false)+errHtml
+ +'<p class="sub">'+(sms?(he?'קוד בן 6 ספרות לטלפון.':'A 6-digit code to your phone.')
+   :signup?(he?'שם, דוא״ל וסיסמה.':'Name, email and password.')
+          :(he?'דוא״ל וסיסמה.':'Email and password.'))+'</p>'
+ +(sms?authMethodChoicesHtml(he,false)+smsLoginHtml(he,false)+errHtml
+   +(biz?'':'<details class="more authmore"><summary>'
+     +(he?'עוד אפשרויות כניסה':'More sign-in options')+'</summary>'
+     +oauthButtonsHtml(he)+'</details>')
   :(b.status==='confirmation_pending'
    ?'<p><span class="badge demo">✉️ '+(he?'אשר את המייל שנשלח אליך, ואז התחבר כאן.':'Confirm the email we sent you, then sign in here.')+'</span></p>':'')
  +'<form onsubmit="return submitAuth(event)">'
@@ -9301,9 +9340,10 @@ function authCardHtml(){
  +'<label for="au-pass">'+(he?'סיסמה':'Password')+'</label>'
  +'<input type="password" id="au-pass" required dir="ltr" minlength="6" autocomplete="'
  +(signup?'new-password':'current-password')+'">'
- +(signup&&!biz?'<label for="au-phone">'+(he?'מספר טלפון':'Phone number')
-   +' <span class="opt">('+(he?'לא חובה':'optional')+')</span></label>'
-   +'<input type="tel" id="au-phone" autocomplete="tel" inputmode="tel">':'')
+ +(signup&&!biz?'<details class="more"><summary>'
+   +(he?'טלפון (לא חובה)':'Phone (optional)')+'</summary>'
+   +'<label for="au-phone">'+(he?'מספר טלפון':'Phone number')+'</label>'
+   +'<input type="tel" id="au-phone" autocomplete="tel" inputmode="tel"></details>':'')
  +errHtml
  +'<button class="btn bigbtn" id="au-submit" '+(S.authBusy?'disabled':'')+'>'
  +(S.authBusy?(he?'רגע…':'One moment…')
@@ -9311,9 +9351,12 @@ function authCardHtml(){
           :(biz?(he?'🔐 התחבר כעסק':'🔐 Sign in as a business'):(he?'התחברות':'Sign in')))
  +'</button></form>'
  +(signup?'<p class="small mut" style="text-align:center">'
-   +(biz?(he?'יישלח מייל אימות — אשר אותו, התחבר, ואז 4 פרטי העסק.':'A verification email will be sent — confirm it, sign in, then the 4 business details.')
-        :(he?'יישלח מייל אימות — אחרי האימות תעבור ישר למסך הבית.':'A verification email will be sent — after confirming, you go straight to the home screen.'))
+   +(biz?(he?'יישלח מייל אימות. אחר כך פרטי העסק.':'A verification email will be sent. Then the business details.')
+        :(he?'יישלח מייל אימות.':'A verification email will be sent.'))
    +'</p>':'')
+ +'<details class="more authmore"><summary>'
+ +(he?'עוד אפשרויות כניסה':'More sign-in options')+'</summary>'
+ +(biz?'':oauthButtonsHtml(he))+authMethodChoicesHtml(he,false)+'</details>'
  +(!signup?'<div class="links">'
    +'<button type="button" onclick="recoverPassword()" '+(S.authBusy?'disabled':'')+'>'+(he?'שכחתי סיסמה':'Forgot password')+'</button>'
    +'<button type="button" onclick="resendConfirmation()" '+(S.authBusy?'disabled':'')+'>'+(he?'שלח מייל אישור חדש':'Resend confirmation email')+'</button></div>':''))
@@ -14102,8 +14145,8 @@ function matchEntryHtml(){var he=matchHe();
  +'<button type="button" class="matchentrybtn" onclick="openMatch()">'
  +'<span class="matchentryic" aria-hidden="true">🤝</span>'
  +'<span class="matchentrytxt"><b>OPEN NOW MATCH</b>'
- +'<span>'+(he?'עבודה · עובדים · שיתופי פעולה — התאמה חכמה בהסכמת שני הצדדים'
-   :'Jobs · Workers · Partnerships — smart matching, mutual consent only')
+ +'<span>'+(he?'עבודה · עובדים · שיתופי פעולה'
+   :'Jobs · Workers · Partnerships')
  +'</span></span>'
  +(unread?'<span class="nbadge">'+unread+'</span>':'')
  +'<span class="chev" aria-hidden="true">›</span></button></section>'}
@@ -14151,34 +14194,37 @@ function matchField(id,label,val,ph,req){return '<label for="'+id+'">'+label
  +' value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'"'+(req?' required':'')+'>'}
 function matchProfileForm(kind){var he=matchHe(),p=matchProfile(kind)||{};
  var seeker=kind==='seeker';
- return '<form class="card" onsubmit="return matchSaveProfile(event,\''+kind+'\')">'
- +'<h3>'+(seeker?(he?'הפרופיל שלי — מחפש עבודה':'My profile — job seeker')
-   :(he?'הפרופיל שלי — שיתופי פעולה':'My profile — partnerships'))+'</h3>'
- +'<p class="small mut">'+(he?'הפרטים מוצגים בלי שם ובלי פרטי קשר. קשר נפתח רק אחרי אישור של שני הצדדים.'
-   :'Shown without name or contact details. Contact opens only after both sides approve.')+'</p>'
- +matchField('mp-'+kind+'-title',he?'כותרת קצרה':'Short title',p.title,
+ return '<form class="card matchform" onsubmit="return matchSaveProfile(event,\''+kind+'\')">'
+ +'<h3>'+(he?'הפרופיל שלי':'My profile')+'</h3>'
+ +matchField('mp-'+kind+'-title',he?'כותרת':'Title',p.title,
    seeker?(he?'לדוגמה: חשמלאי מוסמך':'e.g. Certified electrician')
          :(he?'לדוגמה: יזם בתחום המזון':'e.g. Food-sector entrepreneur'),true)
- +matchField('mp-'+kind+'-profession',he?'מקצוע / תחום':'Profession / field',
+ +matchField('mp-'+kind+'-profession',he?'מקצוע':'Profession',
    p.profession,'',true)
+ +'<details class="matchmore"><summary>'+(he?'עוד פרטים (לא חובה)':'More details (optional)')
+ +'</summary><div class="matchmorebody">'
  +matchField('mp-'+kind+'-skills',he?'כישורים (מופרדים בפסיק)':'Skills (comma separated)',
    (p.skills||[]).join(', '),he?'לדוגמה: ריתוך, קריאת תוכניות':'e.g. welding, reading plans')
- +'<label for="mp-'+kind+'-exp">'+(he?'שנות ניסיון':'Years of experience')+'</label>'
+ +'<label for="mp-'+kind+'-exp">'+(he?'ניסיון (שנים)':'Experience (years)')+'</label>'
  +'<input type="number" id="mp-'+kind+'-exp" min="0" max="70" value="'
  +(p.experience_years||0)+'">'
  +(seeker?matchField('mp-'+kind+'-edu',he?'השכלה':'Education',p.education)
    +matchField('mp-'+kind+'-cert',he?'הסמכות':'Certifications',p.certifications)
    :matchField('mp-'+kind+'-seeking',he?'מה אני מחפש':'What I am looking for',
      p.seeking,he?'שותף, ספק, משקיע…':'Partner, supplier, investor…'))
- +matchField('mp-'+kind+'-area',he?'אזור מועדף':'Preferred area',p.area,
+ +matchField('mp-'+kind+'-area',he?'אזור':'Area',p.area,
    he?'לדוגמה: באר שבע והסביבה':'e.g. Beersheba area')
  +'<label for="mp-'+kind+'-mode">'+(he?'אופן עבודה':'Work mode')+'</label>'
  +'<select id="mp-'+kind+'-mode">'+matchWorkModes(p.work_mode||'any')+'</select>'
  +matchField('mp-'+kind+'-avail',he?'זמינות':'Availability',p.availability,
    he?'לדוגמה: מיידית, משרה מלאה':'e.g. Immediate, full-time')
- +matchField('mp-'+kind+'-cond',he?'תנאים רצויים':'Desired conditions',p.conditions)
- +'<button class="btn" style="width:100%;margin-top:14px;min-height:52px"'
- +(S.match.busy?' disabled':'')+'>'+(he?'שמירת פרופיל':'Save profile')+'</button></form>'}
+ +matchField('mp-'+kind+'-cond',he?'תנאים':'Conditions',p.conditions)
+ +'</div></details>'
+ +'<button class="btn matchbig"'
+ +(S.match.busy?' disabled':'')+'>'+(he?'שמירת פרופיל':'Save profile')+'</button>'
+ +'<p class="small mut" style="margin:10px 0 0;text-align:center">'
+ +(he?'בלי שם ובלי טלפון — קשר רק באישור שני הצדדים.'
+   :'No name or phone — contact only after both sides approve.')+'</p></form>'}
 function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
  var title=v('mp-'+kind+'-title'),prof=v('mp-'+kind+'-profession');
@@ -14194,27 +14240,30 @@ function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
   he?'הפרופיל נשמר בשרת ✓':'Profile saved on the server ✓');
  return false}
 function matchPostForm(kind){var he=matchHe(),job=kind==='job';
- return '<form class="card" onsubmit="return matchSavePost(event,\''+kind+'\')">'
- +'<h3>'+(job?(he?'פרסום משרה / צורך בעובד':'Post a job / worker need')
-   :(he?'פרסום הזדמנות לשיתוף פעולה':'Post a partnership opportunity'))+'</h3>'
+ return '<form class="card matchform" onsubmit="return matchSavePost(event,\''+kind+'\')">'
+ +'<h3>'+(job?(he?'פרסום משרה':'Post a job')
+   :(he?'פרסום הזדמנות':'Post an opportunity'))+'</h3>'
  +matchField('mo-'+kind+'-title',he?'כותרת':'Title','',
    job?(he?'לדוגמה: דרוש נהג גרר':'e.g. Tow driver wanted')
       :(he?'לדוגמה: מחפש שותף למסעדה':'e.g. Partner wanted for a restaurant'),true)
- +matchField('mo-'+kind+'-profession',he?'מקצוע / תחום נדרש':'Required profession / field','','',true)
+ +matchField('mo-'+kind+'-profession',he?'מקצוע':'Profession','','',true)
+ +'<details class="matchmore"><summary>'+(he?'עוד פרטים (לא חובה)':'More details (optional)')
+ +'</summary><div class="matchmorebody">'
  +matchField('mo-'+kind+'-skills',he?'כישורים נדרשים (פסיק)':'Required skills (comma)','')
  +'<label for="mo-'+kind+'-exp">'+(he?'ניסיון מינימלי (שנים)':'Minimum experience (years)')
  +'</label><input type="number" id="mo-'+kind+'-exp" min="0" max="70" value="0">'
  +matchField('mo-'+kind+'-area',he?'מיקום':'Location','')
  +'<label for="mo-'+kind+'-mode">'+(he?'אופן עבודה':'Work mode')+'</label>'
  +'<select id="mo-'+kind+'-mode">'+matchWorkModes('any')+'</select>'
- +(job?matchField('mo-'+kind+'-salary',he?'שכר (לא חובה)':'Salary (optional)','',
+ +(job?matchField('mo-'+kind+'-salary',he?'שכר':'Salary','',
      he?'לדוגמה: 9,000–11,000 ₪':'e.g. 9,000–11,000 ILS')
    :matchField('mo-'+kind+'-ptype',he?'סוג שותף מבוקש':'Partner type wanted','',
      he?'שותף עסקי / ספק / משקיע / יזם':'Business partner / supplier / investor / entrepreneur'))
  +matchField('mo-'+kind+'-cond',he?'תנאים':'Conditions','')
- +'<label for="mo-'+kind+'-desc">'+(he?'תיאור קצר':'Short description')+'</label>'
+ +'<label for="mo-'+kind+'-desc">'+(he?'תיאור':'Description')+'</label>'
  +'<textarea id="mo-'+kind+'-desc" dir="auto" maxlength="1000" rows="3"></textarea>'
- +'<button class="btn" style="width:100%;margin-top:14px;min-height:52px"'
+ +'</div></details>'
+ +'<button class="btn matchbig'+(job?'':' soft')+'"'
  +(S.match.busy?' disabled':'')+'>'+(he?'פרסום':'Publish')+'</button></form>'}
 function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
@@ -14263,12 +14312,12 @@ function matchCard(m){var he=matchHe();
   :(he?'ממתין לאישור שני הצדדים':'Waiting for both sides');
  var actions='';
  if(m.status==='pending'&&m.my_decision!=='accepted')
-  actions+='<button class="btn sm" onclick="matchDecide(\''+m.id+'\',\'accepted\')">'
-   +(he?'✓ מאשר קשר':'✓ Approve contact')+'</button> '
-   +'<button class="btn soft sm" onclick="matchDecide(\''+m.id+'\',\'declined\')">'
+  actions+='<button class="btn" onclick="matchDecide(\''+m.id+'\',\'accepted\')">'
+   +(he?'✓ מאשר קשר':'✓ Approve contact')+'</button>'
+   +'<button class="btn soft" onclick="matchDecide(\''+m.id+'\',\'declined\')">'
    +(he?'דחה':'Decline')+'</button>';
  if(matchCanChat(m))
-  actions+='<button class="btn sm" onclick="matchOpenChat(\''+m.id+'\')">💬 '
+  actions+='<button class="btn matchchatbtn" onclick="matchOpenChat(\''+m.id+'\')">💬 '
    +(he?'שיחה פרטית':'Private chat')+'</button>';
  return '<article class="card matchcard"><div class="row spread">'
  +'<b dir="auto">'+esc(title)+'</b>'
@@ -14276,11 +14325,10 @@ function matchCard(m){var he=matchHe();
  +(meta?'<p class="small mut" dir="auto" style="margin:6px 0">'+esc(meta)+'</p>':'')
  +((m.skills&&m.skills.length)?'<p class="small" dir="auto" style="margin:4px 0">'
    +esc(m.skills.join(' · '))+'</p>':'')
- +'<p class="small" style="margin:6px 0">🤖 <b>MATCH AI:</b> '
- +esc(matchExplain(m.reasons)||(he?'התאמה כללית לצורך שהוגדר':'General fit to the stated need'))+'</p>'
- +'<p class="small mut" style="margin:4px 0">'+status
- +' · '+(he?'בלי שם ובלי פרטי קשר עד אישור הדדי':'No name/contact until mutual approval')
- +'</p>'+(actions?'<div class="row" style="margin-top:8px">'+actions+'</div>':'')
+ +'<p class="small" style="margin:6px 0">🤖 '
+ +esc(matchExplain(m.reasons)||(he?'התאמה כללית':'General fit'))+'</p>'
+ +'<p class="small mut" style="margin:4px 0">'+status+'</p>'
+ +(actions?'<div class="matchactions">'+actions+'</div>':'')
  +'</article>'}
 function matchDecide(id,decision){var he=matchHe();
  matchCall('on_match_decide',{p_match_id:id,p_decision:decision},
@@ -14313,19 +14361,17 @@ function matchChatHtml(){var he=matchHe(),id=S.match.chatId;
  +(he?'שיחה פרטית':'Private chat')+'</h3>'
  +'<button class="btn soft sm" onclick="S.match.chatId=null;render()">'
  +(he?'חזרה':'Back')+'</button></div>'
- +'<p class="small mut">'+(he?'שני הצדדים אישרו. פרטי קשר אישיים — רק אם תבחרו לשתף כאן.'
-   :'Both sides approved. Personal contact details only if you choose to share them here.')+'</p>'
  +'<div class="matchchat">'+(msgs.length?msgs.map(function(x){
    return '<div class="matchmsg'+(x.sender_id===myId?' mine':'')+'">'
     +'<span dir="auto">'+esc(x.body)+'</span>'
     +'<small>'+esc(String(x.created_at||'').slice(0,16).replace('T',' '))+'</small></div>'
   }).join(''):'<p class="mut">'+(he?'אין הודעות עדיין.':'No messages yet.')+'</p>')+'</div>'
  +(matchCanChat(m)
-   ?'<form onsubmit="return matchSend(event,\''+id+'\')">'
-    +'<label for="match-msg">'+(he?'הודעה':'Message')+'</label>'
-    +'<textarea id="match-msg" dir="auto" maxlength="2000" rows="2" required></textarea>'
-    +'<button class="btn" style="width:100%;margin-top:10px;min-height:50px">'
-    +(he?'שליחה':'Send')+'</button></form>'
+   ?'<form class="matchform" onsubmit="return matchSend(event,\''+id+'\')">'
+    +'<textarea id="match-msg" dir="auto" maxlength="2000" rows="2" required'
+    +' aria-label="'+(he?'הודעה':'Message')+'" placeholder="'
+    +(he?'כתוב הודעה…':'Write a message…')+'"></textarea>'
+    +'<button class="btn matchbig">'+(he?'שליחה':'Send')+'</button></form>'
    :'<p class="small mut">'+(he?'השיחה סגורה.':'This chat is closed.')+'</p>')
  +'<div class="row" style="margin-top:12px">'
  +'<button class="btn soft sm" onclick="matchEnd(\''+id+'\')">'
@@ -14344,76 +14390,90 @@ function matchReport(id){matchCall('on_match_report',{p_match_id:id,p_reason:''}
 function matchNotificationsHtml(){var he=matchHe();
  var list=S.match.notifications||[];
  if(!list.length)return '';
- return '<section class="card"><div class="row spread"><h3 style="margin:0">🔔 '
- +(he?'התראות MATCH':'MATCH notifications')+'</h3>'
+ var unread=list.filter(function(n){return !n.is_read}).length;
+ return '<details class="matchmore" style="margin:0 0 14px;background:var(--card)">'
+ +'<summary>🔔 '+(he?'התראות':'Notifications')
+ +(unread?' ('+unread+')':'')+'</summary><div class="matchmorebody">'
  +'<button class="btn soft sm" onclick="matchMarkRead()">'
- +(he?'סמן כנקרא':'Mark read')+'</button></div>'
+ +(he?'סמן כנקרא':'Mark read')+'</button>'
  +list.slice(0,10).map(function(n){
    return '<p class="small" style="margin:8px 0'+(n.is_read?';opacity:.6':'')+'">'
     +(n.is_read?'':'● ')+'<b dir="auto">'+esc(n.title||'')+'</b> '
-    +'<span dir="auto">'+esc(n.body||'')+'</span></p>'}).join('')+'</section>'}
+    +'<span dir="auto">'+esc(n.body||'')+'</span></p>'}).join('')+'</div></details>'}
 function matchMarkRead(){matchCall('on_match_mark_notifications_read',{},null)}
 function viewMatch(){var he=matchHe(),tab=S.match.tab||'seeker';
+ /* v77 simple: one screen, 4 big buttons, short form, one big action.
+    Same tabs, same matchFind kinds, same filters — UI only. The
+    "find matches" button appears once a profile/post exists, so each
+    screen has exactly one big clear action at a time. */
+ var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
  var tabs=[['seeker','🧑‍💼',he?'מחפש עבודה':'Job seeker'],
   ['employer','🏢',he?'מחפש עובדים':'Hiring'],
   ['collab','🤝',he?'שיתופי פעולה':'Partnerships'],
   ['messages','💬',he?'ההודעות שלי':'My messages']];
- var html='<h2 class="sec" style="margin-top:4px">🤝 OPEN NOW MATCH</h2>'
- +'<p class="mut" style="margin-top:-6px">'
- +(he?'חיבור בין אנשים, מעסיקים ושותפים — רק בהסכמת שני הצדדים.'
-   :'Connecting people, employers and partners — mutual consent only.')+'</p>'
- +'<nav class="subnav" aria-label="MATCH">'+tabs.map(function(t){
+ var html='<div class="matchwrap"><h2 class="sec">🤝 OPEN NOW MATCH</h2>'
+ +'<nav class="matchtabs" aria-label="MATCH">'+tabs.map(function(t){
    return '<button type="button" class="'+(tab===t[0]?'on':'')+'"'
     +' onclick="S.match.tab=\''+t[0]+'\';S.match.chatId=null;render()">'
-    +t[1]+' '+t[2]+'</button>'}).join('')+'</nav>';
+    +'<span class="mic" aria-hidden="true">'+t[1]+'</span><span>'+t[2]
+    +(t[0]==='messages'&&unread?' ('+unread+')':'')+'</span></button>'}).join('')+'</nav>';
  if(S.match.server.state==='pending')
   html+='<div class="slimbar"><b>⏳ '+(he
-   ?'מרכז MATCH נבנה וממתין להפעלה בשרת (ADDENDUM 19 ב-Supabase). עד אז שום פרופיל, משרה או הודעה לא נשמרים ולא נשלחים.'
-   :'MATCH is built and pending server activation (ADDENDUM 19 in Supabase). Until then no profile, post or message is saved or sent.')
+   ?'MATCH ממתין להפעלה בשרת (ADDENDUM 19). עד אז פרופילים, משרות והודעות לא נשמרים ולא נשלחים.'
+   :'MATCH is pending server activation (ADDENDUM 19). Until then profiles, posts and messages are not saved or sent.')
    +'</b></div>';
  else if(S.match.server.state==='error')
   html+='<div class="slimbar"><b>⚠️ '+esc(S.match.server.error)+'</b>'
    +'<button type="button" class="btn soft" onclick="matchLoad()">↻ '
    +(he?'נסה שוב':'Retry')+'</button></div>';
  else if(!S.match.loaded)
-  html+='<div class="slimbar"><b>⏳ '+(he?'טוען את מרכז MATCH…':'Loading MATCH…')+'</b></div>';
+  html+='<div class="slimbar"><b>⏳ '+(he?'טוען…':'Loading…')+'</b></div>';
+ function findBtn(kind,label){
+  return '<button type="button" class="matchfindlink"'
+   +' onclick="matchFind(\''+kind+'\')">🔍 '+label+'</button>'}
  if(tab==='seeker'){
-  html+=matchProfileForm('seeker')
-  +'<div class="row" style="margin:14px 0"><button class="btn" onclick="matchFind(\'seeker\')">🤖 '
-  +(he?'מצא לי משרות מתאימות (MATCH AI)':'Find matching jobs (MATCH AI)')+'</button></div>'
+  html+=matchProfileForm('seeker');
+  if(matchProfile('seeker'))
+   html+=findBtn('seeker',he?'מצא התאמות':'Find matches');
+  html+='<div style="height:14px"></div>'
   +matchListHtml(function(m){return m.role==='profile'&&m.post_kind==='job'},
-   'אין התאמות עדיין. שמור פרופיל ולחץ "מצא לי משרות מתאימות".',
-   'No matches yet. Save a profile and tap "Find matching jobs".');
+   'אין התאמות עדיין.','No matches yet.');
  }else if(tab==='employer'){
   html+=matchPostForm('job');
   var posts=matchPosts('job');
-  if(posts.length)html+='<section class="card" style="margin-top:14px"><h3>'
-   +(he?'המשרות שלי':'My job posts')+'</h3>'
-   +posts.map(function(p){return '<p class="small" dir="auto" style="margin:6px 0">• <b>'
-     +esc(p.title)+'</b> · '+esc(p.profession||'')+'</p>'}).join('')+'</section>';
-  html+='<div class="row" style="margin:14px 0"><button class="btn" onclick="matchFind(\'employer\')">🤖 '
-  +(he?'מצא מועמדים מתאימים (MATCH AI)':'Find matching candidates (MATCH AI)')+'</button></div>'
+  if(posts.length){
+   html+='<section class="card" style="margin-top:14px"><h3>'
+    +(he?'המשרות שלי':'My job posts')+'</h3>'
+    +posts.map(function(p){return '<p class="small" dir="auto" style="margin:6px 0">• <b>'
+      +esc(p.title)+'</b> · '+esc(p.profession||'')+'</p>'}).join('')+'</section>'
+    +findBtn('employer',he?'מצא התאמות':'Find matches')}
+  html+='<div style="height:14px"></div>'
   +matchListHtml(function(m){return m.role==='post'&&m.post_kind==='job'},
-   'אין מועמדים עדיין. פרסם משרה ולחץ "מצא מועמדים מתאימים".',
-   'No candidates yet. Post a job and tap "Find matching candidates".');
+   'אין מועמדים עדיין.','No candidates yet.');
  }else if(tab==='collab'){
-  html+=matchProfileForm('partner')+'<div style="height:14px"></div>'+matchPostForm('collab')
-  +'<div class="row" style="margin:14px 0">'
-  +'<button class="btn" onclick="matchFind(\'collab\')">🤖 '
-  +(he?'מצא הזדמנויות עבורי':'Find opportunities for me')+'</button>'
-  +'<button class="btn soft" onclick="matchFind(\'collab-post\')">🤖 '
-  +(he?'מצא שותפים לפרסומים שלי':'Find partners for my posts')+'</button></div>'
+  html+=matchProfileForm('partner');
+  if(matchProfile('partner'))
+   html+=findBtn('collab',he?'מצא התאמות':'Find matches');
+  var cposts=matchPosts('collab');
+  html+='<details class="matchmore" style="background:var(--card)">'
+   +'<summary>➕ '
+   +(cposts.length?(he?'פרסום הזדמנות נוספת':'Post another opportunity')
+     :(he?'פרסום הזדמנות (לא חובה)':'Post an opportunity (optional)'))
+   +'</summary><div class="matchmorebody">'+matchPostForm('collab')
+   +(cposts.length?findBtn('collab-post',
+      he?'מצא שותפים לפרסומים שלי':'Find partners for my posts'):'')
+   +'</div></details>'
+  +'<div style="height:14px"></div>'
   +matchListHtml(function(m){return m.post_kind==='collab'},
-   'אין התאמות שיתוף פעולה עדיין.',
-   'No partnership matches yet.');
+   'אין התאמות עדיין.','No matches yet.');
  }else{
   html+=matchNotificationsHtml();
   if(S.match.chatId)html+=matchChatHtml();
   else html+=matchListHtml(function(m){return m.status==='accepted'},
-   'אין שיחות מאושרות עדיין. שיחה נפתחת רק אחרי אישור של שני הצדדים.',
-   'No approved chats yet. A chat opens only after both sides approve.');
+   'אין שיחות עדיין.','No chats yet.');
  }
- return html}
+ return html+'</div>'}
+
 
 
 /* ---------- shell / render ---------- */
