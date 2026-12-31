@@ -284,28 +284,28 @@ begin
   if lower(trim(p_post.profession)) = lower(trim(p_profile.profession))
      or position(lower(trim(p_profile.profession)) in lower(trim(p_post.profession))) > 0
      or position(lower(trim(p_post.profession)) in lower(trim(p_profile.profession))) > 0 then
-    score := score + 35; reasons := reasons || 'profession';
+    score := score + 35; reasons := array_append(reasons, 'profession');
   end if;
   select count(*) into v_want from unnest(p_post.skills);
   select count(*) into v_hit from unnest(p_post.skills) w
    where lower(trim(w)) in (select lower(trim(h)) from unnest(p_profile.skills) h);
   if v_want > 0 and v_hit > 0 then
     score := score + round(35.0 * v_hit / v_want)::int;
-    reasons := reasons || ('skills:' || v_hit || '/' || v_want);
+    reasons := array_append(reasons, 'skills:' || v_hit || '/' || v_want);
   end if;
   -- Owner decision 2026-12-31: +15 if EITHER side is remote
   -- (intentional business rule; reviewed in NO-GO and kept as-is).
   if p_post.work_mode = 'remote' or p_profile.work_mode = 'remote' then
-    score := score + 15; reasons := reasons || 'remote';
+    score := score + 15; reasons := array_append(reasons, 'remote');
   elsif p_post.area <> '' and lower(trim(p_post.area)) = lower(trim(p_profile.area)) then
-    score := score + 15; reasons := reasons || 'area';
+    score := score + 15; reasons := array_append(reasons, 'area');
   end if;
   if p_post.work_mode = 'any' or p_profile.work_mode = 'any'
      or p_post.work_mode = p_profile.work_mode then
-    score := score + 10; reasons := reasons || 'work_mode';
+    score := score + 10; reasons := array_append(reasons, 'work_mode');
   end if;
   if p_profile.experience_years >= p_post.experience_min then
-    score := score + 5; reasons := reasons || 'experience';
+    score := score + 5; reasons := array_append(reasons, 'experience');
   end if;
   score := least(100, score);
 end $$;
