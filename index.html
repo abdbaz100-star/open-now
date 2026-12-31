@@ -1385,6 +1385,26 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 .matchchatrow .mcr-chev{flex:none;color:var(--mut);font-size:22px;
  font-weight:900;line-height:1}
 [dir=rtl] .matchchatrow .mcr-chev{transform:scaleX(-1)}
+/* v93 unread messages on the home screen: only when unread chat
+   messages exist, right under the search box. Each rectangle opens
+   that exact conversation; max 3 shown so home stays uncrowded. */
+.unreadhome{max-width:680px;margin:16px auto 6px}
+.unreadhomehead{display:flex;align-items:center;gap:9px;
+ margin:0 2px 10px;font-size:17px;font-weight:900}
+.unreadhomehead .uh-ic{width:34px;height:34px;border-radius:10px;
+ background:var(--brand);color:#fff;display:flex;align-items:center;
+ justify-content:center;flex:none}
+.unreadhomehead .uh-ic svg{width:19px;height:19px}
+.unreadhomehead .uh-count{min-width:24px;height:24px;padding:0 7px;
+ border-radius:999px;background:var(--red);color:#fff;font-size:13px;
+ font-weight:900;display:flex;align-items:center;justify-content:center}
+.unreadhome .matchchatrow{border:1.5px solid var(--brand);
+ background:var(--chip)}
+.unreadhome .matchchatrow .mcr-ic{background:var(--card)}
+.unreadmore{width:100%;min-height:48px;margin-top:8px;border:1px solid var(--line);
+ border-radius:14px;background:var(--card);color:var(--brandText);
+ font:inherit;font-weight:800;cursor:pointer;box-shadow:var(--shadow)}
+.unreadmore:active{background:var(--chip)}
 </style>
 </head>
 <body>
@@ -6752,7 +6772,10 @@ function viewHome(skipHero){
  var onResults=isResultsPage();
  if(onResults)document.getElementById('hero').innerHTML='';
  else if(!skipHero)document.getElementById('hero').innerHTML=hero;
- if(!onResults)return urgentHomeHtml()+homeCatsHtml()+matchEntryHtml(); /* v66 MATCH: separate home entry, never in search/results */
+ if(!onResults){matchHomeRefresh(); /* v93: unread data in background */
+  return homeUnreadHtml()+urgentHomeHtml()+homeCatsHtml()+matchEntryHtml()}
+ /* v66 MATCH: separate home entry, never in search/results;
+    v93 unread rows sit above the categories, never in results */
  var res=S.results||[];
  var places=localPlaces(S.radiusKm);
  var sets=resultSets(res,places);
@@ -14371,6 +14394,123 @@ function runSelfTests(){
   &&all92.indexOf('אינסטלטור')<all92.indexOf('נהג משאית');
  S.match.matches=[];S.match.notifications=notif92;
  check('v92 שיחות במלבנים לפי כותרת הבקשה, החדשה ביותר ראשונה',v92ok);
+ /* v93: unread messages on home — rows only when unread, newest
+    first, max 3 + more, tap opens that exact chat, read removes */
+ var tok93=S.backend.token,mode93=S.mode,view93=S.view;
+ S.backend.token='test93';S.mode='app';S.view='home';
+ S.match.matches=[
+  {id:'paint93',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:40,
+   profile_title:'צבעי',profession:'צבעי',reasons:[],
+   created_at:'2026-12-30T08:00:00'},
+  {id:'drv93',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:50,
+   profile_title:'נהג',profession:'נהג',reasons:[],
+   created_at:'2026-12-31T08:00:00'},
+  {id:'elec93',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:90,
+   profile_title:'חשמלאי',profession:'חשמלאי',reasons:[],
+   created_at:'2026-12-31T07:00:00'},
+  {id:'plumb93',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:60,
+   profile_title:'אינסטלטור',profession:'אינסטלטור',reasons:[],
+   created_at:'2026-12-31T06:00:00'},
+  {id:'pend93',role:'post',post_kind:'job',status:'pending',
+   my_decision:'pending',other_decision:'accepted',score:70,
+   profile_title:'גנן',profession:'גנן',reasons:[],
+   created_at:'2026-12-31T09:00:00'}];
+ S.match.messages={};
+ S.match.notifications=[
+  {match_id:'drv93',kind:'new_message',body:'אני בדרך',
+   is_read:false,created_at:'2026-12-31T12:00:00'},
+  {match_id:'drv93',kind:'new_message',body:'הגעתי',
+   is_read:false,created_at:'2026-12-31T12:05:00'},
+  {match_id:'elec93',kind:'new_message',body:'מתי לבוא?',
+   is_read:false,created_at:'2026-12-31T11:00:00'},
+  {match_id:'plumb93',kind:'new_message',body:'יש נזילה',
+   is_read:false,created_at:'2026-12-31T10:00:00'},
+  {match_id:'paint93',kind:'new_message',body:'צבע לבן?',
+   is_read:false,created_at:'2026-12-31T09:00:00'},
+  {match_id:'pend93',kind:'new_message',body:'לא להציג',
+   is_read:false,created_at:'2026-12-31T13:00:00'}];
+ var home93=homeUnreadHtml();
+ var v93ok=home93.indexOf('unreadhome')>-1
+  &&home93.indexOf('5 הודעות שלא נקראו')>-1
+  &&home93.indexOf('נהג')<home93.indexOf('חשמלאי')
+  &&home93.indexOf('חשמלאי')<home93.indexOf('אינסטלטור')
+  &&home93.indexOf('צבעי')<0
+  &&home93.indexOf('עוד שיחה אחת שלא נקראה')>-1
+  &&home93.indexOf('גנן')<0&&home93.indexOf('לא להציג')<0
+  &&home93.indexOf("matchOpenChat('drv93')")>-1
+  &&home93.indexOf('הגעתי')>-1;
+ var rpc93=ON_BACKEND.rpc;
+ ON_BACKEND.rpc=function(){return Promise.resolve([])};
+ matchOpenChat('elec93'); /* direct from home */
+ v93ok=v93ok&&S.mode==='app'&&S.view==='match'
+  &&S.match.chatId==='elec93'&&S.match.tab==='messages';
+ ON_BACKEND.rpc=rpc93;
+ matchMarkChatRead('drv93');
+ var home93b=homeUnreadHtml();
+ v93ok=v93ok&&home93b.indexOf('3 הודעות שלא נקראו')>-1
+  &&home93b.indexOf('נהג')<0&&home93b.indexOf('צבעי')>-1;
+ S.match.notifications.forEach(function(n){n.is_read=true});
+ v93ok=v93ok&&homeUnreadHtml()==='';
+ S.match.notifications[0].is_read=false;
+ S.backend.token='';
+ v93ok=v93ok&&homeUnreadHtml()===''; /* guest never sees it */
+ S.backend.token=tok93;S.mode=mode93;S.view=view93;
+ S.match.matches=[];S.match.notifications=notif92;
+ S.match.messages={};S.match.chatId=null;S.match.chatLoading=null;
+ check('v93 בית: הודעות שלא נקראו למעלה, לחיצה פותחת את השיחה, קריאה מסירה',v93ok);
+ /* v94: repaired data — old חשמלאי messages live only under
+    חשמלאי, נהג is a clean empty chat; foreign/unlabeled rows and
+    the other chat's preview/unread never leak into נהג */
+ S.match.matches=[
+  {id:'elec94',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:50,
+   profile_title:'חשמלאי',profession:'electrician',reasons:[],
+   created_at:'2026-12-31T14:20:00',
+   last_message_body:'הודעה ישנה של חשמלאי',
+   last_message_at:'2026-12-31T13:32:00'},
+  {id:'drv94',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:50,
+   profile_title:'נהג משאית',profession:'נהג',reasons:[],
+   created_at:'2026-12-31T13:00:00'}];
+ S.match.messages={
+  elec94:[{match_id:'elec94',sender_id:'x',
+    body:'הודעה ישנה של חשמלאי',created_at:'2026-12-31T13:32'}],
+  drv94:[{match_id:'elec94',sender_id:'x',
+    body:'הודעה ישנה של חשמלאי',created_at:'2026-12-31T13:32'},
+   {sender_id:'x',body:'שורה בלי מזהה התאמה',
+    created_at:'2026-12-31T13:33'}]};
+ S.match.notifications=[{match_id:'elec94',kind:'new_message',
+  body:'הודעה ישנה של חשמלאי',is_read:false,
+  created_at:'2026-12-31T13:32:00'}];
+ var rpc94=ON_BACKEND.rpc;
+ ON_BACKEND.rpc=function(){return Promise.resolve([])};
+ matchOpenChat('drv94');
+ S.match.chatLoading=null; /* load finished: empty, not loading */
+ var drvHtml94=matchChatHtml();
+ var drvRow94=matchChatRow(S.match.matches[1]);
+ var v94ok=S.match.chatId==='drv94'
+  &&drvHtml94.indexOf('· נהג משאית')>-1
+  &&drvHtml94.indexOf('הודעה ישנה של חשמלאי')<0
+  &&drvHtml94.indexOf('שורה בלי מזהה התאמה')<0
+  &&drvHtml94.indexOf('אין הודעות עדיין')>-1
+  &&drvRow94.indexOf('נהג משאית')>-1
+  &&drvRow94.indexOf('הודעה ישנה של חשמלאי')<0
+  &&matchChatUnread(S.match.matches[1])===0
+  &&matchChatUnread(S.match.matches[0])===1;
+ matchOpenChat('elec94');
+ S.match.chatLoading=null;
+ var elecHtml94=matchChatHtml();
+ v94ok=v94ok&&S.match.chatId==='elec94'
+  &&elecHtml94.indexOf('· חשמלאי')>-1
+  &&elecHtml94.indexOf('הודעה ישנה של חשמלאי')>-1;
+ ON_BACKEND.rpc=rpc94;
+ S.match.matches=[];S.match.messages={};S.match.notifications=notif92;
+ S.match.chatId=null;S.match.chatLoading=null;S.match.tab='messages';
+ check('v94 תיקון נתונים: הודעות חשמלאי רק תחת חשמלאי, נהג נקי ונפרד',v94ok);
  S.view='home';S.query='';S.searchEditing=true;runSearch('',true);
  check('MATCH: כניסה נפרדת בבית, לא בתוצאות החיפוש',
   viewHome(true).indexOf('OPEN NOW MATCH')>-1);
@@ -15302,7 +15442,7 @@ function applyAds(rows,actionRows){ /* server rows -> local DISCOVER state */
    no message is faked. */
 if(!S.match)S.match={tab:'seeker',server:{state:'unknown',error:''},
  profiles:[],posts:[],matches:[],notifications:[],messages:{},
- chatId:null,chatLoading:null,busy:false,loaded:false};
+ chatId:null,chatLoading:null,busy:false,loaded:false,homeAt:0};
 function matchHe(){return S.lang==='he'}
 /* v90 role separation (owner rule): a business account never sees
    "מחפש עבודה" and a customer account never sees "מחפש עובדים" —
@@ -15400,6 +15540,10 @@ function matchLoad(){if(isGuest()||S.match.busy)return Promise.resolve();
   d=d||{};S.match.profiles=d.profiles||[];S.match.posts=d.posts||[];
   S.match.matches=d.matches||[];S.match.notifications=d.notifications||[];
   if(S.view==='match')render();
+  else if(S.mode==='app'&&S.view==='home'&&!isResultsPage()){
+   var ae=document.activeElement; /* v93: show/hide unread rows */
+   if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))
+    &&!document.getElementById('modal').innerHTML)render()}
  }).catch(function(e){S.match.busy=false;
   S.match.server={state:matchMissing(e)?'pending':'error',error:e.message};
   if(S.view==='match')render()})}
@@ -15642,6 +15786,49 @@ function matchChatListHtml(chats){
   return matchChatTime(b)-matchChatTime(a)||(b.score||0)-(a.score||0)});
  return '<div class="matchchatlist">'
   +sorted.map(matchChatRow).join('')+'</div>'}
+/* v93 unread messages on the home screen (owner request): when
+   there are unread chat messages, home shows them right under the
+   search box as compact rectangles (newest first, max 3 + a
+   "more" button); tapping one opens THAT conversation directly.
+   Nothing shows when everything is read, and guests never see it.
+   Home refreshes MATCH data in the background (throttled) so the
+   rows appear without first entering MATCH. Opening a chat marks
+   its new_message notifications read locally at once; the server
+   does the same in on_match_messages_list (ADDENDUM 22), so the
+   rows stay gone after a reload too. */
+function matchUnreadChats(){return (S.match.matches||[])
+ .filter(function(m){return matchCanChat(m)&&matchChatUnread(m)>0})
+ .sort(function(a,b){return matchChatTime(b)-matchChatTime(a)})}
+function homeUnreadHtml(){if(isGuest())return '';
+ var chats=matchUnreadChats();if(!chats.length)return '';
+ var he=matchHe(),total=0;
+ chats.forEach(function(m){total+=matchChatUnread(m)});
+ var rest=chats.length-3;
+ return '<section class="unreadhome" aria-label="'
+  +(he?'הודעות שלא נקראו':'Unread messages')+'">'
+  +'<h2 class="unreadhomehead"><span class="uh-ic" aria-hidden="true">'
+  +dsIcon('chat')+'</span>'
+  +(he?(total===1?'הודעה אחת שלא נקראה':total+' הודעות שלא נקראו')
+      :(total===1?'1 unread message':total+' unread messages'))
+  +'<span class="uh-count" aria-hidden="true">'+total+'</span></h2>'
+  +'<div class="matchchatlist">'
+  +chats.slice(0,3).map(matchChatRow).join('')+'</div>'
+  +(rest>0?'<button type="button" class="unreadmore"'
+    +' onclick="openMatch(\'messages\')">'
+    +(he?(rest===1?'עוד שיחה אחת שלא נקראה'
+                   :'עוד '+rest+' שיחות שלא נקראו')
+        :(rest===1?'1 more unread chat':rest+' more unread chats'))
+    +' \u203a</button>':'')
+  +'</section>'}
+function matchHomeRefresh(){
+ if(isGuest()||S.gate!=='open'||S.match.busy
+  ||!ON_BACKEND.configured())return;
+ var now=Date.now();
+ if(S.match.homeAt&&now-S.match.homeAt<15000)return;
+ S.match.homeAt=now;matchLoad()}
+function matchMarkChatRead(id){
+ (S.match.notifications||[]).forEach(function(n){
+  if(n.match_id===id&&n.kind==='new_message')n.is_read=true})}
 function matchListHtml(filterFn,emptyHe,emptyEn){var he=matchHe();
  var list=(S.match.matches||[]).filter(filterFn);
  if(!list.length)return '<section class="card empty"><div class="big">🤝</div>'
@@ -15667,19 +15854,28 @@ function matchListHtml(filterFn,emptyHe,emptyEn){var he=matchHe();
    match loads a loading line shows instead of the previous chat.
    (Server side: ADDENDUM 20 snapshots profession on the match so
    changing profession creates a new match + new chat instead of
-   reusing the old conversation.) */
+   reusing the old conversation.)
+   v94: the pre-ADDENDUM-20 חשמלאי conversation was backfilled
+   with the then-current נהג label, so its old messages showed
+   under נהג — ADDENDUM 23 repairs that existing data (old
+   messages move to the חשמלאי match, נהג stays clean). Client
+   side, a row that cannot prove it belongs to this match (no
+   match_id, or another match's id) is now dropped too: the
+   server always returns match_id, so nothing legit is lost. */
 function matchOwnMessages(rows,id){return (rows||[]).filter(function(x){
- return x&&(!x.match_id||x.match_id===id)})}
+ return x&&x.match_id===id})}
 function matchOpenChat(id){
  var m=(S.match.matches||[]).filter(function(x){return x.id===id})[0];
  if(!m){toast(matchHe()?'ההתאמה לא נמצאה — מרענן.':'Match not found — refreshing.');
   matchLoad();return}
  var switching=S.match.chatId!==id;
+ S.mode='app';S.view='match'; /* v93: direct from home too */
  S.match.tab='messages';S.match.chatId=id;
  if(switching)S.match.chatLoading=id;
  render();window.scrollTo(0,0);
  ON_BACKEND.rpc('on_match_messages_list',{p_match_id:id}).then(function(rows){
   S.match.messages[id]=matchOwnMessages(rows,id);
+  matchMarkChatRead(id); /* v93: opened = read (server: ADDENDUM 22) */
   if(S.match.chatLoading===id)S.match.chatLoading=null;
   if(S.view==='match'&&S.match.chatId===id)render()})
  .catch(function(e){
@@ -16145,6 +16341,7 @@ setInterval(function(){
  var ae=document.activeElement;
  if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
  if(document.getElementById('modal').innerHTML)return;
+ matchHomeRefresh(); /* v93: new unread messages reach home */
  ON_SYNC.pull().then(function(){render()},function(){});
 },20000);
 </script>
