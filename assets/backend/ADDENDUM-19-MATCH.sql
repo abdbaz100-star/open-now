@@ -1,11 +1,23 @@
 
 -- =====================================================================
--- ADDENDUM 19 — OPEN NOW MATCH (2026-12-31) — additive only.
+-- ADDENDUM 19 — OPEN NOW MATCH (2026-12-31, v2 after NO-GO review) —
+-- additive only. NOT deployed; run only on explicit owner approval,
+-- ONCE, in the Supabase SQL Editor.
 -- Independent matching center: job seekers, employers, partnerships,
 -- mutual-consent contact, private messages, block/report, in-app
--- notifications. Run ONCE in the Supabase SQL Editor. Safe to re-run:
--- every object is create-if-not-exists / create-or-replace, no table
--- or data is dropped, nothing existing is altered.
+-- notifications.
+--
+-- NEW-OBJECTS-ONLY (NO-GO fix 1): this migration creates exactly
+-- 7 tables + 15 functions and refuses to touch anything pre-existing.
+-- A preflight guard aborts the whole transaction if ANY public object
+-- named on_match* already exists (table/view/index/type/function), so
+-- it can never reuse, replace or alter an existing OPEN NOW object.
+-- It is therefore NOT re-runnable: a second run aborts by design.
+-- Every created object is stamped with the provenance marker
+-- 'OPEN-NOW-ADDENDUM-19-MATCH-v2' (object comment); the matching
+-- ROLLBACK-ADDENDUM-19.sql verifies that marker on every object
+-- before dropping anything and aborts, deleting nothing, if any
+-- object lacks it.
 --
 -- Privacy model (server-enforced, not UI-only):
 -- * on_match_profiles / on_match_posts: RLS own-rows only. No user can
@@ -13,15 +25,52 @@
 --   email columns exist in these tables at all).
 -- * Counterpart summaries come only from SECURITY DEFINER RPCs that
 --   return profession/skills/area/etc. — never identity or contact.
--- * Chat (on_match_messages) is readable/writable only for matches
---   where BOTH decisions are 'accepted' (status='accepted').
+-- * Chat (on_match_messages): sending requires BOTH decisions
+--   'accepted' (status='accepted'). Reading history is uniform in the
+--   direct RLS policy and in on_match_messages_list: participants may
+--   read while status is 'accepted' or 'ended' (both decisions were
+--   'accepted'); never for pending/declined/blocked.
 -- * Blocks prevent new matches and close existing ones.
 -- * Anti-spam: messages rate-limited per sender; matches are created
 --   only by the matching engine for score >= 40; no bulk outreach RPC.
+-- * Matching runs are scoped to the requesting user (NO-GO fix 3):
+--   on_match_run_for_post only creates/refreshes pairs the caller is
+--   a party to, with per-run and hourly caps on new matches and
+--   notifications; repeat runs never re-notify an existing match.
+-- * Remote scoring is an intentional owner decision (2026-12-31):
+--   +15 when either side is 'remote'. Do not "fix" this.
 -- =====================================================================
 begin;
 
-create table if not exists public.on_match_profiles (
+-- Preflight: abort (nothing created, nothing altered) if any MATCH
+-- object name is already taken in schema public.
+do $$
+declare v_existing text;
+begin
+  select string_agg(obj, ', ' order by obj) into v_existing from (
+    select 'relation public.' || c.relname as obj
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relname like 'on\_match%'
+    union all
+    select 'function public.' || p.proname || '('
+           || pg_get_function_identity_arguments(p.oid) || ')'
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname like 'on\_match%'
+    union all
+    select 'type public.' || t.typname
+      from pg_type t join pg_namespace n on n.oid = t.typnamespace
+     where n.nspname = 'public' and t.typname like 'on\_match%'
+       and t.typtype = 'c'
+  ) s;
+  if v_existing is not null then
+    raise exception
+      'ADDENDUM 19 ABORTED: on_match objects already exist (%). '
+      'Nothing was created or altered. Investigate before retrying; '
+      'do not reuse or replace existing objects.', v_existing;
+  end if;
+end $$;
+
+create table public.on_match_profiles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   kind text not null check (kind in ('seeker','partner')),
@@ -43,7 +92,7 @@ create table if not exists public.on_match_profiles (
   unique (user_id, kind)
 );
 
-create table if not exists public.on_match_posts (
+create table public.on_match_posts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   kind text not null check (kind in ('job','collab')),
@@ -63,7 +112,7 @@ create table if not exists public.on_match_posts (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.on_match_matches (
+create table public.on_match_matches (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.on_match_posts(id) on delete cascade,
   profile_id uuid not null references public.on_match_profiles(id) on delete cascade,
@@ -83,7 +132,7 @@ create table if not exists public.on_match_matches (
   check (post_owner <> profile_owner)
 );
 
-create table if not exists public.on_match_messages (
+create table public.on_match_messages (
   id uuid primary key default gen_random_uuid(),
   match_id uuid not null references public.on_match_matches(id) on delete cascade,
   sender_id uuid not null references auth.users(id) on delete cascade,
@@ -91,7 +140,7 @@ create table if not exists public.on_match_messages (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.on_match_blocks (
+create table public.on_match_blocks (
   id uuid primary key default gen_random_uuid(),
   blocker_id uuid not null references auth.users(id) on delete cascade,
   blocked_id uuid not null references auth.users(id) on delete cascade,
@@ -101,7 +150,7 @@ create table if not exists public.on_match_blocks (
   check (blocker_id <> blocked_id)
 );
 
-create table if not exists public.on_match_reports (
+create table public.on_match_reports (
   id uuid primary key default gen_random_uuid(),
   reporter_id uuid not null references auth.users(id) on delete cascade,
   reported_id uuid not null references auth.users(id) on delete cascade,
@@ -110,7 +159,7 @@ create table if not exists public.on_match_reports (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.on_match_notifications (
+create table public.on_match_notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   kind text not null,
@@ -121,13 +170,13 @@ create table if not exists public.on_match_notifications (
   created_at timestamptz not null default now()
 );
 
-create index if not exists on_match_profiles_kind_idx
+create index on_match_profiles_kind_idx
   on public.on_match_profiles (kind, is_active);
-create index if not exists on_match_posts_kind_idx
+create index on_match_posts_kind_idx
   on public.on_match_posts (kind, is_active);
-create index if not exists on_match_messages_match_idx
+create index on_match_messages_match_idx
   on public.on_match_messages (match_id, created_at);
-create index if not exists on_match_notifications_user_idx
+create index on_match_notifications_user_idx
   on public.on_match_notifications (user_id, is_read, created_at desc);
 
 alter table public.on_match_profiles enable row level security;
@@ -140,28 +189,26 @@ alter table public.on_match_notifications enable row level security;
 
 -- Own-rows only. Counterpart data is never exposed by table policies;
 -- it flows only through the anonymized RPCs below.
-drop policy if exists on_match_profiles_own on public.on_match_profiles;
 create policy on_match_profiles_own on public.on_match_profiles
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-drop policy if exists on_match_posts_own on public.on_match_posts;
 create policy on_match_posts_own on public.on_match_posts
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-drop policy if exists on_match_matches_participant on public.on_match_matches;
 create policy on_match_matches_participant on public.on_match_matches
   for select using (post_owner = auth.uid() or profile_owner = auth.uid());
-drop policy if exists on_match_messages_participant on public.on_match_messages;
+-- Read rule identical to on_match_messages_list (NO-GO fix 4):
+-- participants may read history while 'accepted' or 'ended', provided
+-- both sides had accepted. Sending stays 'accepted'-only (RPC check).
 create policy on_match_messages_participant on public.on_match_messages
   for select using (exists (
     select 1 from public.on_match_matches m
-     where m.id = match_id and m.status = 'accepted'
+     where m.id = match_id and m.status in ('accepted','ended')
+       and m.post_owner_decision = 'accepted'
+       and m.profile_owner_decision = 'accepted'
        and (m.post_owner = auth.uid() or m.profile_owner = auth.uid())));
-drop policy if exists on_match_blocks_own on public.on_match_blocks;
 create policy on_match_blocks_own on public.on_match_blocks
   for all using (blocker_id = auth.uid()) with check (blocker_id = auth.uid());
-drop policy if exists on_match_reports_own on public.on_match_reports;
 create policy on_match_reports_own on public.on_match_reports
   for select using (reporter_id = auth.uid());
-drop policy if exists on_match_notifications_own on public.on_match_notifications;
 create policy on_match_notifications_own on public.on_match_notifications
   for select using (user_id = auth.uid());
 
@@ -176,7 +223,7 @@ grant select on public.on_match_matches, public.on_match_messages,
   public.on_match_reports, public.on_match_notifications to authenticated;
 
 -- ---------- MATCH AI scoring (profession/skills/area/mode/experience) --
-create or replace function public.on_match_score(
+create function public.on_match_score(
   p_post public.on_match_posts, p_profile public.on_match_profiles,
   out score int, out reasons text[])
 language plpgsql immutable set search_path = public as $$
@@ -196,6 +243,8 @@ begin
     score := score + round(35.0 * v_hit / v_want)::int;
     reasons := reasons || ('skills:' || v_hit || '/' || v_want);
   end if;
+  -- Owner decision 2026-12-31: +15 if EITHER side is remote
+  -- (intentional business rule; reviewed in NO-GO and kept as-is).
   if p_post.work_mode = 'remote' or p_profile.work_mode = 'remote' then
     score := score + 15; reasons := reasons || 'remote';
   elsif p_post.area <> '' and lower(trim(p_post.area)) = lower(trim(p_profile.area)) then
@@ -211,31 +260,62 @@ begin
   score := least(100, score);
 end $$;
 
-create or replace function public.on_match_notify(
+create function public.on_match_notify(
   p_user uuid, p_kind text, p_title text, p_body text, p_match uuid)
 returns void language sql security definer set search_path = public as $$
   insert into public.on_match_notifications (user_id, kind, title, body, match_id)
   values (p_user, p_kind, p_title, p_body, p_match)
 $$;
 
--- Create/refresh match rows for one post against eligible profiles.
--- Blocked pairs (either direction) and self-matches are excluded.
-create or replace function public.on_match_run_for_post(p_post_id uuid)
+-- Create/refresh match rows for one post, scoped to the REQUESTING
+-- user only (NO-GO fix 3): the caller must be a party to every pair
+-- touched — either the post owner (matching against eligible
+-- profiles) or the owner of an eligible profile (matching only that
+-- own profile against the post). A caller can never create matches
+-- or notifications between two other users. Controls: a per
+-- caller+post advisory lock blocks concurrent duplicate runs; at
+-- most 20 NEW matches (40 notifications) per run; at most 60 new
+-- matches per caller per hour; repeat runs only refresh the score of
+-- still-pending matches and never re-notify. Internal helper: not
+-- callable by clients (execute revoked below), and it still checks
+-- auth.uid() itself so no future grant can widen its scope.
+create function public.on_match_run_for_post(p_post_id uuid)
 returns int language plpgsql security definer set search_path = public as $$
 declare
+  v_uid uuid := auth.uid();
   v_post public.on_match_posts; v_prof public.on_match_profiles;
-  v_score int; v_reasons text[]; v_match uuid; v_new boolean; v_count int := 0;
+  v_score int; v_reasons text[]; v_match uuid; v_new boolean;
+  v_count int := 0; v_new_count int := 0; v_recent_new int;
   v_want_kind text;
 begin
+  if v_uid is null then raise exception 'AUTH_REQUIRED'; end if;
   select * into v_post from public.on_match_posts where id = p_post_id and is_active;
   if not found then return 0; end if;
   v_want_kind := case when v_post.kind = 'job' then 'seeker' else 'partner' end;
+  if v_uid <> v_post.user_id and not exists (
+       select 1 from public.on_match_profiles
+        where user_id = v_uid and kind = v_want_kind and is_active) then
+    raise exception 'NOT_IN_CONTEXT';
+  end if;
+  if not pg_try_advisory_xact_lock(
+       hashtextextended('on_match_run:' || v_uid::text || ':' || p_post_id::text, 0)) then
+    return 0;  -- an identical run is already in progress
+  end if;
+  select count(*) into v_recent_new from public.on_match_notifications
+   where user_id = v_uid and kind = 'new_match'
+     and created_at > now() - interval '1 hour';
+  if v_recent_new >= 60 then return 0; end if;  -- hourly cap, see header
   for v_prof in
     select * from public.on_match_profiles
      where kind = v_want_kind and is_active and user_id <> v_post.user_id
+       -- Caller-scope: post owner sees eligible profiles; anyone else
+       -- is matched only through their OWN profile.
+       and (v_post.user_id = v_uid or user_id = v_uid)
        and not exists (select 1 from public.on_match_blocks b
          where (b.blocker_id = v_post.user_id and b.blocked_id = user_id)
             or (b.blocker_id = user_id and b.blocked_id = v_post.user_id))
+     order by created_at desc
+     limit 500
   loop
     select s.score, s.reasons into v_score, v_reasons
       from public.on_match_score(v_post, v_prof) s;
@@ -250,17 +330,19 @@ begin
     if v_match is not null then
       v_count := v_count + 1;
       if v_new then
+        v_new_count := v_new_count + 1;
         perform public.on_match_notify(v_post.user_id, 'new_match',
           'התאמה חדשה ב-MATCH', v_post.title, v_match);
         perform public.on_match_notify(v_prof.user_id, 'new_match',
           'התאמה חדשה ב-MATCH', v_post.title, v_match);
+        if v_new_count >= 20 then exit; end if;  -- per-run cap
       end if;
     end if;
   end loop;
   return v_count;
 end $$;
 
-create or replace function public.on_match_upsert_profile(
+create function public.on_match_upsert_profile(
   p_kind text, p_title text, p_profession text, p_skills text[],
   p_experience_years int, p_education text, p_certifications text,
   p_area text, p_work_mode text, p_availability text,
@@ -289,7 +371,7 @@ begin
   return v_id;
 end $$;
 
-create or replace function public.on_match_upsert_post(
+create function public.on_match_upsert_post(
   p_id uuid, p_kind text, p_title text, p_profession text, p_skills text[],
   p_experience_min int, p_area text, p_work_mode text, p_salary_text text,
   p_conditions text, p_description text, p_partner_type text)
@@ -323,12 +405,14 @@ begin
     returning id into v_id;
   end if;
   -- A suitable new opportunity notifies matching profiles immediately.
+  -- Caller is the post owner, so the run is in-context; the per-run
+  -- and hourly new-match caps inside on_match_run_for_post apply.
   perform public.on_match_run_for_post(v_id);
   return v_id;
 end $$;
 
 -- Employer / post owner: (re)run matching for my own post.
-create or replace function public.on_match_candidates(p_post_id uuid)
+create function public.on_match_candidates(p_post_id uuid)
 returns int language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'AUTH_REQUIRED'; end if;
@@ -339,9 +423,13 @@ begin
   return public.on_match_run_for_post(p_post_id);
 end $$;
 
--- Seeker / partner: run matching for every active post that fits my
+-- Seeker / partner: run matching for active posts that fit MY
 -- profiles (job posts for seeker profile, collab posts for partner).
-create or replace function public.on_match_opportunities()
+-- on_match_run_for_post scopes each run to my own profile, so this
+-- can only create matches/notifications involving me — never pairs
+-- between other users (NO-GO fix 3). Scan is capped at the 200 most
+-- recent posts; per-run/hourly new-match caps apply inside the run.
+create function public.on_match_opportunities()
 returns int language plpgsql security definer set search_path = public as $$
 declare v_post record; v_total int := 0;
 begin
@@ -353,6 +441,8 @@ begin
                     where pr.user_id = auth.uid() and pr.is_active
                       and ((p.kind = 'job' and pr.kind = 'seeker')
                         or (p.kind = 'collab' and pr.kind = 'partner')))
+     order by p.created_at desc
+     limit 200
   loop
     v_total := v_total + public.on_match_run_for_post(v_post.id);
   end loop;
@@ -361,7 +451,7 @@ end $$;
 
 -- Everything the center needs in one call. Counterpart summaries are
 -- anonymized: profession/skills/area/conditions only, no identity.
-create or replace function public.on_match_my()
+create function public.on_match_my()
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid();
 begin
@@ -406,7 +496,7 @@ end $$;
 
 -- Mutual consent: each side decides for itself only. Chat opens
 -- (status='accepted') only when both accepted; any decline closes.
-create or replace function public.on_match_decide(
+create function public.on_match_decide(
   p_match_id uuid, p_decision text)
 returns text language plpgsql security definer set search_path = public as $$
 declare m public.on_match_matches; v_other uuid; v_status text;
@@ -450,7 +540,7 @@ begin
   return v_status;
 end $$;
 
-create or replace function public.on_match_send_message(
+create function public.on_match_send_message(
   p_match_id uuid, p_body text)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare m public.on_match_matches; v_id uuid; v_other uuid; v_recent int;
@@ -482,7 +572,7 @@ begin
   return v_id;
 end $$;
 
-create or replace function public.on_match_messages_list(p_match_id uuid)
+create function public.on_match_messages_list(p_match_id uuid)
 returns setof public.on_match_messages
 language plpgsql security definer set search_path = public as $$
 declare m public.on_match_matches;
@@ -492,14 +582,17 @@ begin
   if not found or (m.post_owner <> auth.uid() and m.profile_owner <> auth.uid()) then
     raise exception 'NOT_PARTICIPANT';
   end if;
-  if m.status not in ('accepted','ended') then
+  -- Same read rule as the direct RLS policy (NO-GO fix 4).
+  if m.status not in ('accepted','ended')
+     or m.post_owner_decision <> 'accepted'
+     or m.profile_owner_decision <> 'accepted' then
     raise exception 'CHAT_NOT_OPEN';
   end if;
   return query select * from public.on_match_messages
     where match_id = p_match_id order by created_at;
 end $$;
 
-create or replace function public.on_match_end(p_match_id uuid)
+create function public.on_match_end(p_match_id uuid)
 returns text language plpgsql security definer set search_path = public as $$
 declare m public.on_match_matches;
 begin
@@ -513,7 +606,7 @@ begin
   return 'ended';
 end $$;
 
-create or replace function public.on_match_block(
+create function public.on_match_block(
   p_match_id uuid, p_reason text)
 returns text language plpgsql security definer set search_path = public as $$
 declare m public.on_match_matches; v_other uuid;
@@ -533,7 +626,7 @@ begin
   return 'blocked';
 end $$;
 
-create or replace function public.on_match_report(
+create function public.on_match_report(
   p_match_id uuid, p_reason text)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare m public.on_match_matches; v_other uuid; v_id uuid;
@@ -551,7 +644,7 @@ begin
   return v_id;
 end $$;
 
-create or replace function public.on_match_mark_notifications_read()
+create function public.on_match_mark_notifications_read()
 returns int language plpgsql security definer set search_path = public as $$
 declare v_n int;
 begin
@@ -604,6 +697,58 @@ grant execute on function public.on_match_block(uuid, text) to authenticated;
 grant execute on function public.on_match_report(uuid, text) to authenticated;
 grant execute on function public.on_match_mark_notifications_read() to authenticated;
 
+-- ---------- provenance stamps (NO-GO fix 1) ----------
+-- ROLLBACK-ADDENDUM-19.sql refuses to drop any object that does not
+-- carry this exact marker, so it can only ever remove objects this
+-- migration created.
+comment on table public.on_match_profiles is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on table public.on_match_posts is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on table public.on_match_matches is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on table public.on_match_messages is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on table public.on_match_blocks is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on table public.on_match_reports is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on table public.on_match_notifications is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_score(
+  public.on_match_posts, public.on_match_profiles) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_notify(uuid, text, text, text, uuid) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_run_for_post(uuid) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_upsert_profile(
+  text, text, text, text[], int, text, text, text, text, text, text, text) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_upsert_post(
+  uuid, text, text, text, text[], int, text, text, text, text, text, text) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_candidates(uuid) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_opportunities() is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_my() is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_decide(uuid, text) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_send_message(uuid, text) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_messages_list(uuid) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_end(uuid) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_block(uuid, text) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_report(uuid, text) is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+comment on function public.on_match_mark_notifications_read() is
+  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+
 -- ---------- proof + schema-cache reload ----------
 select 'match_tables' as check_name,
        string_agg(tablename, ', ' order by tablename) as result
@@ -625,6 +770,22 @@ select 'match_anon_grants' as check_name,
  where grantee = 'anon' and table_schema = 'public'
    and table_name like 'on_match%';
 -- expect: none
+
+select 'match_provenance_markers' as check_name,
+       (select count(*) from pg_class c
+          join pg_namespace n on n.oid = c.relnamespace
+         where n.nspname = 'public' and c.relkind = 'r'
+           and c.relname like 'on\_match%'
+           and obj_description(c.oid, 'pg_class')
+               like 'OPEN-NOW-ADDENDUM-19-MATCH-v2%')
+       || ' tables, ' ||
+       (select count(*) from pg_proc p
+          join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'public' and p.proname like 'on\_match%'
+           and obj_description(p.oid, 'pg_proc')
+               like 'OPEN-NOW-ADDENDUM-19-MATCH-v2%')
+       || ' functions' as result;
+-- expect: 7 tables, 15 functions
 
 notify pgrst, 'reload schema';
 
