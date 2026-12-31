@@ -1686,7 +1686,7 @@ profileT:'פרופיל משתמש',lang:'שפה',country:'מדינה ומטבע'
 payMethods:'אמצעי תשלום',payOff:'חיפוש ושימוש ללקוחות — ללא תשלום וללא מנוי לקוחות. הרשמה נדרשת רק לפעולה שמחייבת חשבון. תשלום על מוצר מתבצע בתוך OPEN NOW רק עם ספק סליקה מחובר, ופרטי כרטיס לא נשמרים ב-OPEN NOW.',prefs:'העדפות ופרטיות',
 prefNotif:'עדכונים על בקשות והזמנות',prefLoc:'שימוש במיקום לחיפוש קרוב',prefSave:'שמירת העדפות באישורי',sessionNote:'הנתונים נשמרים בהפעלה זו בלבד עד לחיבור שרת וחשבון.',
 voiceFail:'זיהוי קולי לא זמין בדפדפן זה.',listening:'מקשיב… דבר עכשיו',attachNote:'הקובץ צורף. ניתוח תמונה/מסמך ב־AI ממתין לחיבור מודל חיצוני.',
-sendReq:'שליחת בקשה לעסק',yourName:'שם',phone:'טלפון',note:'פרטי הבקשה',chooseSlot:'בחר משבצת',submit:'שלח בקשה',close:'סגור',
+sendReq:'הודעה לבעל העסק',yourName:'שם',phone:'טלפון',note:'פרטי הבקשה',chooseSlot:'בחר משבצת',submit:'שלח הודעה לבעל העסק',close:'סגור',
 reqSent:'הבקשה נשלחה וממתינה לאישור העסק. לא בוצע חיוב.',reqCode:'קוד בקשה',idem:'מפתח מניעת כפילות',
 bizDash:'לוח בקרה',bizReg:'רישום ואימות',bizSvc:'שירותים',bizAvail:'זמינות וקיבולת',bizStaff:'עובדים ומשמרות',bizReq:'ההזמנות שלי',bizAI:'AI עסקי',bizConnect:'OPEN NOW CONNECT',bizFin:'כספים',bizTrust:'דירוג ואמון',bizPlans:'מסלולי מנוי',bizAds:'פרסום',
 kReq:'בקשות',kPending:'ממתינות',kCap:'קיבולת פנויה',kRev:'הכנסות מאושרות',kRevNote:'רק מהזמנות שהושלמו; סליקה לא מחוברת',
@@ -1757,7 +1757,7 @@ profileT:'User profile',lang:'Language',country:'Country & currency',addresses:'
 payMethods:'Payment methods',payOff:'Not connected. Clearing activates only with an authorized payment provider.',prefs:'Preferences & privacy',
 prefNotif:'Request and booking updates',prefLoc:'Use location for nearby search',prefSave:'Save preferences with my consent',sessionNote:'Data lives in this session only until a server and account are connected.',
 voiceFail:'Voice recognition is not available in this browser.',listening:'Listening… speak now',attachNote:'File attached. AI image/document analysis awaits an external model connection.',
-sendReq:'Send request to business',yourName:'Name',phone:'Phone',note:'Request details',chooseSlot:'Choose a slot',submit:'Send request',close:'Close',
+sendReq:'Message to the business owner',yourName:'Name',phone:'Phone',note:'Request details',chooseSlot:'Choose a slot',submit:'Send message to the business owner',close:'Close',
 reqSent:'Request sent, awaiting business approval. No charge was made.',reqCode:'Request code',idem:'Idempotency key',
 bizDash:'Dashboard',bizReg:'Registration',bizSvc:'Services',bizAvail:'Availability',bizStaff:'Staff & shifts',bizReq:'My orders',bizAI:'Business AI',bizConnect:'OPEN NOW CONNECT',bizFin:'Finance',bizTrust:'Trust',bizPlans:'Plans',bizAds:'Ads',
 kReq:'Requests',kPending:'Pending',kCap:'Free capacity',kRev:'Approved revenue',kRevNote:'Completed bookings only; clearing not connected',
@@ -2933,6 +2933,26 @@ function bizReqList(p){return S.requests.filter(function(r){return p&&r.provider
 function bizReqCounts(p){var c={pending:0,approved:0,history:0,unread:0};
  bizReqList(p).forEach(function(r){c[reqTabOf(r)]++;
   if(r.status==='Pending'&&!r.bizRead)c.unread++});return c}
+/* v114 (owner: "רשמתי הודעה לבעל עסק, ההודעה עוברת לתיבת
+   ההודעות שלי"): a message written TO a business owner must land
+   in HIS inbox, not read as a message received in mine. Every
+   request now carries its direction: customerId/sentByMe say who
+   sent it. "ההזמנות שלי" lists only requests I sent as a customer
+   (a tracking copy, labeled "נשלח לבעל העסק"); requests customers
+   sent to MY business live only in the business inbox. Sending no
+   longer navigates into my own inbox and no longer notifies me
+   about my own message — the confirmation names the business
+   owner it went to. A test request to my own business is labeled
+   as such on both sides, since sender and owner are one account. */
+function myUserId(){return S.backend&&S.backend.user?S.backend.user.id:null}
+function reqSentByMe(r){var me=myUserId();
+ if(r.customerId&&me)return r.customerId===me;
+ if(r.sentByMe!=null)return !!r.sentByMe;
+ var p=prov(r.providerId);
+ return !(r.serverId&&p&&p.ownerId==='local-user')}
+function mySentRequests(){return S.requests.filter(reqSentByMe)}
+function reqToMyBusiness(r){var p=prov(r.providerId);
+ return !!(p&&p.ownerId==='local-user'&&p.status!=='demo')}
 function custInitials(name){var w=String(name||'?').trim().split(/\s+/);
  return ((w[0]||'?').charAt(0)+((w[1]||'').charAt(0)||'')).toUpperCase()}
 function offerAwaiting(r){return !!(r&&r.offer&&r.offer.status==='awaiting_customer'&&r.status==='Pending')}
@@ -5431,8 +5451,10 @@ function openBizDetails(serviceId){
  +'<p class="small mut">'+(he?'מחיר וזמינות כפי שהעסק פרסם ב־OPEN NOW. הזמנה מאושרת רק אחרי אישור העסק — שליחת בקשה אינה אישור.'
    :'Price and availability as published by the business in OPEN NOW. A booking is confirmed only after the business approves — sending a request is not a confirmation.')+'</p>'
  +'<div class="row">'
- +(free?'<button class="btn" onclick="openRequest(\''+s.id+'\')">'+t('request')+'</button>'
-   :'<span class="badge warn">'+t('noSlots')+'</span>')
+ +(free?'<button class="btn" onclick="openRequest(\''+s.id+'\')">💬 '
+    +(he?'הודעה לבעל העסק':'Message the business owner')+'</button>'
+   :'<span class="badge warn">'+t('noSlots')+' — '
+    +(he?'בלי מועד פנוי אי אפשר לשלוח הודעה לעסק כרגע':'with no free time, a message cannot be sent to the business right now')+'</span>')
  +'<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+navUrl(c.lat,c.lon)+'">🧭 '+(he?'ניווט':'Navigate')+'</a>'
  +'</div></div></div>'}
 function sourcesHtml(full){
@@ -5612,6 +5634,9 @@ function drawRequest(serviceId,presetSlotId){
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-modal="true">'
  +'<div class="row spread"><h2 style="margin:0">'+t('sendReq')+'</h2><button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
  +'<p><b>'+esc(p.name)+'</b> · '+esc(s.name)+(s.price?' · '+t('from')+'₪'+s.price:'')+'</p>'
+ +'<p class="small mut" style="margin-top:0">📤 '+(own
+   ?(he?'זה העסק שלך — ההודעה תגיע לתיבת הבקשות של העסק שלך (בקשת בדיקה).':'This is your own business — the message will land in your business request inbox (a test request).')
+   :(he?'ההודעה תישלח לבעל העסק ותופיע אצלו בתיבת הבקשות — לא בתיבת ההודעות שלך. אצלך תישמר עותק למעקב ב״ההזמנות שלי״.':'The message goes to the business owner and appears in his request inbox — not in your inbox. You keep a tracking copy under My orders.'))+'</p>'
  +(p.status==='demo'?'<span class="demo-tag">'+t('demoData')+'</span> ':'')+'<span class="badge">'+t('reported')+'</span> <span class="badge warn">'+t('payNote')+'</span> '+((p.status==='demo'||(!p.serverId&&!ON_BACKEND.connected))?'<span class="badge off">'+t('localAction')+'</span>':'<span class="badge">'+(he?'הבקשה תישמר בשרת':'Request is saved on the server')+'</span>')
  +(own?'<p><span class="badge">'+(he?'העסק שלך':'Your business')+'</span> <span class="small mut">'
    +(he?'בקשת בדיקה כלקוח מהחשבון שלך: היא תישמר בשרת ותופיע ב״עסקים ← בקשות והזמנות״ לאישור או דחייה, והסטטוס יופיע ב״הזמנות״.'
@@ -5750,14 +5775,18 @@ function submitRequest(ev){
     price:Math.round((row.price_agorot||0)/100),altSlotId:null,
     kind:payload.kind,deliveryMode:payload.deliveryMode,location:payload.location,qty:payload.qty,
     seenPrice:s.price||0,seenVerified:!!pv.serverId,bizRead:false,custRead:true,
+    customerId:myUserId(),sentByMe:true,
     offer:null,history:[{time:nowStr(),status:row.status}]};
    applyOfferRow(req,row);
    S.requests.unshift(req);adConvert();
    audit('customer','Request created on server '+req.code+' ('+row.status+', not confirmed)',req.idem);
-   notify(req.code+' → '+t(row.status));
-   closeModal();toast(t('reqSent')+' '+t('reqCode')+': '+req.code
+   /* v114: no self-notification, no landing in my own inbox */
+   closeModal();toast((S.lang==='he'
+     ?'ההודעה נשלחה לבעל העסק '+pv.name+' ✓ היא מחכה אצלו בתיבת הבקשות. קוד: '
+     :'Message sent to the owner of '+pv.name+' ✓ It is waiting in his request inbox. Code: ')
+    +req.code
     +(descFallback?' · '+(S.lang==='he'?'התיאור נשמר בבקשה; שדה התיאור המלא בשרת ממתין ל־ADDENDUM 11':'Description saved on the request; the full server field awaits ADDENDUM 11'):''));
-   S.mode='app';S.view='bookings';render();pullSoon()})
+   render();pullSoon()})
   .catch(function(e){var b=document.getElementById('rq-submit');
    if(b){b.disabled=false;b.textContent=t('submit')}
    if(/ATTACH_NEEDS_ADDENDUM11/.test((e&&e.message)||''))toast(addendum11Msg()
@@ -5779,11 +5808,15 @@ function submitRequest(ev){
   location:((document.getElementById('rq-location')||{}).value||'').trim(),
   qty:Math.max(1,Math.min(999,+(document.getElementById('rq-qty')||{}).value||1)),
   seenPrice:s.price||0,seenVerified:false,bizRead:false,custRead:true,offer:null,
+  customerId:myUserId(),sentByMe:true,
   history:[{time:nowStr(),status:'Pending'}]};
  S.requests.unshift(req);adConvert();
- audit('customer','Request created '+req.code+' (Pending, not confirmed)',req.idem);notify(req.code+' → '+t('Pending'));
- closeModal();toast(t('reqSent')+' '+t('reqCode')+': '+req.code);
- S.mode='app';S.view='bookings';runSearch(S.query,true);render();return false;
+ audit('customer','Request created '+req.code+' (Pending, not confirmed)',req.idem);
+ closeModal();toast((S.lang==='he'
+   ?'ההודעה נשמרה במכשיר זה בלבד ולא נשלחה לבעל העסק '+pv.name+' (אין חיבור שרת לעסק זה). קוד: '
+   :'Saved on this device only — not sent to the owner of '+pv.name+' (no server connection for this business). Code: ')
+  +req.code);
+ runSearch(S.query,true);render();return false;
 }
 function setReqStatus(id,status,actor){
  var r=null;S.requests.forEach(function(x){if(x.id===id)r=x});if(!r)return;
@@ -7171,8 +7204,9 @@ function openMyRequests(){
    was removed, the eight-pill row just became one compact control. */
 var BOOK_STS=['All','Pending','Confirmed','InProgress','Completed','Cancelled','Rejected','Refunded'];
 function bookStatusLabel(s){return s==='All'?t('all'):t(s)}
-function bookCount(s){return s==='All'?S.requests.length
- :S.requests.filter(function(r){return r.status===s}).length}
+function bookCount(s){var mine=mySentRequests(); /* v114: my orders = sent by me only */
+ return s==='All'?mine.length
+ :mine.filter(function(r){return r.status===s}).length}
 function bookFilterSheetHtml(){var he=S.lang==='he';
  var dots={All:'var(--ink)',Pending:'var(--amber)',Confirmed:'var(--brand)',
   InProgress:'var(--brand2)',Completed:'var(--brand)',Cancelled:'var(--red)',
@@ -7195,10 +7229,11 @@ function openBookFilter(){
  document.getElementById('modal').innerHTML=bookFilterSheetHtml()}
 function setBookFilter(s){S.bookFilter=s;closeModal();render()}
 function viewBookings(){var he=S.lang==='he';
- var list=S.requests.filter(function(r){return S.bookFilter==='All'||r.status===S.bookFilter});
+ var mine=mySentRequests(); /* v114: incoming to my business stays in the business inbox */
+ var list=mine.filter(function(r){return S.bookFilter==='All'||r.status===S.bookFilter});
  var html='<div id="my-requests">'+urgentCustomerHtml()+'</div>'
  +'<div class="ordhead"><h2 class="ordtitle">'+t('bookTitle')+'</h2>'
- +(S.requests.length?'<span class="ordcount">'+S.requests.length+'</span>':'')
+ +(mine.length?'<span class="ordcount">'+mine.length+'</span>':'')
  +customerAreaHtml(S.custTab==='requests'?'requests':'orders')+'</div>'
  +'<div class="ordbar"><button type="button" class="ordfilter'
  +(S.bookFilter!=='All'?' active':'')+'" onclick="openBookFilter()" aria-haspopup="dialog">'
@@ -7215,7 +7250,7 @@ function viewBookings(){var he=S.lang==='he';
    +' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
    +'<path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg></button>':'')
  +'</div>';
- if(!S.requests.length)html+='<div class="card empty">'+t('noBookings')+'</div>';
+ if(!mine.length)html+='<div class="card empty">'+t('noBookings')+'</div>';
  else if(!list.length)html+='<div class="card empty">'
   +(he?'אין הזמנות בסטטוס ״':'No orders with status “')
   +bookStatusLabel(S.bookFilter)+(he?'״.':'”.')
@@ -7229,6 +7264,9 @@ function viewBookings(){var he=S.lang==='he';
    .filter(function(x){return x}).join(' · ');
   return '<article class="card ordcard"><div class="ordtop"><b>'+esc(p?p.name:'')+'</b>'
   +statusBadge(r.status)+'</div>'
+  +'<div class="small mut">📤 '+(reqToMyBusiness(r)
+    ?(he?'בקשת בדיקה ששלחת לעסק שלך':'Test request you sent to your own business')
+    :(he?'נשלח לבעל העסק — עותק למעקב אצלך':'Sent to the business owner — your tracking copy'))+'</div>'
   +(meta||r.price?'<div class="ordmeta">'+meta
     +(r.price?(meta?' · ':'')+'<span class="ordprice">₪'+r.price+'</span>':'')+'</div>':'')
   +'<div class="ordcode">'+t('reqCode')+' '+esc(r.code)+' · '+esc(r.created)+'</div>'
@@ -8465,7 +8503,8 @@ function reqCardBiz(r){var he=S.lang==='he',sv=svc(r.serviceId),sl=slot(r.slotId
  +(unread?'<span class="unreaddot" aria-label="'+(he?'לא נקראה':'Unread')+'"></span>':'')
  +esc(r.customer||(he?'לקוח':'Customer'))+'</b>'+statusBadge(r.status)+'</div>'
  +'<div class="small mut">'+esc(r.code)+' · '+(he?'התקבלה':'Received')+' '+esc(r.created)
- +(unread?' · <b>'+(he?'בקשה חדשה — טרם נקראה':'New request — unread')+'</b>':'')+'</div>'
+ +(unread?' · <b>'+(he?'בקשה חדשה — טרם נקראה':'New request — unread')+'</b>':'')
+ +(reqSentByMe(r)?' · '+(he?'בקשת בדיקה ששלחת לעסק שלך':'test request you sent to your own business'):'')+'</div>'
  +'</div></div>'
  +'<dl class="kv">'
  +'<dt>'+(he?'מבקש':'Asking for')+'</dt><dd><b>'+esc(sv?sv.name:'')+'</b>'
@@ -11116,6 +11155,8 @@ ON_SYNC.pull=function(){
      local.history=local.history||[];local.history.push({time:nowStr(),status:x.status})}
     if(altId&&local.altSlotId!==altId)notify(x.code+': '+t('altProposed'));
     local.serverId=x.id;local.code=x.code;local.status=x.status;
+    if(x.customer_id){local.customerId=x.customer_id;
+     local.sentByMe=x.customer_id===myUserId()}
     local.customer=x.customer_name||local.customer;
     local.phone=x.customer_phone||local.phone;
     if(x.note!=null)local.note=x.note;
@@ -11139,10 +11180,13 @@ ON_SYNC.pull=function(){
      created:String(x.created_at||'').replace('T',' ').slice(0,16),
      idem:x.idempotency_key,price:Math.round((x.price_agorot||0)/100),
      seenPrice:Math.round((x.price_agorot||0)/100),seenVerified:true,
-     bizRead:false,custRead:true,offer:null,
+     customerId:x.customer_id||null,
+     sentByMe:!!x.customer_id&&x.customer_id===myUserId(),
+     bizRead:!!x.read_by_business_at,custRead:true,offer:null,
      altSlotId:altId,history:[{time:String(x.created_at||'').slice(0,16),status:x.status}]};
     applyOfferRow(nr,x);S.requests.push(nr);
-    if(!firstReqPull&&isNew&&x.status==='Pending'&&b.ownerId==='local-user'){
+    if(!firstReqPull&&isNew&&x.status==='Pending'&&b.ownerId==='local-user'
+     &&x.customer_id!==myUserId()){ /* v114: never announce my own sent message to me */
      var msg=(S.lang==='he'?'בקשה חדשה מלקוח: ':'New customer request: ')
       +(x.customer_name||'')+' · '+(sv?sv.name:'')+' ('+x.code+')';
      notify(msg);toast('🔔 '+msg);
@@ -15299,6 +15343,41 @@ function runSelfTests(){
   &&document.getElementById('modal').innerHTML==='';
  bellLastFlashId=null;bellFlashUntil=0;
  check('v113 פעמון ובית תואמים: 2 הודעות שלא נקראו, לא 6',v113ok);
+ /* v114 owner: "רשמתי הודעה לבעל עסק, ההודעה עוברת לתיבת
+    ההודעות שלי" — direction separation: my orders show only
+    what I sent (labeled sent to the owner); a customer's message
+    to MY business appears only in the business inbox. */
+ var user114=S.backend.user,reqs114=S.requests;
+ S.backend.user={id:'me114'};
+ S.providers.push({id:'v114-other',name:'גרר אחר',cat:'tow',city:'beersheba',
+  status:'verified',ownerId:'someone-else',reviews:[]},
+  {id:'v114-mine',name:'העסק שלי',cat:'tow',city:'tel-sheva',
+  status:'verified',ownerId:'local-user',reviews:[]});
+ S.requests=[
+  {id:'r114a',code:'ON-114A',providerId:'v114-other',serviceId:'',slotId:null,
+   customer:'אני',customerId:'me114',sentByMe:true,status:'Pending',
+   created:'',note:'הודעה לבעל העסק',description:'הודעה לבעל העסק',
+   bizRead:false,custRead:true,offer:null,history:[]},
+  {id:'r114b',code:'ON-114B',providerId:'v114-mine',serviceId:'',slotId:null,
+   customer:'לקוח אחר',customerId:'cust114',sentByMe:false,status:'Pending',
+   created:'',note:'הודעה מהלקוח',description:'הודעה מהלקוח',
+   bizRead:false,custRead:true,offer:null,history:[]},
+  {id:'r114c',code:'ON-114C',providerId:'v114-mine',serviceId:'',slotId:null,
+   customer:'אני',customerId:'me114',sentByMe:true,status:'Pending',
+   created:'',note:'בדיקה',description:'בדיקה',
+   bizRead:false,custRead:true,offer:null,history:[]}];
+ var book114=viewBookings();
+ var v114ok=mySentRequests().length===2
+  &&book114.indexOf('ON-114A')>-1
+  &&book114.indexOf('נשלח לבעל העסק')>-1
+  &&book114.indexOf('ON-114B')<0
+  &&bookCount('All')===2
+  &&bizReqList(prov('v114-mine')).length===2
+  &&reqCardBiz(S.requests[1]).indexOf('לקוח אחר')>-1
+  &&reqCardBiz(S.requests[2]).indexOf('בקשת בדיקה ששלחת לעסק שלך')>-1;
+ check('v114 הודעה לבעל עסק לא נכנסת לתיבה שלי: כיוון מופרד',v114ok);
+ S.providers=S.providers.filter(function(x){return x.id.indexOf('v114-')!==0});
+ S.requests=reqs114;S.backend.user=user114;
  S.notifications=[];
  ON_BACKEND.rpc=rpc101;
  S.backend.url=url101;S.backend.anon=anon101;S.backend.token=tok101;
