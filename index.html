@@ -189,11 +189,9 @@ input.otp{font-size:24px;font-weight:900;letter-spacing:8px;text-align:center}
 .radiusrow button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:10px 14px;font-weight:800;min-height:48px}
 .radiusrow button.on{background:var(--navy);color:var(--lime);border-color:var(--navy)}
 .procombo{position:relative}
-.procombo input[type=text]{padding-inline-end:104px;min-height:58px;font-size:17px}
-.proclear,.protoggle{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:transparent;color:var(--mut);font-size:19px;border-radius:12px}
-.proclear{inset-inline-end:48px;display:none}
+.procombo input[type=text]{padding-inline-end:52px;min-height:58px;font-size:17px}
+.proclear{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;background:transparent;color:var(--mut);font-size:19px;border-radius:12px;inset-inline-end:2px;display:none}
 .proclear.show{display:block}
-.protoggle{inset-inline-end:2px;font-size:16px}
 .prolist{border:1.5px solid var(--line);border-radius:14px;margin-top:8px;max-height:330px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card)}
 .prolist button{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:12px 14px;min-height:54px;font-size:16px;font-weight:700}
 .prolist button:last-child{border-bottom:0}
@@ -457,7 +455,6 @@ body.home-wolt .urgentbtn{background:var(--card);color:var(--redText);border:1.5
 .groupsheet button{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 12px;font-weight:800;font-size:16px;color:var(--ink);text-align:start;min-height:64px}
 .groupsheet .ic{font-size:26px}
 .groupsheet .n{margin-inline-start:auto;color:var(--mut);font-size:13px}
-.notifrow{padding:12px 0;border-bottom:1px dashed var(--line)}
 @media(max-width:520px){.homebanner .hbmedia{width:74px;height:74px;font-size:38px}.homebanner .hbtitle{font-size:19px}.cattile b{font-size:13px}}
 
 /* v44 results + filter system: service title, customer location, map
@@ -1432,6 +1429,20 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
  border-radius:14px;background:var(--card);color:var(--brandText);
  font:inherit;font-weight:800;cursor:pointer;box-shadow:var(--shadow)}
 .unreadmore:active{background:var(--chip)}
+/* v103 bell tap (owner request): tapping the top bell jumps
+   straight to the unread message and flashes it gently, so the
+   eye lands on it. Soft red pulse, ~2s, no harsh blinking;
+   reduced-motion gets a steady outline instead. */
+.matchchatrow,.matchcard{scroll-margin-top:calc(var(--topbar-h,60px) + 72px)}
+@keyframes bellflash{0%,100%{box-shadow:var(--shadow)}
+ 25%,65%{background:rgba(217,45,32,.13);
+  box-shadow:0 0 0 3px rgba(217,45,32,.45),var(--shadow)}
+ 45%{background:rgba(217,45,32,.05);
+  box-shadow:0 0 0 2px rgba(217,45,32,.25),var(--shadow)}}
+.bellflash{animation:bellflash 1.9s ease-in-out 1;border-radius:14px}
+@media(prefers-reduced-motion:reduce){
+ .bellflash{animation:none;outline:3px solid rgba(217,45,32,.55);
+  outline-offset:2px}}
 /* v98 MATCH menu dropdown (owner request): tapping the menu arrow
    drops the menu window down directly under the MATCH bar — no
    bottom sheet, no dimmed screen. A tap anywhere outside it (or on
@@ -2444,17 +2455,16 @@ var ON_SYNC={busy:false,
   function(e){self.busy=false;throw e})}};
 function notify(msg){S.notifications.unshift({time:nowStr(),msg:msg,read:false});
  refreshBellBadge()}
-/* v101 bell counter (owner: "אבל הן נקראו — אם לא נקרא יהיה סימן
-   של מספר ההודעות שלא נקראו"): the badge counts ONLY truly unread
-   notifications — unread local updates + unread MATCH notifications.
-   Read ones never count, and pending requests/offers do not count
-   here either (they already show on ההזמנות שלי and inside the bell
-   sheet as waiting). Opening the bell sheet or opening a chat marks
-   what was seen read at once, so the number drops immediately. */
+/* v104 bell counter (owner: "רשימת התראות לא צריך בכלל. פעמון
+   רק מעביר להודעה שלא נקראה עם הבהוב, בלי חלון רשימה"): the
+   badge counts ONLY unread MATCH messages/notices — exactly what
+   the bell can jump to. Local updates (notify) and pending
+   requests never count here; they already show as toasts, on
+   ההזמנות שלי and in the business updates. Opening a chat marks
+   its notices read at once, so the number drops immediately. */
 function bellUnreadCount(){
- return (S.notifications||[]).filter(function(n){return !n.read}).length
-  +((S.match&&S.match.notifications)||[])
-   .filter(function(n){return !n.is_read}).length}
+ return ((S.match&&S.match.notifications)||[])
+  .filter(function(n){return !n.is_read}).length}
 function matchNotifKey(n){return n.id||((n.match_id||'')+'|'
  +(n.kind||'')+'|'+(n.created_at||'')+'|'+(n.title||''))}
 /* Session watermark: notifications the user already opened/read.
@@ -2476,7 +2486,8 @@ function refreshBellBadge(){
    btn.appendChild(b)}b.textContent=c}
  else if(b)b.parentNode.removeChild(b);
  btn.setAttribute('aria-label',(S.lang==='he'?'התראות':'Notifications')
-  +(c?' ('+c+')':''))}
+  +(c?' ('+c+') — '+(S.lang==='he'?'מעבר להודעה שלא נקראה'
+    :'go to the unread message'):''))}
 function t(k){return T[S.lang][k]||k}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function uid(p){S.seq++;return p+'-'+S.seq}
@@ -6742,35 +6753,75 @@ function openLocation(){var he=S.lang==='he';
    return '<button type="button" class="'+(S.radiusKm===km?'on':'')+'" aria-pressed="'+(S.radiusKm===km)
    +'" onclick="closeModal();setRadius('+km+')">'+km+' '+(he?'ק״מ':'km')+'</button>'}).join('')
  +'</div></div></div>'}
-function openNotifications(){var he=S.lang==='he';
- var pend=S.requests.filter(function(r){return offerAwaiting(r)||r.status==='Pending'}).length;
- /* v99: MATCH notifications live here, behind the top bell —
-    not as a list on the MATCH page */
- var mlist=(S.match&&S.match.notifications)||[];
- document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()">'
- +'<div class="sheet" role="dialog" aria-modal="true" aria-label="'+(he?'התראות':'Notifications')+'">'
- +'<div class="row spread"><h2 style="margin:0">'+(he?'התראות':'Notifications')+'</h2>'
- +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
- +(pend&&!isGuest()?'<button type="button" class="btn" style="width:100%;margin-top:12px" '
-   +'onclick="closeModal();S.mode=\'app\';setView(\'bookings\')">'
-   +(he?'יש '+pend+' בקשות שממתינות — להזמנות שלי':'You have '+pend+' waiting requests — My orders')
-   +'</button>':'')
- +(mlist.length?mlist.slice(0,30).map(function(n){
-     return '<div class="notifrow"'+(n.is_read?' style="opacity:.6"':'')+'>'
-      +'<div dir="auto">'+(n.is_read?'':'● ')+'<b>'+esc(n.title||'')+'</b> '
-      +esc(n.body||'')+'</div></div>'}).join(''):'')
- +(S.notifications.length?S.notifications.slice(0,30).map(function(n){
-   return '<div class="notifrow"'+(n.read?' style="opacity:.6"':'')+'><div dir="auto">'
-   +(n.read?'':'● ')+esc(n.msg)+'</div>'
-   +'<div class="small mut">'+esc(n.time)+'</div></div>'}).join('')
-  :(mlist.length?'':'<p class="mut" style="margin:16px 0 4px">'+(he?'אין התראות עדיין.':'No notifications yet.')+'</p>'))
- +'</div></div>';
- /* v101: the sheet above rendered the unread ones highlighted;
-    opening it IS reading them — mark read now (local + server),
-    so the bell number drops immediately, not on some later tap. */
- S.notifications.forEach(function(n){n.read=true});
- matchMarkRead(); /* MATCH: local + server, silent */
- refreshBellBadge()}
+/* v103+v104 bell tap (owner: "לחיצה בפעמון תעביר על ההודעה
+   שלא נקראה עם הבהוב עדין" + "רשימת התראות לא צריך בכלל...
+   בלי חלון רשימה"): tapping the bell NEVER opens a notifications
+   list. With unread messages it jumps straight to ההודעות שלי,
+   scrolls the unread message into view and flashes it gently;
+   tapping again moves to the next unread message. The jump marks
+   nothing read — the red flag + bell number stay until the user
+   actually opens that chat. With nothing unread it only says so
+   (toast), and unread notices whose match row is not loaded yet
+   trigger one refresh and then the same jump. */
+var bellLastFlashId=null,bellFlashUntil=0,bellFlashToken=0;
+function bellFlashEl(el){
+ var prev=document.querySelectorAll('.bellflash');
+ for(var i=0;i<prev.length;i++)prev[i].classList.remove('bellflash');
+ void el.offsetWidth; /* restart the animation on a repeat tap */
+ el.classList.add('bellflash');
+ bellFlashUntil=Date.now()+2000;
+ var token=++bellFlashToken;
+ setTimeout(function(){if(token!==bellFlashToken)return;
+  var cur=document.querySelectorAll('.bellflash');
+  for(var j=0;j<cur.length;j++)cur[j].classList.remove('bellflash')},
+  2100);
+ var reduce=window.matchMedia&&window.matchMedia(
+  '(prefers-reduced-motion: reduce)').matches;
+ try{el.scrollIntoView({behavior:reduce?'auto':'smooth',
+  block:'center'})}catch(e){el.scrollIntoView()}
+ if(el.focus)try{el.focus({preventScroll:true})}catch(e2){}}
+function bellUnreadTargets(){
+ var byId={},order=[];
+ ((S.match&&S.match.notifications)||[]).forEach(function(n){
+  if(n.is_read||!n.match_id)return;
+  var m=((S.match&&S.match.matches)||[])
+   .filter(function(x){return x.id===n.match_id})[0];
+  if(!m)return;
+  if(!byId[m.id]){byId[m.id]={m:m,msg:0,at:0};order.push(byId[m.id])}
+  if(n.kind==='new_message')byId[m.id].msg++;
+  byId[m.id].at=Math.max(byId[m.id].at,matchTs(n.created_at))});
+ /* unread chat messages first, newest first */
+ return order.sort(function(a,b){
+  return (b.msg>0)-(a.msg>0)||b.at-a.at})}
+function bellTap(retried){
+ closeModal();
+ var targets=bellUnreadTargets();
+ if(targets.length){
+  var idx=0;
+  for(var i=0;i<targets.length;i++)
+   if(targets[i].m.id===bellLastFlashId)
+    idx=(i+1)%targets.length; /* next unread on repeat tap */
+  var m=targets[idx].m;
+  bellLastFlashId=m.id;
+  S.mode='app';S.view='match';S.match.chatId=null;
+  S.match.menuOpen=false;
+  S.match.tab=matchAllowedTab(matchAreaOf(m));
+  render();
+  var els=document.querySelectorAll('#main [data-match-id]'),el=null;
+  for(var j=0;j<els.length;j++)
+   if(els[j].getAttribute('data-match-id')===m.id){el=els[j];break}
+  if(el){bellFlashEl(el);return}
+  toast(S.lang==='he'?'ההודעה שלא נקראה לא זמינה באזור הזה.'
+   :'That unread message is not available in this area.');
+  return}
+ bellLastFlashId=null;
+ var unread=((S.match&&S.match.notifications)||[])
+  .filter(function(n){return !n.is_read}).length;
+ if(unread&&!retried&&!isGuest()){
+  /* match row not loaded yet — refresh once, then jump */
+  if(S.match.busy){setTimeout(function(){bellTap(true)},900);return}
+  matchLoad().then(function(){bellTap(true)});return}
+ toast(S.lang==='he'?'אין הודעות שלא נקראו':'No unread messages')}
 function homeBannerHtml(){var he=S.lang==='he';
  var feed=adFeed(),ad=feed[0];
  if(!ad)return '<h2 class="homesec">'+(he?'מבצעים ופרסומים':'Deals & ads')+'</h2>'
@@ -8406,9 +8457,13 @@ function bizReq(){
    "not sent" honestly and offers the labeled local test flow instead. */
 var URGENT_CATS=['tow','garage','electrician','plumber','ac','locksmith','cleaning','painter','moving','delivery','taxi','hair','health','dentist','vet','computer','appliance','phone'];
 var URGENT_RADII=[5,10,20,30,50];
-/* ---------- pro type field (v38): free-text combobox + full catalog ----------
+/* ---------- pro type field (v38, v105): free-text combobox + catalog ----------
    The field is a plain editable text input (delete/change freely) with an
-   X clear button and a scrollable, searchable list. The list is built
+   X clear button. v105 (owner request): tapping/focusing the field NEVER
+   opens a list and there is no dropdown arrow — suggestions appear only
+   after typing, filtered by the typed letters as a name prefix (first
+   letter, then second, then third...), narrowing with every letter.
+   The list is built
    from the full OPEN NOW catalog: every category (CATS), every pro in
    the autocomplete lexicon, the smart-search intent pros/specialties,
    real published service names, plus the extra professions below.
@@ -8521,10 +8576,23 @@ function urgentProSyncClear(){var b=document.getElementById('urg-pro-clear'),
 function urgentProSetState(catId,he,en){urgentDraft.cat=catId||'';
  urgentDraft.proHe=he||'';urgentDraft.proEn=en||'';
  var h=document.getElementById('urg-cat');if(h)h.value=urgentDraft.cat}
+function urgentProFilter(q){var n=normalizeSearchText(q);
+ if(!n)return[]; /* nothing typed -> no suggestions at all */
+ var scored=[];
+ proCatalog().forEach(function(e){
+  var score=0;
+  [e.he,e.en].map(normalizeSearchText).forEach(function(h){if(!h)return;
+   if(h===n)score=Math.max(score,2);
+   else if(h.indexOf(n)===0)score=Math.max(score,1)});
+  if(score)scored.push({e:e,score:score})});
+ scored.sort(function(a,b){return b.score-a.score});
+ return scored.map(function(x){return x.e})}
 function urgentProRenderList(q){var box=document.getElementById('urg-pro-list'),
   he=S.lang==='he';
  if(!box)return;
- urgentProFiltered=proFilter(q||'');
+ if(!normalizeSearchText(q)){urgentProFiltered=[];
+  box.innerHTML='';urgentProCloseList();return}
+ urgentProFiltered=urgentProFilter(q);
  box.hidden=false;
  var inp=document.getElementById('urg-pro');
  if(inp)inp.setAttribute('aria-expanded','true');
@@ -8546,14 +8614,8 @@ function urgentProCloseList(){var box=document.getElementById('urg-pro-list');
  if(box)box.hidden=true;
  var inp=document.getElementById('urg-pro');
  if(inp)inp.setAttribute('aria-expanded','false')}
-function urgentProOpen(){var inp=document.getElementById('urg-pro');if(!inp)return;
- /* a selected label shows the full list so the choice can be changed;
-    free typed text filters the list */
- var selected=urgentDraft.proHe
-  &&(inp.value.trim()===urgentDraft.proHe||inp.value.trim()===urgentDraft.proEn);
- urgentProRenderList(selected?'':inp.value)}
-function urgentProToggle(){var box=document.getElementById('urg-pro-list');
- if(box&&!box.hidden)urgentProCloseList();else urgentProOpen()}
+/* v105: no urgentProOpen/Toggle — only typing (urgentProInput) shows
+   suggestions; tapping the field or clearing it shows nothing. */
 function urgentProInput(el){var text=el.value,trim=text.trim();
  var exact=trim?proExactMatch(trim):null;
  if(exact)urgentProSetState(exact.cat||proSlug(exact),exact.he,exact.en);
@@ -8564,7 +8626,10 @@ function urgentProClear(){var inp=document.getElementById('urg-pro');
  if(inp)inp.value='';
  urgentProSetState('','','');
  urgentProSyncClear();
- urgentProRenderList('');
+ urgentProFiltered=[];
+ var box=document.getElementById('urg-pro-list');
+ if(box)box.innerHTML='';
+ urgentProCloseList();
  if(inp)inp.focus()} /* description field is never touched here */
 function urgentProPick(i){var e=urgentProFiltered[i];if(!e)return;
  var inp=document.getElementById('urg-pro');
@@ -8574,9 +8639,10 @@ function urgentProPick(i){var e=urgentProFiltered[i];if(!e)return;
  urgentProCloseList()} /* description field is never touched here */
 function urgentProKey(ev){
  if(ev.key==='Escape'){urgentProCloseList();return}
- if(ev.key==='ArrowDown'){ev.preventDefault();urgentProOpen();
-  var first=document.querySelector('#urg-pro-list button');
-  if(first)first.focus();return}
+ if(ev.key==='ArrowDown'){var openBox=document.getElementById('urg-pro-list');
+  if(openBox&&!openBox.hidden){ev.preventDefault();
+   var first=document.querySelector('#urg-pro-list button');
+   if(first)first.focus()}return}
  if(ev.key==='Enter'){var box=document.getElementById('urg-pro-list');
   if(box&&!box.hidden&&urgentProFiltered.length===1){
    ev.preventDefault();urgentProPick(0)}}}
@@ -8854,12 +8920,10 @@ function openUrgent(){if(!requireAuth({type:'urgent',id:''}))return;
  +' aria-label="'+(he?'מה אתה צריך? בעל מקצוע':'What do you need? Pro')+'"'
  +' placeholder="'+(he?'מה אתה צריך? חפש בעל מקצוע…':'What do you need? Search for a pro…')+'"'
  +' value="'+esc(wantedCat?cat(wantedCat)[S.lang]:'')+'"'
- +' oninput="urgentProInput(this)" onfocus="urgentProOpen()"'
+ +' oninput="urgentProInput(this)"'
  +' onkeydown="urgentProKey(event)">'
  +'<button type="button" id="urg-pro-clear" class="proclear'+(wantedCat?' show':'')+'"'
  +' onclick="urgentProClear()" aria-label="'+(he?'נקה בחירה':'Clear selection')+'">✕</button>'
- +'<button type="button" class="protoggle" onclick="urgentProToggle()"'
- +' aria-label="'+(he?'הצג רשימת בעלי מקצוע':'Show pro list')+'">▾</button>'
  +'<input type="hidden" id="urg-cat" value="'+esc(wantedCat)+'">'
  +'</div>'
  +'<div id="urg-pro-list" class="prolist" role="listbox" hidden></div></div>'
@@ -8947,7 +9011,7 @@ function submitUrgent(ev){ev.preventDefault();
  var he=S.lang==='he',f=urgentFormValues();
  f.desc=f.desc.slice(0,DESC_MAX);
  if(!f.proLabel){urgentShowErr(he?'בחר בעל מקצוע.':'Pick a pro.','urg-pro');
-  urgentProOpen();return false}
+  return false}
  if(!f.cat){var exact=proExactMatch(f.proLabel);
   if(exact){f.cat=exact.cat||proSlug(exact);f.proHe=exact.he;f.proEn=exact.en}
   else{var parsed=parseIntent(f.proLabel,null,'');
@@ -13232,11 +13296,12 @@ function runSelfTests(){
    &&v38desc.value==='הרכב תקוע בצד הדרך'
    &&document.getElementById('urg-pro-clear').className.indexOf('show')>-1);
   urgentProClear();
-  check('v38 מחיקת גרר ב-X: שדה, state וטופס נקיים, רשימה מלאה נגללת',
+  check('v38 מחיקת גרר ב-X: שדה, state וטופס נקיים, רשימה סגורה (v105)',
    v38in.value===''&&v38hidden.value===''&&urgentDraft.cat===''
    &&urgentDraft.proHe===''&&urgentFormValues().cat===''
    &&urgentFormValues().proLabel===''&&v38desc.value==='הרכב תקוע בצד הדרך'
-   &&document.querySelectorAll('#urg-pro-list button').length===v38cat.length);
+   &&document.getElementById('urg-pro-list').hidden
+   &&document.querySelectorAll('#urg-pro-list button').length===0);
   v38in.value='אינסטלטור';urgentProInput(v38in);
   var v38plIdx=-1;
   urgentProFiltered.forEach(function(e,i){if(e.he==='אינסטלטור')v38plIdx=i});
@@ -13269,6 +13334,51 @@ function runSelfTests(){
    &&document.getElementById('urg-cat').value===''&&urgentDraft.cat===''
    &&urgentFormValues().cat===''&&urgentFormValues().proLabel==='');
   closeModal();S.query='';S.queryNote='';S.intent=null;runSearch('',true);
+  S.backend.token='';S.backend.user=null;S.backend.role='guest';
+  S.backend.accountType=null;S.gate='guest';
+
+  /* --- v105: urgent pro field — tap opens nothing, typing filters
+     by first/second/third letter (name prefix only) --- */
+  S.backend.token='test-token-105';S.backend.role='customer';
+  S.backend.accountType='customer';S.backend.user={id:'c105',email:'c@test'};
+  S.gate='open';S.query='';S.queryNote='';S.intent=null;S.clarifyAnswer=null;
+  openUrgent();
+  var v105in=document.getElementById('urg-pro'),
+   v105list=document.getElementById('urg-pro-list'),
+   v105modal=document.getElementById('modal').innerHTML;
+  var v105ok=!!v105in&&v105list.hidden
+   &&!v105in.getAttribute('onfocus')
+   &&v105modal.indexOf('protoggle')<0
+   &&typeof urgentProOpen==='undefined'
+   &&typeof urgentProToggle==='undefined';
+  v105in.focus();v105in.click(); /* a tap/focus must open nothing */
+  v105ok=v105ok&&v105list.hidden
+   &&v105list.querySelectorAll('button').length===0;
+  var v105prefix=function(q){return urgentProFiltered.length>0
+   &&urgentProFiltered.every(function(e){
+     return normalizeSearchText(e.he).indexOf(q)===0
+      ||normalizeSearchText(e.en).indexOf(q)===0})};
+  v105in.value='ח';urgentProInput(v105in);
+  var v105n1=urgentProFiltered.length;
+  v105ok=v105ok&&!v105list.hidden&&v105prefix('ח')
+   &&urgentProFiltered.some(function(e){return e.he==='חשמלאי'})
+   &&v105n1<proCatalog().length;
+  v105in.value='חש';urgentProInput(v105in);
+  var v105n2=urgentProFiltered.length;
+  v105ok=v105ok&&v105prefix('חש')&&v105n2<=v105n1
+   &&urgentProFiltered.some(function(e){return e.he==='חשמלאי'});
+  v105in.value='חשמ';urgentProInput(v105in);
+  v105ok=v105ok&&v105prefix('חשמ')
+   &&urgentProFiltered.length<=v105n2
+   &&urgentProFiltered.some(function(e){return e.he==='חשמלאי'});
+  v105in.value='שמ';urgentProInput(v105in); /* not a name prefix */
+  v105ok=v105ok&&!urgentProFiltered.some(function(e){
+    return e.he==='חשמלאי'});
+  v105in.value='';urgentProInput(v105in); /* deleting all closes */
+  v105ok=v105ok&&v105list.hidden
+   &&v105list.querySelectorAll('button').length===0;
+  check('v105 צריך בעל מקצוע עכשיו: לחיצה לא פותחת, הקלדה מסננת לפי אות ראשונה/שנייה/שלישית',v105ok);
+  closeModal();
   S.backend.token='';S.backend.user=null;S.backend.role='guest';
   S.backend.accountType=null;S.gate='guest';
 
@@ -13519,13 +13629,12 @@ function runSelfTests(){
   &&v43more.indexOf("catSearch('phone')")>-1);
  openLocation();
  var v43loc=document.getElementById('modal').innerHTML;
- openNotifications();
+ closeModal();bellTap(); /* v104: bell never opens a list */
  var v43notif=document.getElementById('modal').innerHTML;
- closeModal();
- check('v43 מיקום והתראות: GPS/עיר/כתובת/רדיוס + חלון התראות',
+ check('v43 מיקום: GPS/עיר/כתובת/רדיוס, פעמון בלי חלון רשימה',
   v43loc.indexOf('useGps()')>-1&&v43loc.indexOf('home-city')>-1
   &&v43loc.indexOf('addr-home')>-1&&v43loc.indexOf('setRadius(')>-1
-  &&v43notif.indexOf('התראות')>-1);
+  &&v43notif==='');
  S.lang='en';
  var v43en=homeCatsHtml()+homeRecommendedHtml()+homeProductsHtml();
  S.lang='he';
@@ -14650,19 +14759,19 @@ function runSelfTests(){
   title:'התאמה חדשה ב-MATCH',body:'נהג',is_read:false,
   created_at:'2026-12-31T12:00:00'}];
  var page99=viewMatch(),menu99=matchMenuSheetHtml();
- openNotifications();
- var bell99=document.getElementById('modal').innerHTML;
- closeModal();
- check('v99 בלי ההודעות שלי בתפריט ובלי רשימת התראות בדף, פעמון למעלה נשאר',
+ render();bellTap(); /* v104: jump+flash, never a list window */
+ var flash99=document.querySelector('#main .bellflash');
+ check('v99 בלי ההודעות שלי בתפריט ובלי רשימת התראות, פעמון קופץ להודעה',
   menu99.indexOf('ההודעות שלי')<0
   &&JSON.stringify(matchTabs()).indexOf('messages')<0
   &&page99.indexOf('ההודעות שלי')>-1 /* messages on the page */
   &&page99.indexOf('matchchatrow')>-1
   &&page99.indexOf('התאמה חדשה ב-MATCH')<0 /* no notif list */
   &&page99.indexOf('🔔')<0
-  &&bell99.indexOf('התאמה חדשה ב-MATCH')>-1
-  &&bell99.indexOf('סמן כנקרא')<0 /* v101: opening reads, no button */
-  &&S.match.notifications[0].is_read===true); /* v101 */
+  &&document.getElementById('modal').innerHTML==='' /* no sheet */
+  &&!!flash99&&flash99.getAttribute('data-match-id')==='chat99'
+  &&S.match.notifications[0].is_read===false); /* jump reads nothing */
+ bellLastFlashId=null;bellFlashUntil=0;
  /* v100: flag color in every chat rectangle — red = unread,
     blue = read (CSS on .mcr-ic, state class on the row) */
  S.match.notifications=[{match_id:'c100a',kind:'new_message',
@@ -14725,24 +14834,28 @@ function runSelfTests(){
    body:'ישנה',is_read:true,created_at:'2026-12-31T09:00:00'}];
  render();
  var badge101=document.querySelector('#topactions .nbadge');
- var v101ok=bellUnreadCount()===4 /* 1 local + 3 MATCH, pend excluded */
-  &&!!badge101&&badge101.textContent==='4';
+ var v101ok=bellUnreadCount()===3 /* v104: 3 MATCH only; local+pend excluded */
+  &&!!badge101&&badge101.textContent==='3';
  matchOpenChat('a101'); /* synchronous: drops before any server reply */
- v101ok=v101ok&&bellUnreadCount()===2 /* a101 msg+accepted read */
+ v101ok=v101ok&&bellUnreadCount()===1 /* a101 msg+accepted read */
   &&matchChatUnread(S.match.matches[0])===0
   &&matchChatUnread(S.match.matches[1])===1 /* other chat untouched */
   &&calls101.indexOf('on_match_mark_notifications_read')<0;
  /* mark-all would clear b101 unseen — must not fire yet */
  S.view='home';render();
  badge101=document.querySelector('#topactions .nbadge');
- v101ok=v101ok&&!!badge101&&badge101.textContent==='2';
- openNotifications(); /* opening the bell reads the rest */
- var sheet101=document.getElementById('modal').innerHTML;
+ v101ok=v101ok&&!!badge101&&badge101.textContent==='1';
+ bellTap(); /* v104: jumps to b101 + flash, no list, reads nothing */
+ var flash101=document.querySelector('#main .bellflash');
+ v101ok=v101ok&&document.getElementById('modal').innerHTML===''
+  &&!!flash101&&flash101.getAttribute('data-match-id')==='b101'
+  &&bellUnreadCount()===1
+  &&calls101.indexOf('on_match_mark_notifications_read')<0;
+ bellLastFlashId=null;bellFlashUntil=0;
+ matchOpenChat('b101'); /* opening the chat is what reads it */
  badge101=document.querySelector('#topactions .nbadge');
  v101ok=v101ok&&bellUnreadCount()===0&&!badge101
-  &&sheet101.indexOf('מתי?')>-1 /* history still listed */
   &&calls101.indexOf('on_match_mark_notifications_read')>-1;
- closeModal();
  /* a background refresh returning the old unread rows must not
     resurrect the count for what was already read this session */
  S.match.notifications=[
@@ -14760,7 +14873,46 @@ function runSelfTests(){
  matchOpenChat('a101');
  v101ok=v101ok&&bellUnreadCount()===0
   &&calls101.indexOf('on_match_mark_notifications_read')>-1;
- check('v101 פעמון: רק לא נקראו באמת, פתיחת שיחה/פעמון מורידה מיד',v101ok);
+ check('v104 פעמון: רק הודעות שלא נקראו, בלי רשימה, פתיחת שיחה מורידה מיד',v101ok);
+ /* v103 bell tap jumps to the unread message + gentle flash:
+    lands on ההודעות שלי (employer area), newest unread chat
+    first, repeat tap moves to the next unread, and the jump
+    itself marks nothing read — only opening the chat does */
+ S.notifications=[];S.mode='app';S.view='home';S.match.chatId=null;
+ S.match.notifications=[
+  {id:'n103a',match_id:'a101',kind:'new_message',title:'הודעה חדשה',
+   body:'ישנה יותר',is_read:false,created_at:'2026-12-31T12:00:00'},
+  {id:'n103b',match_id:'b101',kind:'new_message',title:'הודעה חדשה',
+   body:'הכי חדשה',is_read:false,created_at:'2026-12-31T13:00:00'}];
+ bellLastFlashId=null;render();
+ bellTap();
+ var flash103=document.querySelector('#main .bellflash');
+ var v103ok=S.view==='match'&&S.match.tab==='employer'
+  &&S.match.chatId===null
+  &&document.getElementById('modal').innerHTML===''
+  &&!!flash103&&flash103.getAttribute('data-match-id')==='b101'
+  &&flash103.className.indexOf('unread')>-1
+  &&bellUnreadCount()===2; /* jump alone reads nothing */
+ bellTap(); /* repeat tap -> next unread message */
+ flash103=document.querySelector('#main .bellflash');
+ v103ok=v103ok&&!!flash103
+  &&flash103.getAttribute('data-match-id')==='a101'
+  &&bellUnreadCount()===2;
+ S.match.notifications.forEach(function(n){n.is_read=true});
+ bellTap(); /* v104: nothing unread -> toast only, NO list window */
+ v103ok=v103ok
+  &&document.getElementById('modal').innerHTML===''
+  &&document.getElementById('toast').innerHTML.indexOf('אין הודעות שלא נקראו')>-1;
+ bellLastFlashId=null;bellFlashUntil=0;
+ check('v103 לחיצה בפעמון קופצת להודעה שלא נקראה עם הבהוב עדין',v103ok);
+ /* v104: a local update alone never counts and never opens a list */
+ S.notifications=[{time:'',msg:'עדכון מקומי',read:false}];
+ bellTap();
+ check('v104 בלי רשימת התראות בכלל: עדכון מקומי לא נספר ולא פותח חלון',
+  bellUnreadCount()===0
+  &&document.getElementById('modal').innerHTML===''
+  &&typeof openNotifications==='undefined');
+ S.notifications=[];
  ON_BACKEND.rpc=rpc101;
  S.backend.url=url101;S.backend.anon=anon101;S.backend.token=tok101;
  S.notifications=[];S.requests=[];
@@ -14820,7 +14972,7 @@ function runSelfTests(){
   v82guestTop.indexOf('goWelcome()')<0
   &&v82guestBn.split('החשבון שלי').length-1===1
   &&v82bn.split('החשבון שלי').length-1===1
-  &&v82top.indexOf('openNotifications()')>-1
+  &&v82top.indexOf('bellTap()')>-1 /* v103: bell jumps to unread */
   &&v82top.indexOf("setView('profile')")<0
   &&v82seg.indexOf('>חיפוש<')<0
   &&(v82seg.match(/<button/g)||[]).length===1
@@ -15707,8 +15859,8 @@ function matchHe(){return S.lang==='he'}
    label is shown. Partnerships stay for both. v99: no "ההודעות
    שלי" in the top menu — the messages already live on the page
    itself (employer page list, seeker/collab chat rectangles),
-   and no notifications list on the page either: notifications
-   live behind the top bell only. */
+   and no notifications list anywhere (v104): the top bell only
+   jumps to the unread message with a gentle flash. */
 function matchIsBiz(){return isBizAccount()}
 function matchIsCustomer(){var b=S.backend;return !!b.token
  &&!matchIsBiz()&&(b.accountType==='customer'||b.role==='customer')}
@@ -16017,7 +16169,8 @@ function matchCard(m){var he=matchHe();
  if(matchCanChat(m))
   actions+='<button class="btn matchchatbtn" onclick="matchOpenChat(\''+m.id+'\')">💬 '
    +(he?'שיחה פרטית':'Private chat')+'</button>';
- return '<article class="card matchcard"><div class="row spread">'
+ return '<article class="card matchcard" data-match-id="'+esc(m.id)
+  +'" tabindex="-1"><div class="row spread">'
  +'<b dir="auto">'+esc(title)+'</b>'
  +'<span class="badge">'+(he?'התאמה ':'Match ')+m.score+'%</span></div>'
  +(meta?'<p class="small mut" dir="auto" style="margin:6px 0">'+esc(meta)+'</p>':'')
@@ -16082,7 +16235,8 @@ function matchChatRow(m){var he=matchHe();
  var title=matchTitle(m)||(he?'שיחה פרטית':'Private chat');
  var unread=matchChatUnread(m),when=matchChatWhen(matchChatTime(m));
  return '<button type="button" class="matchchatrow'
-  +(unread?' unread':' read')+'" onclick="matchOpenChat(\''+m.id+'\')"'
+  +(unread?' unread':' read')+'" data-match-id="'+esc(m.id)+'"'
+  +' onclick="matchOpenChat(\''+m.id+'\')"'
   +' aria-label="'+esc(title)+', '+(unread
     ?(he?'הודעה שלא נקראה':'unread message')
     :(he?'נקראה':'read'))+'">'
@@ -16265,20 +16419,11 @@ function matchBlock(id){S.match.chatId=null;
  matchHe()?'המשתמש נחסם. לא ייווצר קשר נוסף.':'User blocked. No further contact.')}
 function matchReport(id){matchCall('on_match_report',{p_match_id:id,p_reason:''},
  matchHe()?'הדיווח נשמר בשרת לבדיקה.':'Report saved on the server for review.')}
-/* v99: no notifications list on the MATCH page — MATCH
-   notifications show only behind the top bell (openNotifications).
-   v101: opening that sheet marks them read — locally at once so
-   the badge drops immediately, and on the server in the background
-   (existing on_match_mark_notifications_read) so they stay read
-   after a reload. A failed server mark is not faked: the next
-   server load brings the true unread state back. */
-function matchMarkRead(){
- var changed=markMatchNotifsRead(null);
- if(changed&&S.backend.token&&ON_BACKEND.configured())
-  ON_BACKEND.rpc('on_match_mark_notifications_read',{})
-   .catch(function(e){audit('system',
-    'Mark notifications read failed: '+e.message,'')});
- refreshBellBadge()}
+/* v104: no notifications list anywhere — not on the MATCH page
+   and not behind the bell. The bell only jumps to the unread
+   message (bellTap); opening that chat is what marks its notices
+   read (matchMarkChatRead, local at once + server in background).
+   There is no mark-all-from-a-list path anymore. */
 /* v98: the MATCH menu is a dropdown window under the MATCH bar,
    not a bottom sheet. Tap the arrow -> it drops down; tap outside
    it (or the arrow again) -> it closes. S.match.menuOpen carries
@@ -16549,8 +16694,10 @@ function renderInner(){
    +' aria-label="'+(heT?'הגדרות':'Settings')+'">'+dsIcon('gear')
    +(heT?'הגדרות':'Settings')+'</button>'
    +(gateOpen
-   ?'<button type="button" class="topicon" onclick="openNotifications()" aria-label="'
-    +(heT?'התראות':'Notifications')+(nCount?' ('+nCount+')':'')+'">'+dsIcon('bell')
+   ?'<button type="button" class="topicon" onclick="bellTap()" aria-label="'
+    +(heT?'התראות':'Notifications')+(nCount?' ('+nCount+') — '
+     +(heT?'מעבר להודעה שלא נקראה':'go to the unread message'):'')
+    +'">'+dsIcon('bell')
     +(nCount?'<span class="nbadge">'+nCount+'</span>':'')+'</button>'
    :'')} /* v82: no top user icon — account entry is bottom-nav only */
  var bn=document.getElementById('bottomnav');
@@ -16580,6 +16727,13 @@ function renderInner(){
  else html=viewHome();
  if(showBackBar())html=backBarHtml()+html; /* v90 */
  document.getElementById('main').innerHTML=html;
+ /* v103: a background refresh re-rendering mid-flash must not
+    cut the bell jump highlight short */
+ if(bellLastFlashId&&Date.now()<bellFlashUntil){
+  var bf=document.querySelectorAll('#main [data-match-id]');
+  for(var bi=0;bi<bf.length;bi++)
+   if(bf[bi].getAttribute('data-match-id')===bellLastFlashId){
+    bf[bi].classList.add('bellflash');break}}
  var tb=document.querySelector('.topbar');
  if(tb)document.documentElement.style.setProperty(
   '--topbar-h',tb.offsetHeight+'px'); /* sticky Back sits under it */
