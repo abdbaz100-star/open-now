@@ -68,9 +68,9 @@ begin
         join pg_class child on child.oid = i.inhrelid
     )
     select 'table public.' || c.relname
-           || ' (relkind ' || c.relkind || ')' as obj
+           || ' (relkind ' || c.relkind::text || ')' as obj
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-     where n.nspname = 'public' and c.relkind in ('r', 'p')
+     where n.nspname = 'public' and c.relkind::text in ('r', 'p')
        and c.relname in ('on_match_profiles','on_match_posts',
          'on_match_matches','on_match_messages','on_match_blocks',
          'on_match_reports','on_match_notifications')
@@ -96,7 +96,7 @@ begin
     -- relkind — dropping the parent would remove it too.
     select 'partition ' || n.nspname || '.' || mp.relname
            || ' of public.' || mp.root_name
-           || ' (relkind ' || mp.relkind || ')'
+           || ' (relkind ' || mp.relkind::text || ')'
       from match_partitions mp
       join pg_namespace n on n.oid = mp.relnamespace
      where coalesce(obj_description(mp.oid, 'pg_class'), '')
