@@ -6177,7 +6177,12 @@ function viewProfile(){
  +acctLangRowHtml(he)
  +acctRowHtml('more','⚙️',he?'הגדרות נוספות':'More settings',S.country)
  +(S.acctOpen==='more'?acctMoreHtml(he):'')
- +'</div></div>';
+ +'</div>'
+ /* clear sign-out at the bottom of My account (account switching):
+    supabase logout + local session cleared + back to welcome screen */
+ +'<button type="button" id="signout-btn" class="btn danger" '
+ +'style="width:100%;margin-top:16px" onclick="signOutBackend()">🚪 '
+ +(he?'התנתקות':'Sign out')+'</button></div>';
 }
 function exportData(){
  var data={app:'OPEN NOW',exportedAt:new Date().toISOString(),providers:S.providers,services:S.services,slots:S.slots,
@@ -9967,7 +9972,7 @@ function startRealtime(){
     wasLive?3000:20000)}
   if(S.mode==='biz'&&S.bizView==='req')render()}}
 
-function signOutBackend(){stopRealtime();ON_BACKEND.signOut();S.recovery=false;S.authBusy=false;S.profileMore=false;
+function signOutBackend(){stopRealtime();ON_BACKEND.signOut();S.recovery=false;S.authBusy=false;S.profileMore=false;S.acctOpen='';
  S.sms.step='phone';S.sms.code='';S.sms.error='';S.sms.attempts=0;
  S.linkSms.step='phone';S.linkSms.code='';S.linkSms.error='';S.linkSms.attempts=0;
  pruneServerOwnData(); /* business returns only via a fresh server pull */
@@ -12671,6 +12676,10 @@ function runSelfTests(){
   v50acct.indexOf('אמצעי תשלום')<0&&v50acct.indexOf('העדפות ופרטיות')<0
   &&v50acct.indexOf('id="acct-currency"')<0&&v50acct.indexOf('המיקום שלי')<0
   &&v50acct.indexOf('איפה הנתונים')<0&&v50acct.indexOf('id="addr"')<0);
+ check('התנתקות ברורה בתחתית החשבון שלי בלי לפתוח שום שורה (החלפת חשבון)',
+  v50acct.indexOf('id="signout-btn"')>-1
+  &&v50acct.indexOf('signOutBackend()')>-1
+  &&v50acct.indexOf('התנתקות')>v50acct.indexOf('הגדרות נוספות'));
  check('v50 שפה: כפתור EN בראש האפליקציה ושורת שפה בחשבון מחליפים שפה',
   !!document.getElementById('langbtn')
   &&v50acct.indexOf('toggleLang()')>-1&&v50acct.indexOf('>EN<')>-1);
