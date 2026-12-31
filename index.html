@@ -14269,6 +14269,42 @@ function runSelfTests(){
  S.match.tab='messages';S.match.chatId='chat90';goBackPage();
  check('v90 חזרה בצ׳אט MATCH: סוגרת את השיחה וחוזרת להודעות',
   S.match.chatId===null&&S.view==='match'&&showBackBar());
+ /* v91: each match opens only its own chat — foreign rows dropped,
+    header names the clicked match (נהג, not חשמלאי) */
+ S.match.matches=[
+  {id:'drv91',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:50,
+   profile_title:'נהג',profession:'נהג',reasons:[]},
+  {id:'elec91',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:90,
+   profile_title:'חשמלאי',profession:'חשמלאי',reasons:[]}];
+ S.match.messages={
+  drv91:[{match_id:'drv91',sender_id:'x',body:'הודעת נהג',
+    created_at:'2026-12-31T10:00'},
+   {match_id:'elec91',sender_id:'x',body:'הודעת חשמלאי',
+    created_at:'2026-12-31T09:00'}],
+  elec91:[{match_id:'elec91',sender_id:'x',body:'הודעת חשמלאי',
+    created_at:'2026-12-31T09:00'}]};
+ var rpc91=ON_BACKEND.rpc;
+ ON_BACKEND.rpc=function(){return Promise.resolve([])};
+ matchOpenChat('drv91');
+ var drvHtml91=matchChatHtml();
+ var v91ok=S.match.chatId==='drv91'&&S.match.tab==='messages'
+  &&drvHtml91.indexOf('הודעת נהג')>-1
+  &&drvHtml91.indexOf('הודעת חשמלאי')<0
+  &&drvHtml91.indexOf('· נהג')>-1
+  &&matchOwnMessages([{match_id:'elec91'},{match_id:'drv91'}],
+     'drv91').length===1;
+ matchOpenChat('elec91');
+ var elecHtml91=matchChatHtml();
+ v91ok=v91ok&&S.match.chatId==='elec91'
+  &&elecHtml91.indexOf('הודעת חשמלאי')>-1
+  &&elecHtml91.indexOf('הודעת נהג')<0
+  &&elecHtml91.indexOf('· חשמלאי')>-1;
+ ON_BACKEND.rpc=rpc91;
+ S.match.matches=[];S.match.messages={};S.match.chatId=null;
+ S.match.chatLoading=null;S.match.tab='messages';
+ check('v91 כל התאמה פותחת רק את השיחה שלה (נהג ≠ חשמלאי)',v91ok);
  S.view='home';S.query='';S.searchEditing=true;runSearch('',true);
  check('MATCH: כניסה נפרדת בבית, לא בתוצאות החיפוש',
   viewHome(true).indexOf('OPEN NOW MATCH')>-1);
@@ -15200,7 +15236,7 @@ function applyAds(rows,actionRows){ /* server rows -> local DISCOVER state */
    no message is faked. */
 if(!S.match)S.match={tab:'seeker',server:{state:'unknown',error:''},
  profiles:[],posts:[],matches:[],notifications:[],messages:{},
- chatId:null,busy:false,loaded:false};
+ chatId:null,chatLoading:null,busy:false,loaded:false};
 function matchHe(){return S.lang==='he'}
 /* v90 role separation (owner rule): a business account never sees
    "מחפש עבודה" and a customer account never sees "מחפש עובדים" —
@@ -15479,10 +15515,32 @@ function matchListHtml(filterFn,emptyHe,emptyEn){var he=matchHe();
  if(!list.length)return '<section class="card empty"><div class="big">🤝</div>'
   +(he?emptyHe:emptyEn)+'</section>';
  return '<div class="grid">'+list.map(matchCard).join('')+'</div>'}
-function matchOpenChat(id){S.match.tab='messages';S.match.chatId=id;render();
+/* v91 chat isolation: a match opens ONLY its own conversation.
+   Messages are fetched by that match id, rows belonging to another
+   match are dropped, a late response for a previously open chat
+   never renders into the newly clicked one, and while the clicked
+   match loads a loading line shows instead of the previous chat.
+   (Server side: ADDENDUM 20 snapshots profession on the match so
+   changing profession creates a new match + new chat instead of
+   reusing the old conversation.) */
+function matchOwnMessages(rows,id){return (rows||[]).filter(function(x){
+ return x&&(!x.match_id||x.match_id===id)})}
+function matchOpenChat(id){
+ var m=(S.match.matches||[]).filter(function(x){return x.id===id})[0];
+ if(!m){toast(matchHe()?'ההתאמה לא נמצאה — מרענן.':'Match not found — refreshing.');
+  matchLoad();return}
+ var switching=S.match.chatId!==id;
+ S.match.tab='messages';S.match.chatId=id;
+ if(switching)S.match.chatLoading=id;
+ render();window.scrollTo(0,0);
  ON_BACKEND.rpc('on_match_messages_list',{p_match_id:id}).then(function(rows){
-  S.match.messages[id]=rows||[];if(S.view==='match')render()})
- .catch(function(e){toast((matchHe()?'שגיאת שרת: ':'Server error: ')+e.message)})}
+  S.match.messages[id]=matchOwnMessages(rows,id);
+  if(S.match.chatLoading===id)S.match.chatLoading=null;
+  if(S.view==='match'&&S.match.chatId===id)render()})
+ .catch(function(e){
+  if(S.match.chatLoading===id)S.match.chatLoading=null;
+  if(S.view==='match'&&S.match.chatId===id)render();
+  toast((matchHe()?'שגיאת שרת: ':'Server error: ')+e.message)})}
 function matchSend(ev,id){ev.preventDefault();var he=matchHe();
  var el=document.getElementById('match-msg');var body=el?el.value.trim():'';
  if(!body)return false;
@@ -15493,15 +15551,22 @@ function matchSend(ev,id){ev.preventDefault();var he=matchHe();
 function matchChatHtml(){var he=matchHe(),id=S.match.chatId;
  var m=(S.match.matches||[]).filter(function(x){return x.id===id})[0];
  if(!m)return '';
- var msgs=S.match.messages[id]||[];
+ var msgs=matchOwnMessages(S.match.messages[id],id); /* v91 own rows only */
  var myId=S.backend.user&&S.backend.user.id;
- return '<section class="card"><div class="row spread"><h3 style="margin:0">💬 '
- +(he?'שיחה פרטית':'Private chat')+'</h3></div>' /* v90 global Back closes the chat */
+ var chatTitle=m.role==='post'?(m.profile_title||m.profession||'')
+   :(m.post_title||m.profession||'');
+ return '<section class="card"><div class="row spread">'
+ +'<h3 style="margin:0" dir="auto">💬 '
+ +(he?'שיחה פרטית':'Private chat')
+ +(chatTitle?' · '+esc(chatTitle):'')+'</h3></div>'
+ /* v91 header names this match; v90 global Back closes the chat */
  +'<div class="matchchat">'+(msgs.length?msgs.map(function(x){
    return '<div class="matchmsg'+(x.sender_id===myId?' mine':'')+'">'
     +'<span dir="auto">'+esc(x.body)+'</span>'
     +'<small>'+esc(String(x.created_at||'').slice(0,16).replace('T',' '))+'</small></div>'
-  }).join(''):'<p class="mut">'+(he?'אין הודעות עדיין.':'No messages yet.')+'</p>')+'</div>'
+  }).join(''):'<p class="mut">'+(S.match.chatLoading===id
+    ?(he?'טוען את השיחה…':'Loading this chat…')
+    :(he?'אין הודעות עדיין.':'No messages yet.'))+'</p>')+'</div>'
  +(matchCanChat(m)
    ?'<form class="matchform" onsubmit="return matchSend(event,\''+id+'\')">'
     +'<textarea id="match-msg" dir="auto" maxlength="2000" rows="2" required'
