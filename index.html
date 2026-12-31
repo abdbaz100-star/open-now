@@ -732,6 +732,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .protile .pic{width:56px;height:56px}
 .protile b{font-size:13px}
 @media(max-width:480px){.slimbar{gap:8px}.slimbar .btn{flex:none}}
+
+/* v66 OPEN NOW MATCH: separate home entry + center cards/chat */
+.matchentry{max-width:680px;margin:16px auto 4px}
+.matchentrybtn{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
+.matchentryic{width:52px;height:52px;border-radius:16px;background:var(--navy);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.matchentrytxt{flex:1;min-width:0}
+.matchentrytxt b{display:block;font-size:17px;letter-spacing:.3px}
+.matchentrytxt span{display:block;color:var(--mut);font-size:13.5px;line-height:1.4;margin-top:2px}
+.matchcard{margin-bottom:12px}
+.matchchat{display:flex;flex-direction:column;gap:8px;margin:12px 0;max-height:46vh;overflow:auto}
+.matchmsg{max-width:85%;background:var(--chip);border-radius:14px;padding:9px 12px;align-self:flex-start;overflow-wrap:anywhere}
+.matchmsg.mine{background:var(--brand);color:#fff;align-self:flex-end}
+.matchmsg small{display:block;opacity:.75;font-size:11px;margin-top:3px}
 </style>
 </head>
 <body>
@@ -1087,6 +1100,7 @@ function resumeGuestAction(){var a=S.guestAction;
   openAd(a.id);adCta(a.id);done=true}
  else if(a.type==='saveAd'&&adById(a.id)){toggleSaveAd(a.id);done=true}
  else if(a.type==='urgent'){openUrgent();done=true}
+ else if(a.type==='view'&&a.id==='match'){openMatch();done=true}
  else if(a.type==='view'&&(a.id==='bookings'||a.id==='profile'||a.id==='map')){
   S.mode='app';setView(a.id);done=true}
  if(!done)toast(he?'הפעולה שבחרת כבר לא זמינה — אפשר לחפש שוב.'
@@ -5851,7 +5865,7 @@ function viewHome(skipHero){
  var onResults=isResultsPage();
  if(onResults)document.getElementById('hero').innerHTML='';
  else if(!skipHero)document.getElementById('hero').innerHTML=hero;
- if(!onResults)return urgentHomeHtml()+homeCatsHtml();
+ if(!onResults)return urgentHomeHtml()+homeCatsHtml()+matchEntryHtml(); /* v66 MATCH: separate home entry, never in search/results */
  var res=S.results||[];
  var places=localPlaces(S.radiusKm);
  var sets=resultSets(res,places);
@@ -13191,6 +13205,34 @@ function runSelfTests(){
   &&urgentSetStatusLocal(uu43,'completed','business').ok
   &&uu43.status==='completed'
   &&uu43.history.every(function(h){return h.from!==undefined}));
+ /* v66 OPEN NOW MATCH: scoring, explanation, mutual consent */
+ var mPost={profession:'חשמלאי',skills:['ריתוך','תוכניות'],area:'באר שבע',work_mode:'onsite',experience_min:2};
+ var mProf={profession:'חשמלאי',skills:['ריתוך'],area:'באר שבע',work_mode:'any',experience_years:5};
+ var mScore=matchScoreLocal(mPost,mProf);
+ check('MATCH AI: ציון והסבר (מקצוע+כישורים+אזור+ניסיון)',
+  mScore.score>=80&&matchExplain(mScore.reasons).indexOf('חשמלאי')<0
+  &&matchExplain(mScore.reasons).length>10
+  &&mScore.reasons.indexOf('profession')>-1);
+ check('MATCH: שיחה רק באישור הדדי, דחייה סוגרת',
+  matchNextStatus('accepted','pending','pending')==='pending'
+  &&matchNextStatus('accepted','accepted','pending')==='accepted'
+  &&matchNextStatus('accepted','declined','pending')==='declined'
+  &&matchCanChat({status:'accepted',my_decision:'accepted',other_decision:'pending'})===false
+  &&matchCanChat({status:'accepted',my_decision:'accepted',other_decision:'accepted'})===true);
+ S.match={tab:'seeker',server:{state:'pending',error:''},profiles:[],posts:[],
+  matches:[],notifications:[],messages:{},chatId:null,busy:false,loaded:false};
+ S.backend.token='t';S.gate='open';S.mode='app';S.view='match';
+ var mHtml=viewMatch();
+ check('MATCH: 4 אזורים + מצב PENDING כן (לא נשמר/נשלח)',
+  mHtml.indexOf('מחפש עבודה')>-1&&mHtml.indexOf('מחפש עובדים')>-1
+  &&mHtml.indexOf('שיתופי פעולה')>-1&&mHtml.indexOf('ההודעות שלי')>-1
+  &&mHtml.indexOf('ADDENDUM 19')>-1&&mHtml.indexOf('לא נשמרים')>-1);
+ S.view='home';S.query='';S.searchEditing=true;runSearch('',true);
+ check('MATCH: כניסה נפרדת בבית, לא בתוצאות החיפוש',
+  viewHome(true).indexOf('OPEN NOW MATCH')>-1);
+ S.query='חשמלאי';S.searchEditing=false;runSearch('חשמלאי',true);
+ check('MATCH: לא מופיע בדף התוצאות',viewHome(true).indexOf('matchentry')<0);
+ S.query='';S.searchEditing=true;runSearch('',true);
  S.online=true;
  S.catalog.state='idle';S.catalog.error='';S.local.state='idle';S.local.error='';
  S.providers=S.providers.filter(function(x){return x.id.indexOf('v57-')<0&&x.id!=='v43-tow'});
@@ -13981,6 +14023,390 @@ function applyAds(rows,actionRows){ /* server rows -> local DISCOVER state */
   if(r.action==='hide_similar')S.adHiddenCats[local.cat]=1;
   if(r.action==='hide_advertiser')S.adHiddenAdv[local.providerId]=1})}
 
+
+/* ---------- OPEN NOW MATCH (v66): independent center ----------
+   People / employers / partners matching with mutual consent.
+   Own screens, own data (on_match_* tables, ADDENDUM 19), own
+   permissions. The existing search page, search engine, results
+   and centers are untouched; the only home-screen change is one
+   separate entry card under the categories (never in results).
+   Privacy: counterpart name/phone/email are never returned by the
+   server before mutual approval, and contact details are shared
+   only if a user writes them in chat after approval. Chat opens
+   only when BOTH sides approved (enforced in SQL, not just UI).
+   Until ADDENDUM 19 runs in Supabase the center shows an honest
+   PENDING state: nothing is saved locally as if it were saved,
+   no message is faked. */
+if(!S.match)S.match={tab:'seeker',server:{state:'unknown',error:''},
+ profiles:[],posts:[],matches:[],notifications:[],messages:{},
+ chatId:null,busy:false,loaded:false};
+function matchHe(){return S.lang==='he'}
+function matchSkillsParse(s){return String(s||'').split(/[,،;]/)
+ .map(function(x){return x.trim()}).filter(function(x){return x})
+ .slice(0,20)}
+function matchNorm(s){return String(s||'').trim().toLowerCase()}
+/* MATCH AI scoring (mirrors the SQL engine; used for self-tests and
+   explanation preview). Profession 35, skills overlap 35, area /
+   remote 15, work mode 10, experience 5. Reasons are codes the UI
+   translates into a short human explanation — never score alone. */
+function matchScoreLocal(post,profile){
+ var score=0,reasons=[];
+ var pp=matchNorm(post.profession),fp=matchNorm(profile.profession);
+ if(pp&&fp&&(pp===fp||pp.indexOf(fp)>-1||fp.indexOf(pp)>-1)){
+  score+=35;reasons.push('profession')}
+ var want=(post.skills||[]).map(matchNorm),have=(profile.skills||[]).map(matchNorm);
+ var hit=want.filter(function(w){return have.indexOf(w)>-1}).length;
+ if(want.length&&hit){score+=Math.round(35*hit/want.length);
+  reasons.push('skills:'+hit+'/'+want.length)}
+ if(post.work_mode==='remote'||profile.work_mode==='remote'){
+  score+=15;reasons.push('remote')}
+ else if(post.area&&profile.area&&matchNorm(post.area)===matchNorm(profile.area)){
+  score+=15;reasons.push('area')}
+ if(!post.work_mode||post.work_mode==='any'||!profile.work_mode
+   ||profile.work_mode==='any'||post.work_mode===profile.work_mode){
+  score+=10;reasons.push('work_mode')}
+ var need=post.experience_min||0;
+ if((profile.experience_years||0)>=need){score+=5;reasons.push('experience')}
+ return{score:Math.min(100,score),reasons:reasons}}
+function matchExplain(reasons){var he=matchHe();
+ var map={profession:he?'אותו מקצוע/תחום':'Same profession/field',
+  area:he?'אותו אזור':'Same area',
+  remote:he?'עבודה מרחוק אפשרית':'Remote work possible',
+  work_mode:he?'אופן עבודה מתאים':'Work mode fits',
+  experience:he?'ניסיון מספיק לדרישה':'Experience meets the requirement'};
+ var out=(reasons||[]).map(function(r){
+  if(r.indexOf('skills:')===0)return (he?'כישורים משותפים ':'Shared skills ')+r.slice(7);
+  return map[r]||r});
+ return out.join(' · ')}
+/* Mutual-consent state machine (mirrors SQL): chat only when both
+   accepted; any decline closes; ended/blocked stay closed. */
+function matchNextStatus(myDecision,otherDecision,current){
+ if(current==='ended'||current==='blocked')return current;
+ if(myDecision==='declined'||otherDecision==='declined')return 'declined';
+ if(myDecision==='accepted'&&otherDecision==='accepted')return 'accepted';
+ return 'pending'}
+function matchCanChat(m){return !!m&&m.status==='accepted'
+ &&m.my_decision==='accepted'&&m.other_decision==='accepted'}
+function matchEntryHtml(){var he=matchHe();
+ var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
+ return '<section class="matchentry" aria-label="OPEN NOW MATCH">'
+ +'<button type="button" class="matchentrybtn" onclick="openMatch()">'
+ +'<span class="matchentryic" aria-hidden="true">🤝</span>'
+ +'<span class="matchentrytxt"><b>OPEN NOW MATCH</b>'
+ +'<span>'+(he?'עבודה · עובדים · שיתופי פעולה — התאמה חכמה בהסכמת שני הצדדים'
+   :'Jobs · Workers · Partnerships — smart matching, mutual consent only')
+ +'</span></span>'
+ +(unread?'<span class="nbadge">'+unread+'</span>':'')
+ +'<span class="chev" aria-hidden="true">›</span></button></section>'}
+function openMatch(tab){if(isGuest()){requireAuth({type:'view',id:'match'});return}
+ if(tab)S.match.tab=tab;
+ S.mode='app';S.view='match';render();window.scrollTo(0,0);
+ matchLoad()}
+function matchMissing(e){return /PGRST202|Could not find the function|on_match_/i
+ .test(((e&&e.code)||'')+' '+((e&&e.message)||''))||(e&&e.status===404)}
+function matchLoad(){if(isGuest()||S.match.busy)return Promise.resolve();
+ S.match.busy=true;
+ return ON_BACKEND.rpc('on_match_my',{}).then(function(d){
+  S.match.busy=false;S.match.loaded=true;
+  S.match.server={state:'ok',error:''};
+  d=d||{};S.match.profiles=d.profiles||[];S.match.posts=d.posts||[];
+  S.match.matches=d.matches||[];S.match.notifications=d.notifications||[];
+  if(S.view==='match')render();
+ }).catch(function(e){S.match.busy=false;
+  S.match.server={state:matchMissing(e)?'pending':'error',error:e.message};
+  if(S.view==='match')render()})}
+function matchCall(fn,args,okMsg){var he=matchHe();
+ if(S.match.server.state==='pending'){
+  toast(he?'MATCH ממתין להפעלה בשרת (ADDENDUM 19) — שום דבר לא נשמר.'
+   :'MATCH is pending server activation (ADDENDUM 19) — nothing was saved.');
+  return Promise.resolve(false)}
+ S.match.busy=true;render();
+ return ON_BACKEND.rpc(fn,args).then(function(d){
+  S.match.busy=false;if(okMsg)toast(okMsg);
+  return matchLoad().then(function(){return d})})
+ .catch(function(e){S.match.busy=false;
+  if(matchMissing(e))S.match.server={state:'pending',error:e.message};
+  toast((he?'שגיאת שרת: ':'Server error: ')+e.message);render();
+  return false})}
+function matchProfile(kind){return (S.match.profiles||[])
+ .filter(function(p){return p.kind===kind})[0]||null}
+function matchPosts(kind){return (S.match.posts||[])
+ .filter(function(p){return p.kind===kind})}
+function matchWorkModes(sel){var he=matchHe();
+ return [['any',he?'גמיש':'Flexible'],['remote',he?'מרחוק':'Remote'],
+  ['onsite',he?'מהמשרד / בשטח':'On-site'],['hybrid',he?'היברידי':'Hybrid']]
+ .map(function(m){return '<option value="'+m[0]+'"'
+  +(sel===m[0]?' selected':'')+'>'+m[1]+'</option>'}).join('')}
+function matchField(id,label,val,ph,req){return '<label for="'+id+'">'+label
+ +(req?' *':'')+'</label><input type="text" id="'+id+'" dir="auto" maxlength="300"'
+ +' value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'"'+(req?' required':'')+'>'}
+function matchProfileForm(kind){var he=matchHe(),p=matchProfile(kind)||{};
+ var seeker=kind==='seeker';
+ return '<form class="card" onsubmit="return matchSaveProfile(event,\''+kind+'\')">'
+ +'<h3>'+(seeker?(he?'הפרופיל שלי — מחפש עבודה':'My profile — job seeker')
+   :(he?'הפרופיל שלי — שיתופי פעולה':'My profile — partnerships'))+'</h3>'
+ +'<p class="small mut">'+(he?'הפרטים מוצגים בלי שם ובלי פרטי קשר. קשר נפתח רק אחרי אישור של שני הצדדים.'
+   :'Shown without name or contact details. Contact opens only after both sides approve.')+'</p>'
+ +matchField('mp-'+kind+'-title',he?'כותרת קצרה':'Short title',p.title,
+   seeker?(he?'לדוגמה: חשמלאי מוסמך':'e.g. Certified electrician')
+         :(he?'לדוגמה: יזם בתחום המזון':'e.g. Food-sector entrepreneur'),true)
+ +matchField('mp-'+kind+'-profession',he?'מקצוע / תחום':'Profession / field',
+   p.profession,'',true)
+ +matchField('mp-'+kind+'-skills',he?'כישורים (מופרדים בפסיק)':'Skills (comma separated)',
+   (p.skills||[]).join(', '),he?'לדוגמה: ריתוך, קריאת תוכניות':'e.g. welding, reading plans')
+ +'<label for="mp-'+kind+'-exp">'+(he?'שנות ניסיון':'Years of experience')+'</label>'
+ +'<input type="number" id="mp-'+kind+'-exp" min="0" max="70" value="'
+ +(p.experience_years||0)+'">'
+ +(seeker?matchField('mp-'+kind+'-edu',he?'השכלה':'Education',p.education)
+   +matchField('mp-'+kind+'-cert',he?'הסמכות':'Certifications',p.certifications)
+   :matchField('mp-'+kind+'-seeking',he?'מה אני מחפש':'What I am looking for',
+     p.seeking,he?'שותף, ספק, משקיע…':'Partner, supplier, investor…'))
+ +matchField('mp-'+kind+'-area',he?'אזור מועדף':'Preferred area',p.area,
+   he?'לדוגמה: באר שבע והסביבה':'e.g. Beersheba area')
+ +'<label for="mp-'+kind+'-mode">'+(he?'אופן עבודה':'Work mode')+'</label>'
+ +'<select id="mp-'+kind+'-mode">'+matchWorkModes(p.work_mode||'any')+'</select>'
+ +matchField('mp-'+kind+'-avail',he?'זמינות':'Availability',p.availability,
+   he?'לדוגמה: מיידית, משרה מלאה':'e.g. Immediate, full-time')
+ +matchField('mp-'+kind+'-cond',he?'תנאים רצויים':'Desired conditions',p.conditions)
+ +'<button class="btn" style="width:100%;margin-top:14px;min-height:52px"'
+ +(S.match.busy?' disabled':'')+'>'+(he?'שמירת פרופיל':'Save profile')+'</button></form>'}
+function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
+ function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
+ var title=v('mp-'+kind+'-title'),prof=v('mp-'+kind+'-profession');
+ if(!title||!prof){toast(he?'צריך כותרת ומקצוע.':'Title and profession are required.');
+  return false}
+ matchCall('on_match_upsert_profile',{p_kind:kind,p_title:title,
+  p_profession:prof,p_skills:matchSkillsParse(v('mp-'+kind+'-skills')),
+  p_experience_years:parseInt(v('mp-'+kind+'-exp'),10)||0,
+  p_education:v('mp-'+kind+'-edu'),p_certifications:v('mp-'+kind+'-cert'),
+  p_area:v('mp-'+kind+'-area'),p_work_mode:v('mp-'+kind+'-mode')||'any',
+  p_availability:v('mp-'+kind+'-avail'),p_conditions:v('mp-'+kind+'-cond'),
+  p_seeking:v('mp-'+kind+'-seeking')},
+  he?'הפרופיל נשמר בשרת ✓':'Profile saved on the server ✓');
+ return false}
+function matchPostForm(kind){var he=matchHe(),job=kind==='job';
+ return '<form class="card" onsubmit="return matchSavePost(event,\''+kind+'\')">'
+ +'<h3>'+(job?(he?'פרסום משרה / צורך בעובד':'Post a job / worker need')
+   :(he?'פרסום הזדמנות לשיתוף פעולה':'Post a partnership opportunity'))+'</h3>'
+ +matchField('mo-'+kind+'-title',he?'כותרת':'Title','',
+   job?(he?'לדוגמה: דרוש נהג גרר':'e.g. Tow driver wanted')
+      :(he?'לדוגמה: מחפש שותף למסעדה':'e.g. Partner wanted for a restaurant'),true)
+ +matchField('mo-'+kind+'-profession',he?'מקצוע / תחום נדרש':'Required profession / field','','',true)
+ +matchField('mo-'+kind+'-skills',he?'כישורים נדרשים (פסיק)':'Required skills (comma)','')
+ +'<label for="mo-'+kind+'-exp">'+(he?'ניסיון מינימלי (שנים)':'Minimum experience (years)')
+ +'</label><input type="number" id="mo-'+kind+'-exp" min="0" max="70" value="0">'
+ +matchField('mo-'+kind+'-area',he?'מיקום':'Location','')
+ +'<label for="mo-'+kind+'-mode">'+(he?'אופן עבודה':'Work mode')+'</label>'
+ +'<select id="mo-'+kind+'-mode">'+matchWorkModes('any')+'</select>'
+ +(job?matchField('mo-'+kind+'-salary',he?'שכר (לא חובה)':'Salary (optional)','',
+     he?'לדוגמה: 9,000–11,000 ₪':'e.g. 9,000–11,000 ILS')
+   :matchField('mo-'+kind+'-ptype',he?'סוג שותף מבוקש':'Partner type wanted','',
+     he?'שותף עסקי / ספק / משקיע / יזם':'Business partner / supplier / investor / entrepreneur'))
+ +matchField('mo-'+kind+'-cond',he?'תנאים':'Conditions','')
+ +'<label for="mo-'+kind+'-desc">'+(he?'תיאור קצר':'Short description')+'</label>'
+ +'<textarea id="mo-'+kind+'-desc" dir="auto" maxlength="1000" rows="3"></textarea>'
+ +'<button class="btn" style="width:100%;margin-top:14px;min-height:52px"'
+ +(S.match.busy?' disabled':'')+'>'+(he?'פרסום':'Publish')+'</button></form>'}
+function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
+ function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
+ var title=v('mo-'+kind+'-title'),prof=v('mo-'+kind+'-profession');
+ if(!title||!prof){toast(he?'צריך כותרת ומקצוע.':'Title and profession are required.');
+  return false}
+ matchCall('on_match_upsert_post',{p_id:null,p_kind:kind,p_title:title,
+  p_profession:prof,p_skills:matchSkillsParse(v('mo-'+kind+'-skills')),
+  p_experience_min:parseInt(v('mo-'+kind+'-exp'),10)||0,
+  p_area:v('mo-'+kind+'-area'),p_work_mode:v('mo-'+kind+'-mode')||'any',
+  p_salary_text:v('mo-'+kind+'-salary'),p_conditions:v('mo-'+kind+'-cond'),
+  p_description:v('mo-'+kind+'-desc'),p_partner_type:v('mo-'+kind+'-ptype')},
+  he?'פורסם בשרת ✓':'Published on the server ✓');
+ return false}
+function matchFind(kind){var he=matchHe();
+ /* employer/partner-owner: candidates for each of my posts;
+    seeker/partner: opportunities matching my profile. The server
+    creates match rows + notifications; reload shows them. */
+ if(kind==='employer'||kind==='collab-post'){
+  var posts=matchPosts(kind==='employer'?'job':'collab');
+  if(!posts.length){toast(he?'קודם מפרסמים משרה/הזדמנות.':'Publish a post first.');
+   return}
+  var chain=Promise.resolve();
+  posts.forEach(function(p){chain=chain.then(function(){
+   return matchCall('on_match_candidates',{p_post_id:p.id},null)})});
+  chain.then(function(){toast(he?'חיפוש ההתאמות הסתיים — ראה למטה.'
+   :'Matching finished — see below.')});
+ }else{
+  matchCall('on_match_opportunities',{},
+   he?'חיפוש ההתאמות הסתיים — ראה למטה.':'Matching finished — see below.')}}
+function matchCard(m){var he=matchHe();
+ var title=m.role==='post'?(m.profile_title||m.profession||'')
+   :(m.post_title||m.profession||'');
+ var meta=[m.profession,m.area,
+   m.work_mode==='remote'?(he?'מרחוק':'Remote'):'',
+   m.salary_text||'',m.availability||'',
+   (m.experience_years!=null&&m.role==='post')
+     ?(he?'ניסיון: ':'Experience: ')+m.experience_years+(he?' שנים':' yrs'):'',
+   m.education||'',m.conditions||''].filter(function(x){return x}).join(' · ');
+ var status=m.status==='accepted'?(he?'אושר הדדית — אפשר לשוחח':'Mutually approved — chat open')
+  :m.status==='declined'?(he?'נדחה':'Declined')
+  :m.status==='ended'?(he?'הקשר הסתיים':'Connection ended')
+  :m.status==='blocked'?(he?'חסום':'Blocked')
+  :m.my_decision==='accepted'?(he?'אישרת — ממתין לצד השני':'You approved — waiting for the other side')
+  :m.other_decision==='accepted'?(he?'הצד השני אישר — ממתין לך':'The other side approved — waiting for you')
+  :(he?'ממתין לאישור שני הצדדים':'Waiting for both sides');
+ var actions='';
+ if(m.status==='pending'&&m.my_decision!=='accepted')
+  actions+='<button class="btn sm" onclick="matchDecide(\''+m.id+'\',\'accepted\')">'
+   +(he?'✓ מאשר קשר':'✓ Approve contact')+'</button> '
+   +'<button class="btn soft sm" onclick="matchDecide(\''+m.id+'\',\'declined\')">'
+   +(he?'דחה':'Decline')+'</button>';
+ if(matchCanChat(m))
+  actions+='<button class="btn sm" onclick="matchOpenChat(\''+m.id+'\')">💬 '
+   +(he?'שיחה פרטית':'Private chat')+'</button>';
+ return '<article class="card matchcard"><div class="row spread">'
+ +'<b dir="auto">'+esc(title)+'</b>'
+ +'<span class="badge">'+(he?'התאמה ':'Match ')+m.score+'%</span></div>'
+ +(meta?'<p class="small mut" dir="auto" style="margin:6px 0">'+esc(meta)+'</p>':'')
+ +((m.skills&&m.skills.length)?'<p class="small" dir="auto" style="margin:4px 0">'
+   +esc(m.skills.join(' · '))+'</p>':'')
+ +'<p class="small" style="margin:6px 0">🤖 <b>MATCH AI:</b> '
+ +esc(matchExplain(m.reasons)||(he?'התאמה כללית לצורך שהוגדר':'General fit to the stated need'))+'</p>'
+ +'<p class="small mut" style="margin:4px 0">'+status
+ +' · '+(he?'בלי שם ובלי פרטי קשר עד אישור הדדי':'No name/contact until mutual approval')
+ +'</p>'+(actions?'<div class="row" style="margin-top:8px">'+actions+'</div>':'')
+ +'</article>'}
+function matchDecide(id,decision){var he=matchHe();
+ matchCall('on_match_decide',{p_match_id:id,p_decision:decision},
+  decision==='accepted'
+   ?(he?'אושר. שיחה תיפתח רק אם גם הצד השני יאשר.':'Approved. Chat opens only if the other side also approves.')
+   :(he?'נדחה.':'Declined.'))}
+function matchListHtml(filterFn,emptyHe,emptyEn){var he=matchHe();
+ var list=(S.match.matches||[]).filter(filterFn)
+  .sort(function(a,b){return b.score-a.score});
+ if(!list.length)return '<section class="card empty"><div class="big">🤝</div>'
+  +(he?emptyHe:emptyEn)+'</section>';
+ return '<div class="grid">'+list.map(matchCard).join('')+'</div>'}
+function matchOpenChat(id){S.match.tab='messages';S.match.chatId=id;render();
+ ON_BACKEND.rpc('on_match_messages_list',{p_match_id:id}).then(function(rows){
+  S.match.messages[id]=rows||[];if(S.view==='match')render()})
+ .catch(function(e){toast((matchHe()?'שגיאת שרת: ':'Server error: ')+e.message)})}
+function matchSend(ev,id){ev.preventDefault();var he=matchHe();
+ var el=document.getElementById('match-msg');var body=el?el.value.trim():'';
+ if(!body)return false;
+ matchCall('on_match_send_message',{p_match_id:id,p_body:body},
+  he?'ההודעה נשלחה ✓':'Message sent ✓')
+ .then(function(ok){if(ok!==false)matchOpenChat(id)});
+ return false}
+function matchChatHtml(){var he=matchHe(),id=S.match.chatId;
+ var m=(S.match.matches||[]).filter(function(x){return x.id===id})[0];
+ if(!m)return '';
+ var msgs=S.match.messages[id]||[];
+ var myId=S.backend.user&&S.backend.user.id;
+ return '<section class="card"><div class="row spread"><h3 style="margin:0">💬 '
+ +(he?'שיחה פרטית':'Private chat')+'</h3>'
+ +'<button class="btn soft sm" onclick="S.match.chatId=null;render()">'
+ +(he?'חזרה':'Back')+'</button></div>'
+ +'<p class="small mut">'+(he?'שני הצדדים אישרו. פרטי קשר אישיים — רק אם תבחרו לשתף כאן.'
+   :'Both sides approved. Personal contact details only if you choose to share them here.')+'</p>'
+ +'<div class="matchchat">'+(msgs.length?msgs.map(function(x){
+   return '<div class="matchmsg'+(x.sender_id===myId?' mine':'')+'">'
+    +'<span dir="auto">'+esc(x.body)+'</span>'
+    +'<small>'+esc(String(x.created_at||'').slice(0,16).replace('T',' '))+'</small></div>'
+  }).join(''):'<p class="mut">'+(he?'אין הודעות עדיין.':'No messages yet.')+'</p>')+'</div>'
+ +(matchCanChat(m)
+   ?'<form onsubmit="return matchSend(event,\''+id+'\')">'
+    +'<label for="match-msg">'+(he?'הודעה':'Message')+'</label>'
+    +'<textarea id="match-msg" dir="auto" maxlength="2000" rows="2" required></textarea>'
+    +'<button class="btn" style="width:100%;margin-top:10px;min-height:50px">'
+    +(he?'שליחה':'Send')+'</button></form>'
+   :'<p class="small mut">'+(he?'השיחה סגורה.':'This chat is closed.')+'</p>')
+ +'<div class="row" style="margin-top:12px">'
+ +'<button class="btn soft sm" onclick="matchEnd(\''+id+'\')">'
+ +(he?'סיום קשר':'End connection')+'</button>'
+ +'<button class="btn soft sm" onclick="matchBlock(\''+id+'\')">🚫 '
+ +(he?'חסימה':'Block')+'</button>'
+ +'<button class="btn soft sm" onclick="matchReport(\''+id+'\')">⚑ '
+ +(he?'דיווח':'Report')+'</button></div></section>'}
+function matchEnd(id){matchCall('on_match_end',{p_match_id:id},
+ matchHe()?'הקשר הסתיים.':'Connection ended.')}
+function matchBlock(id){S.match.chatId=null;
+ matchCall('on_match_block',{p_match_id:id,p_reason:''},
+ matchHe()?'המשתמש נחסם. לא ייווצר קשר נוסף.':'User blocked. No further contact.')}
+function matchReport(id){matchCall('on_match_report',{p_match_id:id,p_reason:''},
+ matchHe()?'הדיווח נשמר בשרת לבדיקה.':'Report saved on the server for review.')}
+function matchNotificationsHtml(){var he=matchHe();
+ var list=S.match.notifications||[];
+ if(!list.length)return '';
+ return '<section class="card"><div class="row spread"><h3 style="margin:0">🔔 '
+ +(he?'התראות MATCH':'MATCH notifications')+'</h3>'
+ +'<button class="btn soft sm" onclick="matchMarkRead()">'
+ +(he?'סמן כנקרא':'Mark read')+'</button></div>'
+ +list.slice(0,10).map(function(n){
+   return '<p class="small" style="margin:8px 0'+(n.is_read?';opacity:.6':'')+'">'
+    +(n.is_read?'':'● ')+'<b dir="auto">'+esc(n.title||'')+'</b> '
+    +'<span dir="auto">'+esc(n.body||'')+'</span></p>'}).join('')+'</section>'}
+function matchMarkRead(){matchCall('on_match_mark_notifications_read',{},null)}
+function viewMatch(){var he=matchHe(),tab=S.match.tab||'seeker';
+ var tabs=[['seeker','🧑‍💼',he?'מחפש עבודה':'Job seeker'],
+  ['employer','🏢',he?'מחפש עובדים':'Hiring'],
+  ['collab','🤝',he?'שיתופי פעולה':'Partnerships'],
+  ['messages','💬',he?'ההודעות שלי':'My messages']];
+ var html='<h2 class="sec" style="margin-top:4px">🤝 OPEN NOW MATCH</h2>'
+ +'<p class="mut" style="margin-top:-6px">'
+ +(he?'חיבור בין אנשים, מעסיקים ושותפים — רק בהסכמת שני הצדדים.'
+   :'Connecting people, employers and partners — mutual consent only.')+'</p>'
+ +'<nav class="subnav" aria-label="MATCH">'+tabs.map(function(t){
+   return '<button type="button" class="'+(tab===t[0]?'on':'')+'"'
+    +' onclick="S.match.tab=\''+t[0]+'\';S.match.chatId=null;render()">'
+    +t[1]+' '+t[2]+'</button>'}).join('')+'</nav>';
+ if(S.match.server.state==='pending')
+  html+='<div class="slimbar"><b>⏳ '+(he
+   ?'מרכז MATCH נבנה וממתין להפעלה בשרת (ADDENDUM 19 ב-Supabase). עד אז שום פרופיל, משרה או הודעה לא נשמרים ולא נשלחים.'
+   :'MATCH is built and pending server activation (ADDENDUM 19 in Supabase). Until then no profile, post or message is saved or sent.')
+   +'</b></div>';
+ else if(S.match.server.state==='error')
+  html+='<div class="slimbar"><b>⚠️ '+esc(S.match.server.error)+'</b>'
+   +'<button type="button" class="btn soft" onclick="matchLoad()">↻ '
+   +(he?'נסה שוב':'Retry')+'</button></div>';
+ else if(!S.match.loaded)
+  html+='<div class="slimbar"><b>⏳ '+(he?'טוען את מרכז MATCH…':'Loading MATCH…')+'</b></div>';
+ if(tab==='seeker'){
+  html+=matchProfileForm('seeker')
+  +'<div class="row" style="margin:14px 0"><button class="btn" onclick="matchFind(\'seeker\')">🤖 '
+  +(he?'מצא לי משרות מתאימות (MATCH AI)':'Find matching jobs (MATCH AI)')+'</button></div>'
+  +matchListHtml(function(m){return m.role==='profile'&&m.post_kind==='job'},
+   'אין התאמות עדיין. שמור פרופיל ולחץ "מצא לי משרות מתאימות".',
+   'No matches yet. Save a profile and tap "Find matching jobs".');
+ }else if(tab==='employer'){
+  html+=matchPostForm('job');
+  var posts=matchPosts('job');
+  if(posts.length)html+='<section class="card" style="margin-top:14px"><h3>'
+   +(he?'המשרות שלי':'My job posts')+'</h3>'
+   +posts.map(function(p){return '<p class="small" dir="auto" style="margin:6px 0">• <b>'
+     +esc(p.title)+'</b> · '+esc(p.profession||'')+'</p>'}).join('')+'</section>';
+  html+='<div class="row" style="margin:14px 0"><button class="btn" onclick="matchFind(\'employer\')">🤖 '
+  +(he?'מצא מועמדים מתאימים (MATCH AI)':'Find matching candidates (MATCH AI)')+'</button></div>'
+  +matchListHtml(function(m){return m.role==='post'&&m.post_kind==='job'},
+   'אין מועמדים עדיין. פרסם משרה ולחץ "מצא מועמדים מתאימים".',
+   'No candidates yet. Post a job and tap "Find matching candidates".');
+ }else if(tab==='collab'){
+  html+=matchProfileForm('partner')+'<div style="height:14px"></div>'+matchPostForm('collab')
+  +'<div class="row" style="margin:14px 0">'
+  +'<button class="btn" onclick="matchFind(\'collab\')">🤖 '
+  +(he?'מצא הזדמנויות עבורי':'Find opportunities for me')+'</button>'
+  +'<button class="btn soft" onclick="matchFind(\'collab-post\')">🤖 '
+  +(he?'מצא שותפים לפרסומים שלי':'Find partners for my posts')+'</button></div>'
+  +matchListHtml(function(m){return m.post_kind==='collab'},
+   'אין התאמות שיתוף פעולה עדיין.',
+   'No partnership matches yet.');
+ }else{
+  html+=matchNotificationsHtml();
+  if(S.match.chatId)html+=matchChatHtml();
+  else html+=matchListHtml(function(m){return m.status==='accepted'},
+   'אין שיחות מאושרות עדיין. שיחה נפתחת רק אחרי אישור של שני הצדדים.',
+   'No approved chats yet. A chat opens only after both sides approve.');
+ }
+ return html}
+
+
 /* ---------- shell / render ---------- */
 function setLang(l){S.lang=l;document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';
  if(S.ac){S.ac.open=false;S.ac.items=[];S.ac.index=-1}
@@ -14060,6 +14486,7 @@ function renderInner(){
  else if(S.mode==='sys')html=viewSystem();
  else if(S.view==='map')html=viewMap();
  else if(S.view==='bookings')html=viewBookings();
+ else if(S.view==='match')html=viewMatch();
  else if(S.view==='profile')html=viewProfile();
  else html=viewHome();
  document.getElementById('main').innerHTML=html;
