@@ -1,6 +1,8 @@
--- ROLLBACK ADDENDUM 19 — OPEN NOW MATCH only (v4, 2026-12-31).
--- Removes ONLY the 7 tables + 15 functions created by the v4
--- ADDENDUM-19-MATCH.sql. Touches no existing OPEN NOW table, function
+-- ROLLBACK ADDENDUM 19 — OPEN NOW MATCH only (v7 guard fix,
+-- 2026-12-31). Removes ONLY the 7 tables + 15 functions created by
+-- ADDENDUM-19-MATCH.sql (v6; provenance marker stamped by the
+-- migration is still 'OPEN-NOW-ADDENDUM-19-MATCH-v4', unchanged).
+-- Touches no existing OPEN NOW table, function
 -- or data (incl. on_business_reply PASS). WARNING: deletes all MATCH
 -- data (profiles/posts/matches/messages/notifications). Run only on
 -- explicit owner decision; never as a routine step.
@@ -13,6 +15,13 @@
 -- files), the whole transaction aborts and NOTHING is deleted — the
 -- owner must inspect and decide manually. Objects that are simply
 -- absent are skipped, so a partial state can still be cleaned.
+-- v7: the table check covers relkind 'r' (regular table) AND 'p'
+-- (partitioned table) — the two kinds DROP TABLE can remove. Before
+-- v7 a foreign partitioned table carrying a MATCH name was invisible
+-- to the guard and could have been dropped unchecked; now it must
+-- carry the marker like any regular table, or the guard raises
+-- before the first DROP and the whole transaction aborts with
+-- nothing deleted.
 -- No CASCADE: if some other object depends on a MATCH table, the
 -- drop fails and the transaction rolls back untouched.
 begin;
@@ -21,9 +30,10 @@ do $$
 declare v_unmarked text;
 begin
   select string_agg(obj, ', ' order by obj) into v_unmarked from (
-    select 'table public.' || c.relname as obj
+    select 'table public.' || c.relname
+           || ' (relkind ' || c.relkind || ')' as obj
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-     where n.nspname = 'public' and c.relkind = 'r'
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
        and c.relname in ('on_match_profiles','on_match_posts',
          'on_match_matches','on_match_messages','on_match_blocks',
          'on_match_reports','on_match_notifications')
@@ -52,9 +62,10 @@ begin
   end if;
 end $$;
 
--- Guard passed: every existing object below was created by the v4
--- migration. Policies, indexes, grants and comments go with their
--- tables/functions; nothing else is touched. The migration creates
+-- Guard passed: every existing object below carries the v4 marker
+-- stamped by the migration. Policies, indexes, grants and
+-- comments go with their tables/functions; nothing else is
+-- touched. The migration creates
 -- no domain/enum/range types (its preflight only refuses to start
 -- if such an on_match* type already exists), so there is nothing of
 -- that kind to drop here; a foreign type depending on a MATCH table
