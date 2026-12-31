@@ -1546,6 +1546,27 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 .matchreqedit svg{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){
  .matchblink{animation:none}}
+/* v112 owner request: EVERY window pulls down with the finger
+   until it closes. Every bottom sheet gets a grab strip with a
+   pill at its top (sticky, so it stays reachable while the sheet
+   is scrolled); pulling from the strip, the title area, or the
+   content itself once it is scrolled to its top drags the sheet
+   with the finger while the dimmed backdrop fades. Releasing
+   past the threshold (or with a downward flick) slides it out
+   and closes it through the app's own closeModal; releasing
+   early springs it back. See the v112 script at the end of body. */
+.modal .sheet{overscroll-behavior:contain}
+.sheetgrab{position:sticky;top:0;z-index:6;flex:none;width:auto;
+ display:flex;align-items:center;justify-content:center;height:26px;
+ margin:-6px 0 0;background:var(--card);cursor:grab;
+ touch-action:none;-webkit-user-select:none;user-select:none}
+.sheetgrab::after{content:'';width:44px;height:5px;border-radius:99px;
+ background:var(--mut);opacity:.4}
+.sheet.fsheet .sheetgrab,.sheet.prosheet .sheetgrab{margin:0;height:24px}
+.sheet.fsheet .fhead{padding-top:4px}
+.sheet.prosheet .prohead{padding-top:4px}
+.sheet.sheetdragging{cursor:grabbing;
+ -webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -2533,18 +2554,22 @@ var ON_SYNC={busy:false,
 function notify(msg){S.notifications.unshift({time:nowStr(),msg:msg,read:false});
  refreshBellBadge()}
 /* v104 bell counter (owner: "רשימת התראות לא צריך בכלל. פעמון
-   רק מעביר להודעה שלא נקראה עם הבהוב, בלי חלון רשימה"): the
-   badge counts ONLY unread MATCH messages/notices — exactly what
-   the bell can jump to. Local updates (notify) and pending
-   requests never count here; they already show as toasts, on
-   ההזמנות שלי and in the business updates. Opening a chat marks
-   its notices read at once, so the number drops immediately. */
+   רק מעביר להודעה שלא נקראה עם הבהוב, בלי חלון רשימה").
+   v113 (owner: "פעמון מראה 6 אבל הודעות שלא נקראו 2. לתקן
+   שיתאימו"): ONE count for both places — the badge is exactly
+   the home "הודעות שלא נקראו" total: unread new_message notices
+   in chats that can actually open (matchUnreadChats). Match /
+   acceptance notices (new_match, match_accepted), notices for a
+   chat that is not open yet or not loaded, local updates (notify)
+   and pending requests never inflate the bell; they show in the
+   MATCH area itself. Opening a chat marks its notices read at
+   once, so the number drops immediately. */
 function bellUnreadCount(){
- var ms=(S.match&&S.match.matches)||[];
- return ((S.match&&S.match.notifications)||[])
-  .filter(function(n){return !n.is_read&&!ms.some(function(m){
-   return m.id===n.match_id&&m.post_kind==='collab'})}).length}
- /* v110: deleted-area notices never count on the bell */
+ if(isGuest())return 0;
+ var total=0;
+ matchUnreadChats().forEach(function(m){
+  total+=matchChatUnread(m)});
+ return total}
 function matchNotifKey(n){return n.id||((n.match_id||'')+'|'
  +(n.kind||'')+'|'+(n.created_at||'')+'|'+(n.title||''))}
 /* Session watermark: notifications the user already opened/read.
@@ -6867,18 +6892,11 @@ function bellFlashEl(el){
   block:'center'})}catch(e){el.scrollIntoView()}
  if(el.focus)try{el.focus({preventScroll:true})}catch(e2){}}
 function bellUnreadTargets(){
- var byId={},order=[];
- ((S.match&&S.match.notifications)||[]).forEach(function(n){
-  if(n.is_read||!n.match_id)return;
-  var m=((S.match&&S.match.matches)||[])
-   .filter(function(x){return x.id===n.match_id})[0];
-  if(!m||m.post_kind==='collab')return; /* v110 deleted */
-  if(!byId[m.id]){byId[m.id]={m:m,msg:0,at:0};order.push(byId[m.id])}
-  if(n.kind==='new_message')byId[m.id].msg++;
-  byId[m.id].at=Math.max(byId[m.id].at,matchTs(n.created_at))});
- /* unread chat messages first, newest first */
- return order.sort(function(a,b){
-  return (b.msg>0)-(a.msg>0)||b.at-a.at})}
+ /* v113: exactly the chats behind the badge / home count —
+    unread messages only, newest first (matchUnreadChats order).
+    A match/acceptance notice alone is not a bell target. */
+ return matchUnreadChats().map(function(m){
+  return{m:m,msg:matchChatUnread(m),at:matchChatTime(m)}})}
 function bellTap(retried){
  closeModal();
  var targets=bellUnreadTargets();
@@ -6902,7 +6920,8 @@ function bellTap(retried){
   return}
  bellLastFlashId=null;
  var unread=((S.match&&S.match.notifications)||[])
-  .filter(function(n){return !n.is_read}).length;
+  .filter(function(n){return !n.is_read
+   &&n.kind==='new_message'}).length; /* v113: messages only */
  if(unread&&!retried&&!isGuest()){
   /* match row not loaded yet — refresh once, then jump */
   if(S.match.busy){setTimeout(function(){bellTap(true)},900);return}
@@ -14857,9 +14876,9 @@ function runSelfTests(){
   status:'accepted',my_decision:'accepted',
   other_decision:'accepted',score:50,profile_title:'נהג',
   profession:'נהג',reasons:[],created_at:'2026-12-31T12:00:00'}];
- S.match.notifications=[{match_id:'chat99',kind:'new_match',
-  title:'התאמה חדשה ב-MATCH',body:'נהג',is_read:false,
-  created_at:'2026-12-31T12:00:00'}];
+ S.match.notifications=[{match_id:'chat99',kind:'new_message',
+  title:'הודעה חדשה ב-MATCH',body:'נהג',is_read:false,
+  created_at:'2026-12-31T12:00:00'}]; /* v113: bell jumps to messages */
  var page99=viewMatch(),menu99=matchMenuSheetHtml();
  render();bellTap(); /* v104: jump+flash, never a list window */
  var flash99=document.querySelector('#main .bellflash');
@@ -14868,7 +14887,7 @@ function runSelfTests(){
   &&JSON.stringify(matchTabs()).indexOf('messages')<0
   &&page99.indexOf('ההודעות שלי')>-1 /* messages on the page */
   &&page99.indexOf('matchchatrow')>-1
-  &&page99.indexOf('התאמה חדשה ב-MATCH')<0 /* no notif list */
+  &&page99.indexOf('הודעה חדשה ב-MATCH')<0 /* no notif list */
   &&page99.indexOf('🔔')<0
   &&document.getElementById('modal').innerHTML==='' /* no sheet */
   &&!!flash99&&flash99.getAttribute('data-match-id')==='chat99'
@@ -15087,6 +15106,38 @@ function runSelfTests(){
  S.match.tab='employer';S.match.chatId=null;
  check('v111 כמה בקשות לאדם, כל בקשה בסרגל, סימן מהבהב בהתאמה — בשני החשבונות',
   seek111&&biz111&&calm111);
+ /* v112 every window pulls down with the finger until it closes:
+    a grab strip is added to any sheet, dragging it moves the
+    sheet with the finger, releasing past the threshold closes
+    it, releasing early springs it back */
+ var modal112=document.getElementById('modal');
+ var saved112=modal112.innerHTML,drag112=window.__onSheetDrag;
+ var grab112=false,moved112=false,closed112=false,sprung112=false;
+ if(drag112){
+  modal112.innerHTML='<div class="modal"><div class="sheet">'
+   +'<h2>חלון בדיקה</h2><p>תוכן</p></div></div>';
+  drag112.ensureGrab();
+  var sheet112=modal112.querySelector('.sheet');
+  var grabEl112=modal112.querySelector('.sheetgrab');
+  grab112=!!grabEl112;
+  if(grabEl112&&drag112.startDrag(100,100,grabEl112,'pointer')){
+   drag112.moveDrag(100,320,true);
+   moved112=sheet112.style.transform==='translateY(214px)';
+   drag112.endDrag(false);
+   closed112=sheet112.style.transform.indexOf('translateY(')===0
+    &&sheet112.style.transform!=='translateY(214px)'}
+  modal112.innerHTML='<div class="modal"><div class="sheet">'
+   +'<h2>חלון בדיקה</h2></div></div>';
+  drag112.ensureGrab();
+  var sheet112b=modal112.querySelector('.sheet');
+  var grabEl112b=modal112.querySelector('.sheetgrab');
+  if(grabEl112b&&drag112.startDrag(100,100,grabEl112b,'pointer')){
+   drag112.moveDrag(100,140,true);
+   drag112.endDrag(false);
+   sprung112=sheet112b.style.transform===''}}
+ modal112.innerHTML=saved112;
+ check('v112 כל חלון נמשך למטה עם האצבע עד סגירה (ידית, מעקב אחרי האצבע, סגירה, חזרה בקפיץ)',
+  grab112&&moved112&&closed112&&sprung112);
  /* v101 bell counter: only truly unread count; read ones and
     pending requests never count; opening the bell or a chat
     drops the number immediately (local + server mark) */
@@ -15122,8 +15173,9 @@ function runSelfTests(){
    body:'ישנה',is_read:true,created_at:'2026-12-31T09:00:00'}];
  render();
  var badge101=document.querySelector('#topactions .nbadge');
- var v101ok=bellUnreadCount()===3 /* v104: 3 MATCH only; local+pend excluded */
-  &&!!badge101&&badge101.textContent==='3';
+ var v101ok=bellUnreadCount()===2 /* v113: 2 unread messages only;
+   match_accepted/local/pending never inflate the bell */
+  &&!!badge101&&badge101.textContent==='2';
  matchOpenChat('a101'); /* synchronous: drops before any server reply */
  v101ok=v101ok&&bellUnreadCount()===1 /* a101 msg+accepted read */
   &&matchChatUnread(S.match.matches[0])===0
@@ -15204,6 +15256,49 @@ function runSelfTests(){
   bellUnreadCount()===0
   &&document.getElementById('modal').innerHTML===''
   &&typeof openNotifications==='undefined');
+ /* v113 owner screenshot: bell showed 6, home unread messages 2.
+    Two open chats with one unread message each, plus four unread
+    match/acceptance notices (and a pending-chat + orphan message)
+    must read 2 in BOTH places, badge included. */
+ S.notifications=[];S.mode='app';S.view='home';S.match.chatId=null;
+ S.match.matches.push({id:'pend113',role:'post',post_kind:'job',
+  status:'pending',my_decision:'pending',other_decision:'pending',
+  score:40,profile_title:'פועל',profession:'פועל',reasons:[],
+  created_at:'2026-12-31T12:00:00'});
+ S.match.notifications=[
+  {id:'n113a',match_id:'a101',kind:'new_message',body:'ההההה',
+   is_read:false,created_at:'2026-12-31T20:40:00'},
+  {id:'n113b',match_id:'b101',kind:'new_message',body:'חחחחח',
+   is_read:false,created_at:'2026-12-31T20:40:00'},
+  {id:'n113c',match_id:'a101',kind:'match_accepted',body:'נהג',
+   is_read:false,created_at:'2026-12-31T20:39:00'},
+  {id:'n113d',match_id:'b101',kind:'match_accepted',body:'חשמלאי',
+   is_read:false,created_at:'2026-12-31T20:39:00'},
+  {id:'n113e',match_id:'a101',kind:'new_match',body:'נהג',
+   is_read:false,created_at:'2026-12-31T20:38:00'},
+  {id:'n113f',match_id:'b101',kind:'new_match',body:'חשמלאי',
+   is_read:false,created_at:'2026-12-31T20:38:00'},
+  {id:'n113g',match_id:'pend113',kind:'new_message',body:'ממתין',
+   is_read:false,created_at:'2026-12-31T20:37:00'},
+  {id:'n113h',match_id:'gone113',kind:'new_message',body:'יתום',
+   is_read:false,created_at:'2026-12-31T20:37:00'}];
+ render();
+ var badge113=document.querySelector('#topactions .nbadge');
+ var v113ok=bellUnreadCount()===2
+  &&!!badge113&&badge113.textContent==='2'
+  &&homeUnreadHtml().indexOf('2 הודעות שלא נקראו')>-1
+  &&bellUnreadTargets().length===2;
+ /* notices alone: no badge, no home section, bell says so */
+ S.match.notifications=S.match.notifications.filter(function(n){
+  return n.kind!=='new_message'});
+ render();bellTap();
+ v113ok=v113ok&&bellUnreadCount()===0&&homeUnreadHtml()===''
+  &&!document.querySelector('#topactions .nbadge')
+  &&document.getElementById('toast').innerHTML
+    .indexOf('אין הודעות שלא נקראו')>-1
+  &&document.getElementById('modal').innerHTML==='';
+ bellLastFlashId=null;bellFlashUntil=0;
+ check('v113 פעמון ובית תואמים: 2 הודעות שלא נקראו, לא 6',v113ok);
  S.notifications=[];
  ON_BACKEND.rpc=rpc101;
  S.backend.url=url101;S.backend.anon=anon101;S.backend.token=tok101;
@@ -16261,6 +16356,7 @@ function matchLoad(){if(isGuest()||S.match.busy)return Promise.resolve();
   S.match.notifications=(d.notifications||[]).filter(function(n){
    return !collabIds[n.match_id]});
   applyMatchReadKeys(); /* v101: read stays read across refresh */
+  refreshBellBadge(); /* v113: badge follows fresh data at once */
   if(S.view==='match')render();
   else if(S.mode==='app'&&S.view==='home'&&!isResultsPage()){
    var ae=document.activeElement; /* v93: show/hide unread rows */
@@ -16764,8 +16860,7 @@ function matchUnreadChats(){return (S.match.matches||[])
  .sort(function(a,b){return matchChatTime(b)-matchChatTime(a)})}
 function homeUnreadHtml(){if(isGuest())return '';
  var chats=matchUnreadChats();if(!chats.length)return '';
- var he=matchHe(),total=0;
- chats.forEach(function(m){total+=matchChatUnread(m)});
+ var he=matchHe(),total=bellUnreadCount(); /* v113: same as bell */
  var scroll=chats.length>3; /* v108: scroll window, 3 visible */
  return '<section class="unreadhome" aria-label="'
   +(he?'הודעות שלא נקראו':'Unread messages')+'">'
@@ -17370,6 +17465,188 @@ setInterval(function(){
  matchHomeRefresh(); /* v93: new unread messages reach home */
  ON_SYNC.pull().then(function(){render()},function(){});
 },20000);
+</script>
+<script>
+/* v112 owner request: "כל החלונות משיכה למטה עם האצבע מושך אותה
+   עד סגירה" — every window (bottom sheet in #modal) can be pulled
+   down with the finger and dragged until it closes. One delegated
+   engine covers every current and future sheet, because all of
+   them are rendered into #modal as .modal > .sheet:
+   - a grab strip (.sheetgrab, pill on top) is added to every
+     sheet that appears; the match post/profile sheets already
+     have a pill (.matchpostgrab) which becomes the strip;
+   - the drag can start on the strip (always, even while the
+     sheet is scrolled — the strip is sticky), on the title area,
+     or on the content itself once its scroller is at its top;
+     fields, selects and the map keep their own gestures;
+   - while dragging, the sheet follows the finger 1:1 and the
+     dimmed backdrop fades; releasing past the threshold (or with
+     a downward flick) slides the sheet out and closes it through
+     the app's own closeModal (same cleanup as the ✕ / backdrop
+     tap); releasing early springs it back;
+   - the click that follows a real drag is swallowed, so a button
+     under the finger never fires and a spring-back never turns
+     into a backdrop-tap close. */
+(function(){
+'use strict';
+var root=document.getElementById('modal');
+if(!root||!window.MutationObserver)return;
+function ensureGrab(){
+ var sheets=root.querySelectorAll('.modal .sheet'),i,sheet,old,g;
+ for(i=0;i<sheets.length;i++){sheet=sheets[i];
+  if(sheet.querySelector(':scope > .sheetgrab'))continue;
+  old=sheet.querySelector(':scope > .matchpostgrab');
+  if(old){old.classList.add('sheetgrab');continue}
+  g=document.createElement('div');
+  g.className='sheetgrab';g.setAttribute('aria-hidden','true');
+  sheet.insertBefore(g,sheet.firstChild)}}
+new MutationObserver(ensureGrab)
+ .observe(root,{childList:true,subtree:true});
+ensureGrab();
+
+var drag=null,suppressClickUntil=0;
+var reduced=!!(window.matchMedia
+ &&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function sheetOf(el){
+ return el&&el.closest?el.closest('.modal .sheet'):null}
+function scrollerOf(el,sheet){
+ var n=el;
+ while(n&&n.nodeType===1){
+  if(n.scrollHeight>n.clientHeight+1){
+   var oy=window.getComputedStyle(n).overflowY;
+   if(oy==='auto'||oy==='scroll')return n}
+  if(n===sheet)break;
+  n=n.parentElement}
+ return null}
+function startDrag(x,y,target,mode){
+ var sheet=sheetOf(target);
+ if(!sheet)return false;
+ if(target.closest('input,textarea,select,'
+  +'[contenteditable="true"],.leaflet-container,#bizmap,.schem'))
+  return false;
+ drag={sheet:sheet,backdrop:sheet.parentElement,
+  scroller:scrollerOf(target,sheet),
+  fromGrab:!!target.closest('.sheetgrab'),
+  mode:mode,startX:x,startY:y,lastY:y,lastT:Date.now(),
+  vel:0,active:false,dy:0};
+ return true}
+function moveDrag(x,y,cancelable){
+ if(!drag)return false;
+ var dx=x-drag.startX,dy=y-drag.startY,now=Date.now();
+ if(!drag.active){
+  if(drag.scroller&&drag.scroller.scrollTop>0&&!drag.fromGrab){
+   /* content still scrolled: keep rebasing the start point, so
+      the pull that reaches the top can continue straight into
+      dragging the sheet down */
+   drag.startX=x;drag.startY=y;drag.lastY=y;drag.lastT=now;
+   return false}
+  if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)){
+   drag=null;return false} /* sideways: not a sheet pull */
+  if(dy<=10)return false;
+  if(cancelable===false){drag=null;return false}
+   /* the browser already claimed this gesture for scrolling */
+  drag.active=true;
+  drag.sheet.classList.add('sheetdragging');
+  drag.sheet.style.transition='none';
+  if(drag.backdrop)drag.backdrop.style.transition='none';
+  var ae=document.activeElement;
+  if(ae&&drag.sheet.contains(ae)&&ae.blur)ae.blur();
+  if(window.getSelection)window.getSelection().removeAllRanges()}
+ var dt=now-drag.lastT;
+ if(dt>0)drag.vel=drag.vel*0.7+((y-drag.lastY)/dt)*0.3;
+ drag.lastY=y;drag.lastT=now;
+ drag.dy=Math.max(0,dy-6);
+ drag.sheet.style.transform='translateY('+drag.dy+'px)';
+ if(drag.backdrop){
+  var a=0.55*(1-Math.min(1,drag.dy/420));
+  drag.backdrop.style.backgroundColor=
+   'rgba(10,25,18,'+a.toFixed(3)+')'}
+ return true}
+function endDrag(cancelled){
+ if(!drag)return;
+ var d=drag;drag=null;
+ if(!d.active)return;
+ suppressClickUntil=Date.now()+400;
+ var h=d.sheet.offsetHeight||300;
+ var close=!cancelled
+  &&(d.dy>Math.min(150,h*0.32)||(d.vel>0.55&&d.dy>36));
+ function cleanup(){
+  d.sheet.classList.remove('sheetdragging');
+  d.sheet.style.transition='';d.sheet.style.transform='';
+  if(d.backdrop){d.backdrop.style.transition='';
+   d.backdrop.style.backgroundColor=''}}
+ function finishClose(){
+  var stillThere=d.sheet.isConnected
+   &&d.backdrop&&d.backdrop.isConnected;
+  cleanup();
+  if(!stillThere)return; /* a newer window replaced this one */
+  if(typeof closeModal==='function')closeModal();
+  else root.innerHTML=''}
+ if(close){
+  if(reduced){finishClose();return}
+  d.sheet.style.transition='transform .24s ease-in';
+  if(d.backdrop){
+   d.backdrop.style.transition='background-color .24s ease-in';
+   d.backdrop.style.backgroundColor='rgba(10,25,18,0)'}
+  d.sheet.style.transform='translateY('+(h+60)+'px)';
+  setTimeout(finishClose,250);
+ }else{
+  if(reduced){cleanup();return}
+  d.sheet.style.transition=
+   'transform .3s cubic-bezier(.2,.9,.3,1.12)';
+  if(d.backdrop)
+   d.backdrop.style.transition='background-color .3s ease';
+  d.sheet.style.transform='';
+  if(d.backdrop)d.backdrop.style.backgroundColor='';
+  setTimeout(cleanup,320)}}
+
+/* touch: the finger. touchmove is non-passive so a pull-down at
+   the top of the content can claim the gesture (preventDefault)
+   instead of rubber-banding the page behind the sheet. */
+root.addEventListener('touchstart',function(e){
+ if(e.touches.length!==1){
+  if(drag&&drag.mode==='touch')endDrag(true);return}
+ var t=e.touches[0];
+ startDrag(t.clientX,t.clientY,e.target,'touch');
+},{passive:true});
+root.addEventListener('touchmove',function(e){
+ if(!drag||drag.mode!=='touch'||e.touches.length!==1)return;
+ var t=e.touches[0];
+ if(moveDrag(t.clientX,t.clientY,e.cancelable))e.preventDefault();
+},{passive:false});
+root.addEventListener('touchend',function(){
+ if(drag&&drag.mode==='touch')endDrag(false)},{passive:true});
+root.addEventListener('touchcancel',function(){
+ if(drag&&drag.mode==='touch')endDrag(true)},{passive:true});
+
+/* mouse / pen: same pull with the pointer (desktop, testing) */
+root.addEventListener('pointerdown',function(e){
+ if(e.pointerType==='touch')return;
+ if(e.button!==undefined&&e.button!==0)return;
+ if(startDrag(e.clientX,e.clientY,e.target,'pointer')
+  &&e.target.closest('.sheetgrab'))e.preventDefault()});
+window.addEventListener('pointermove',function(e){
+ if(!drag||drag.mode!=='pointer')return;
+ if(moveDrag(e.clientX,e.clientY,true))e.preventDefault()});
+window.addEventListener('pointerup',function(){
+ if(drag&&drag.mode==='pointer')endDrag(false)});
+window.addEventListener('pointercancel',function(){
+ if(drag&&drag.mode==='pointer')endDrag(true)});
+
+/* the click after a real drag belongs to the drag, not to the
+   button or backdrop under the finger */
+document.addEventListener('click',function(e){
+ if(Date.now()<suppressClickUntil){
+  suppressClickUntil=0;
+  e.preventDefault();e.stopPropagation();
+  if(e.stopImmediatePropagation)e.stopImmediatePropagation()}
+},true);
+
+/* exposed for the in-page self-test (v112 check) */
+window.__onSheetDrag={ensureGrab:ensureGrab,startDrag:startDrag,
+ moveDrag:moveDrag,endDrag:endDrag};
+})();
 </script>
 </body>
 </html>
