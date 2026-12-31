@@ -1318,6 +1318,24 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
  .settingsbtn{padding:9px 10px}
  .seg button,.modebtn{padding:9px 10px;font-size:13.5px}
  .logo{font-size:16.5px}}
+/* v89 bottom nav symmetric: one grid, every button the same width
+   and height, icon+label centered, nothing clipped at any width.
+   Active state changes colors only, never the box size. */
+.bottomnav{box-sizing:border-box;overflow:hidden}
+.bottomnav .wrap{display:grid;grid-auto-flow:column;
+ grid-auto-columns:minmax(0,1fr);align-items:stretch;gap:8px;
+ max-width:560px;margin:0 auto;padding:6px 12px;box-sizing:border-box}
+.bottomnav .wrap:has(>button:only-child){
+ grid-auto-columns:minmax(0,190px);justify-content:center}
+.bottomnav button{flex:none;width:100%;min-width:0;max-width:none;
+ height:56px;min-height:56px;max-height:56px;margin:0;
+ padding:6px 4px;border:1px solid transparent;border-radius:12px;
+ display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:2px;overflow:hidden;box-sizing:border-box}
+.bottomnav button.on{border-color:var(--goldSoft)}
+.bottomnav .ic{height:20px;min-height:20px;line-height:1;flex:none}
+.bottomnav .bnlabel{display:block;max-width:100%;line-height:1.25;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -1359,7 +1377,7 @@ function onHardReload(){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
  location.reload()}
 function onClearSavedReload(){
- try{['on_url','on_anon','on_refresh','on_auth_intent'].forEach(function(k){
+ try{['on_url','on_anon','on_refresh','on_token','on_token_exp','on_user','on_profile','on_auth_intent'].forEach(function(k){
   try{localStorage.removeItem(k)}catch(e){}})}catch(e){}
  onHardReload()}
 function onShowRecovery(msg){
@@ -1569,13 +1587,47 @@ var ON_DEFAULT_URL='https://neukkqqaasjuwntksihz.supabase.co';
 var ON_DEFAULT_KEY='sb_publishable_ksVm5bzm7ZFsfmsN6390vQ_A7Cn4osI';
 function onStore(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 function onLoad(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+/* v89 session detection: the access token (with expiry), the user and
+   the server profile are persisted next to the refresh token, so a
+   signed-in owner is recognized immediately on open — straight into
+   the app/account, never the registration prompt — while the refresh
+   token is revalidated/rotated in the background. An expired access
+   token alone is not a session: then the saved refresh token is
+   checked first (checking screen), as before. */
+function savedSessionFrom(get,nowSec){
+ try{var tok=get('on_token')||'',exp=+get('on_token_exp')||0;
+  if(!tok||exp<=nowSec+30)return null;
+  var user=null,prof={};
+  try{user=JSON.parse(get('on_user')||'null')}catch(e){}
+  try{prof=JSON.parse(get('on_profile')||'{}')||{}}catch(e){}
+  return{token:tok,tokenExp:exp,user:user,
+   role:prof.role||'customer',accountType:prof.accountType||null,
+   profileName:prof.profileName||'',profilePhone:prof.profilePhone||''}}
+ catch(e){return null}}
+var ON_SAVED=savedSessionFrom(onLoad,Math.floor(Date.now()/1000))
+ ||{token:'',tokenExp:0,user:null,role:'guest',accountType:null,
+    profileName:'',profilePhone:''};
+function persistSession(){
+ var b=S.backend;
+ onStore('on_refresh',b.refresh||null);
+ onStore('on_token',b.token||null);
+ onStore('on_token_exp',b.token&&b.tokenExp?String(b.tokenExp):null);
+ onStore('on_user',b.user?JSON.stringify({id:b.user.id||'',
+  email:b.user.email||'',phone:b.user.phone||''}):null);
+ onStore('on_profile',b.token?JSON.stringify({role:b.role,
+  accountType:b.accountType,profileName:b.profileName||'',
+  profilePhone:b.profilePhone||''}):null)}
+function clearSavedSession(){
+ ['on_refresh','on_token','on_token_exp','on_user','on_profile']
+  .forEach(function(k){onStore(k,null)});
+ if(typeof S!=='undefined'&&S.backend)S.backend.tokenExp=0}
 var S={lang:'he',mode:'app',view:'home',bizView:'dash',providers:[],services:[],slots:[],staff:[],requests:[],audit:[],addresses:[],
  myCity:'beersheba',query:'',queryNote:'',searchEditing:false,intent:null, /* v51: true only while the customer is on the search page editing; a submitted search opens the separate results page */results:null,sort:'rel',onlyAvail:false,bookFilter:'All',custTab:'orders',activeBiz:null,plan:'Starter',
- prefs:{notif:true,loc:false,save:true},country:'IL · ₪ ILS',attachName:'',attachImg:'',attachSize:0,seq:100,outbox:[],backend:{url:onLoad('on_url')||ON_DEFAULT_URL,anon:onLoad('on_anon')||ON_DEFAULT_KEY,token:'',refresh:onLoad('on_refresh'),user:null,role:'guest',accountType:null,status:'configured',lastCheck:'',lastError:''},demo:true,showDemo:true,notifications:[],online:navigator.onLine,selfTest:null,availReport:null,availBusy:false,
+ prefs:{notif:true,loc:false,save:true},country:'IL · ₪ ILS',attachName:'',attachImg:'',attachSize:0,seq:100,outbox:[],backend:{url:onLoad('on_url')||ON_DEFAULT_URL,anon:onLoad('on_anon')||ON_DEFAULT_KEY,token:ON_SAVED.token,tokenExp:ON_SAVED.tokenExp,refresh:onLoad('on_refresh'),user:ON_SAVED.user,role:ON_SAVED.role,accountType:ON_SAVED.accountType,profileName:ON_SAVED.profileName,profilePhone:ON_SAVED.profilePhone,status:'configured',lastCheck:'',lastError:''},demo:true,showDemo:true,notifications:[],online:navigator.onLine,selfTest:null,availReport:null,availBusy:false,
  catalog:{state:'idle',businesses:0,services:0,error:'',at:''},authIntent:(onLoad('on_auth_intent')==='business'?'business':'customer'),authMode:'signup',bizDraft:null,simpleRegNew:false,profileMore:false,acctOpen:'',currencyManual:false,bizSaving:false,authBusy:false,pendingEmail:onLoad('on_pending_email'),emailMailAt:0,recovery:false,
  authMethod:'email', /* email | sms — email/password always stays available */
  oauth:{apple:'unknown',google:'unknown'}, /* unknown|on|off from Supabase /auth/v1/settings; OAuth buttons stay disabled until the server reports the provider on (v42) */
- gate:(onLoad('on_refresh')||/access_token|error_description/.test(location.hash||''))?'checking':'guest',gateError:'',guestAction:null, /* entry gate: checking|welcome|auth|guest|open|checkfail — v37: no saved session = guest straight into search (registration only on action or via the register buttons); saved session is checked before any screen; guest browses public results only */
+ gate:ON_SAVED.token?'open':((onLoad('on_refresh')||/access_token|error_description/.test(location.hash||''))?'checking':'guest'),gateError:'',guestAction:null, /* entry gate: checking|welcome|auth|guest|open|checkfail — v37: no saved session = guest straight into search (registration only on action or via the register buttons); saved session is checked before any screen; guest browses public results only */
  radiusKm:5,geo:null,resultsView:'list',resultsAll:null,deliveryModes:[],reqTab:'pending',reqBusy:{},realtime:{state:'off',at:''},seenReqIds:null,
  filterCats:[],filterSpecs:[],minRating:0,maxPrice:null,resultsBase:null, /* v44 filter sheet state; sort gains rating|arrival, rel=recommended */
  urgent:[],urgentNearby:[],urgentServer:{state:'unknown'},seenUrgent:null,clarifyAnswer:null,searchLearnOptIn:false,searchFeedback:[],searchLearnBoost:{},searchLearnStatus:'',
@@ -1637,20 +1689,32 @@ var GUEST_PUBLIC_BIZ_COLS_BASE='id,client_id,category,city,opening_hours,service
 function requireAuth(action){if(!isGuest())return true;
  S.guestAction=action||null;
  onStore('on_guest_action',action?JSON.stringify(action):null);
- showGuestPrompt();return false}
-function showGuestPrompt(){var he=S.lang==='he';
+ if(S.sessionRestoring)return false; /* saved session still being
+  checked: the action resumes after restore, no registration prompt */
+ showGuestPrompt(action);return false}
+function showGuestPrompt(action){var he=S.lang==='he';
+ var acct=action&&action.type==='view'&&action.id==='profile';
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeGuestPrompt()">'
  +'<div class="sheet guestprompt" role="dialog" aria-modal="true" aria-label="'
- +(he?'כדי להמשיך צריך להירשם':'Register to continue')+'">'
+ +(acct?(he?'החשבון שלי':'My account')
+       :(he?'כדי להמשיך צריך להירשם':'Register to continue'))+'">'
  +'<div class="row spread"><span></span><button class="iconbtn" onclick="closeGuestPrompt()" aria-label="'+t('close')+'">✕</button></div>'
  +'<div class="lock" aria-hidden="true">🔒</div>'
- +'<h2>'+(he?'כדי להמשיך צריך להירשם':'Register to continue')+'</h2>'
- +'<p>'+(he?'הירשמו ל-OPEN NOW כדי לצפות בפרטי העסק ולבצע הזמנות.'
-   :'Register with OPEN NOW to see business details and place orders.')+'</p>'
- +'<button type="button" class="btn" onclick="guestPromptGo(\'signup\')">'
- +(he?'הרשמה':'Register')+'</button>'
- +'<button type="button" class="btn soft" onclick="guestPromptGo(\'signin\')">'
- +(he?'התחברות':'Sign in')+'</button>'
+ +(acct
+  ?'<h2>'+(he?'החשבון שלי':'My account')+'</h2>'
+   +'<p>'+(he?'כבר רשום? התחבר כדי להיכנס ישר לחשבון שלך. חדש ב-OPEN NOW? הירשם.'
+     :'Already registered? Sign in to go straight to your account. New to OPEN NOW? Register.')+'</p>'
+   +'<button type="button" class="btn" onclick="guestPromptGo(\'signin\')">'
+   +(he?'התחברות':'Sign in')+'</button>'
+   +'<button type="button" class="btn soft" onclick="guestPromptGo(\'signup\')">'
+   +(he?'הרשמה':'Register')+'</button>'
+  :'<h2>'+(he?'כדי להמשיך צריך להירשם':'Register to continue')+'</h2>'
+   +'<p>'+(he?'הירשמו ל-OPEN NOW כדי לצפות בפרטי העסק ולבצע הזמנות.'
+     :'Register with OPEN NOW to see business details and place orders.')+'</p>'
+   +'<button type="button" class="btn" onclick="guestPromptGo(\'signup\')">'
+   +(he?'הרשמה':'Register')+'</button>'
+   +'<button type="button" class="btn soft" onclick="guestPromptGo(\'signin\')">'
+   +(he?'התחברות':'Sign in')+'</button>')
  +'</div></div>'}
 function closeGuestPrompt(){document.getElementById('modal').innerHTML=''}
 function guestPromptGo(mode){closeGuestPrompt();goAuth('customer',mode)}
@@ -1733,9 +1797,11 @@ var ON_BACKEND={connected:false,
     self.connected=false;throw e})},
  adoptSession:function(d){ /* one session path for email, SMS OTP and refresh:
    token + refresh persist, then role/account_type reload from the server */
-  S.backend.token=d.access_token;S.backend.user=d.user||null;
+  S.backend.token=d.access_token;S.backend.user=d.user||S.backend.user||null;
+  S.backend.tokenExp=d.expires_at
+   ||(Math.floor(Date.now()/1000)+(d.expires_in||3600));
   S.backend.refresh=d.refresh_token||S.backend.refresh||'';
-  onStore('on_refresh',S.backend.refresh||null);
+  persistSession();
   onStore('on_url',S.backend.url);onStore('on_anon',S.backend.anon);
   return this.loadProfile()},
  auth:function(mode,email,password,meta){var self=this;
@@ -1744,7 +1810,8 @@ var ON_BACKEND={connected:false,
   if(mode==='signup'&&meta)body.data=meta; /* display_name/phone/account_type -> user_metadata; role stays customer server-side */
   return this.call(path,{method:'POST',body:JSON.stringify(body)})
    .then(function(d){if(d&&d.access_token)return self.adoptSession(d);
-    S.backend.user=null;S.backend.token='';S.backend.role='guest';S.backend.accountType=null;
+    S.backend.user=null;S.backend.token='';S.backend.refresh='';
+    S.backend.role='guest';S.backend.accountType=null;clearSavedSession();
     S.backend.status='confirmation_pending';return d})},
  /* ---- SMS OTP (Supabase Auth Phone provider) ----
     Registration (signup tab): create_user=true + data metadata
@@ -1796,6 +1863,7 @@ var ON_BACKEND={connected:false,
     S.backend.profileName=row.display_name||'';
     S.backend.profilePhone=row.phone||'';
     S.backend.status='connected';self.connected=true;S.backend.lastCheck=nowStr();
+    persistSession(); /* role/account_type survive the next open */
     return S.backend.role})},
  refreshSession:function(){var self=this;
   if(!S.backend.refresh)return Promise.reject(new Error('NO_REFRESH_TOKEN'));
@@ -1804,7 +1872,7 @@ var ON_BACKEND={connected:false,
    .then(function(d){return self.adoptSession(d)})},
  signOut:function(){var tok=S.backend.token;
   S.backend.token='';S.backend.refresh='';S.backend.user=null;S.backend.role='guest';S.backend.accountType=null;
-  onStore('on_refresh',null);
+  clearSavedSession();
   if(S.backend.status==='connected')S.backend.status='configured';
   if(tok){var keep=S.backend.token;S.backend.token=tok;
    this.call('/auth/v1/logout',{method:'POST'}).catch(function(){});
@@ -14224,6 +14292,56 @@ function runSelfTests(){
   &&v88main.indexOf('matchentry')>v88main.indexOf('cat3scroll')
   &&!/[\u{1F300}-\u{1FAFF}]/u.test(v88hero+v88main)
   &&document.getElementById('bottomnav').innerHTML.indexOf('החשבון שלי')>-1);
+ /* v89 bottom nav symmetric + session detection: equal button
+    boxes (guest 2, signed-in 3), saved session recognized at once,
+    signed-in החשבון שלי goes straight to the account */
+ S.backend.token='';S.gate='guest';S.mode='app';S.view='home';render();
+ var v89guestBtns=[].slice.call(
+  document.querySelectorAll('#bottomnav button'));
+ var v89eq=function(btns){if(btns.length<2)return false;
+  var r0=btns[0].getBoundingClientRect();
+  return btns.every(function(b){var r=b.getBoundingClientRect();
+   return Math.abs(r.width-r0.width)<1
+    &&Math.abs(r.height-r0.height)<1&&r.width>40&&r.height>=52})};
+ var v89guestEq=v89eq(v89guestBtns)&&v89guestBtns.length===2;
+ S.backend.token='test-token';S.backend.role='business_owner';
+ S.backend.accountType='business';
+ S.backend.user={id:'own89',email:'owner@test'};
+ S.backend.profileName='';S.acctOpen='';S.sessionRestoring=false;
+ S.gate='guest';S.mode='app';S.view='home';render();
+ var v89openBtns=[].slice.call(
+  document.querySelectorAll('#bottomnav button'));
+ var v89openEq=v89eq(v89openBtns)&&v89openBtns.length===3
+  &&S.gate==='open'; /* token wins over a stale guest gate */
+ document.getElementById('modal').innerHTML='';
+ setView('profile');
+ var v89acct=S.view==='profile'&&S.gate==='open'
+  &&document.getElementById('modal').innerHTML.indexOf('צריך להירשם')<0
+  &&document.getElementById('main').innerHTML.indexOf('החשבון שלי')>-1
+  &&document.getElementById('main').innerHTML.indexOf('owner@test')>-1;
+ var v89store={'on_token':'tok89','on_token_exp':'2000000000',
+  'on_user':'{"id":"own89","email":"owner@test","phone":""}',
+  'on_profile':'{"role":"business_owner","accountType":"business",'
+   +'"profileName":"בעלים","profilePhone":""}'};
+ var v89saved=savedSessionFrom(function(k){return v89store[k]||''},
+  1900000000);
+ var v89expired=savedSessionFrom(function(k){return v89store[k]||''},
+  2000000000);
+ S.backend.token='';S.backend.user=null;S.backend.role='guest';
+ S.backend.accountType=null;S.gate='guest';S.mode='app';S.view='home';
+ document.getElementById('modal').innerHTML='';
+ setView('profile');
+ var v89prompt=document.getElementById('modal').innerHTML;
+ closeGuestPrompt();
+ check('v89 ניווט תחתון סימטרי + session: כפתורים שווים, מחובר נכנס ישר לחשבון בלי הרשמה',
+  v89guestEq&&v89openEq&&v89acct
+  &&v89saved&&v89saved.token==='tok89'
+  &&v89saved.role==='business_owner'
+  &&v89saved.accountType==='business'
+  &&v89saved.user.email==='owner@test'&&v89expired===null
+  &&v89prompt.indexOf('החשבון שלי')>-1
+  &&v89prompt.indexOf('כבר רשום? התחבר')>-1
+  &&v89prompt.indexOf('צריך להירשם')<0);
  S.backend.token='';S.gate='guest';S.mode='app';S.view='home';render();
  }catch(e){results.push({name:'שגיאה בבדיקה: '+(e&&e.message),ok:false})}
  S=JSON.parse(snap);pendingReq=null;ON_BACKEND.connected=S.backend.status==='connected'&&ON_BACKEND.connected;
@@ -15446,6 +15564,8 @@ function setMode(m){if(isGuest()){requireAuth(null);return}
   else{S.bizView='req';S.reqTab='pending'}} /* owner lands on the orders inbox */
  render();window.scrollTo(0,0)}
 function setView(v){if(S.ac)S.ac.open=false;
+ if(S.backend.token&&S.gate!=='open')S.gate='open'; /* v89: signed in
+  = straight to the screen (incl. החשבון שלי), never registration */
  if(v==='home')S.searchEditing=true; /* v51: Home = search page */
  if(v==='bookings')S.custTab='orders'; /* v83: bottom-nav orders = orders tab;
     My requests opens via openMyRequests() and keeps its own mark */
@@ -15495,6 +15615,7 @@ function renderInner(){
  document.body.classList.toggle('home-wolt',(S.gate==='guest'||(S.gate==='open'&&!!S.backend.token))&&S.mode==='app'&&S.view==='home'); /* v43 home */
  /* entry gate: welcome/checking/auth screens have no mode switch and no
     bottom nav — a signed-out visitor sees only the entry flow */
+ if(S.backend.token&&S.gate==='guest')S.gate='open'; /* v89 */
  var gateOpen=S.gate==='open'&&!!S.backend.token;
  if(S.gate==='open'&&!S.backend.token)S.gate='guest'; /* v37 */
  var gateGuest=S.gate==='guest'&&!S.backend.token;
@@ -15535,15 +15656,15 @@ function renderInner(){
  bn.setAttribute('aria-label',S.lang==='he'?'ניווט ראשי':'Main navigation');
  bn.innerHTML=gateGuest?'<div class="wrap">'
   +'<button type="button" class="'+(S.view==='home'?'on':'')+'" onclick="setView(\'home\')">'
-  +'<span class="ic">'+dsIcon('home')+'</span>'+t('home')+'</button>'
-  +'<button type="button" onclick="setView(\'profile\')">'
-  +'<span class="ic">'+dsIcon('user')+'</span>'+t('profile')+'</button></div>'
+  +'<span class="ic">'+dsIcon('home')+'</span><span class="bnlabel">'+t('home')+'</span></button>'
+  +'<button type="button" class="'+(S.view==='profile'?'on':'')+'" onclick="setView(\'profile\')">'
+  +'<span class="ic">'+dsIcon('user')+'</span><span class="bnlabel">'+t('profile')+'</span></button></div>'
   :gateOpen?'<div class="wrap">'
   +[['home','home','home'],['bookings','calendar','bookings'],['profile','user','profile']].map(function(n){
     return '<button type="button" class="'+(S.mode==='app'&&S.view===n[0]
       &&!(n[0]==='bookings'&&S.custTab==='requests')?'on':'')
       +'" onclick="S.mode=\'app\';setView(\''+n[0]+'\')">'
-    +'<span class="ic">'+dsIcon(n[1])+'</span>'+t(n[2])+(n[0]==='bookings'&&pend?' ('+pend+')':'')+'</button>'}).join('')+'</div>':'';
+    +'<span class="ic">'+dsIcon(n[1])+'</span><span class="bnlabel">'+t(n[2])+(n[0]==='bookings'&&pend?' ('+pend+')':'')+'</span></button>'}).join('')+'</div>':'';
  if((!gateOpen&&!gateGuest)||S.mode!=='app'||S.view!=='home')document.getElementById('hero').innerHTML='';
  var html='';
  if(S.gate==='checking'||S.gate==='checkfail')html=gateCheckingHtml();
@@ -15590,6 +15711,45 @@ function bootSession(){
   var hashP=handleAuthHash(); /* email confirmation/recovery link session */
   if(hashP){hashP.then(function(){checkSmsProvider()});return}}
  checkSmsProvider(); /* provider status only; a real send is verified separately */
+ if(S.backend.token){ /* v89: valid saved session recognized at once —
+   straight into the app (החשבון שלי opens the account, no
+   registration prompt); the refresh token is revalidated/rotated
+   and the catalog pulled in the background. A network hiccup keeps
+   the sign-in; only a definitively invalid session signs out. */
+  if(S.gate!=='open'){S.gate='open';S.mode='app';S.view='home';
+   S.searchEditing=true}
+  render();refreshCatalog();
+  if(S.backend.refresh&&!S.sessionRestoring){
+   S.sessionRestoring=true;
+   var bootRefresh=S.backend.refresh;
+   withTimeout(ON_BACKEND.refreshSession(),20000).then(function(){
+    S.sessionRestoring=false;
+    var wantsBusiness=S.backend.accountType==='business'
+     ||(S.authIntent==='business'&&S.backend.accountType==null);
+    var claim=(wantsBusiness&&!canCreateBusinessRole(S.backend.role))
+     ?ensureBusinessRole().catch(function(e){S.backend.lastError=e.message})
+     :Promise.resolve();
+    return claim.then(function(){return ON_SYNC.pull()})
+     .then(function(pl){
+      audit('system','Session restored; pulled '+pl.businesses
+       +' businesses, '+pl.requests+' requests','');
+      var ae=document.activeElement;
+      if(S.gate==='open'&&!document.getElementById('modal').innerHTML
+       &&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()},
+      function(e){S.backend.lastError=e.message})},
+   function(e){S.sessionRestoring=false;
+    if(sessionInvalid(e)&&S.backend.refresh===bootRefresh){
+     S.backend.refresh='';S.backend.token='';S.backend.user=null;
+     S.backend.role='guest';S.backend.accountType=null;
+     clearSavedSession();scrubGuestCatalog();onStore('on_guest',null);
+     S.gate='guest';S.mode='app';S.view='home';S.searchEditing=true;
+     S.backend.lastError='';
+     audit('system','Saved session invalid — guest search shown (v89)','');
+     toast(S.lang==='he'?'ההתחברות פגה — היכנס שוב':'Your sign-in expired — please sign in again');
+     render();return}
+    audit('system','Session revalidation failed (kept signed in): '
+     +e.message,'')})}
+  return}
  if(!S.backend.refresh){ /* v60: no saved session = guest straight
    into search, no welcome screen first (stay in auth only if already
    there). Registration is never forced; sign-in stays one tap away
@@ -15602,8 +15762,9 @@ function bootSession(){
    function(e){S.backend.lastError=e.message;
     audit('system','Backend check failed: '+e.message,'')});
   render();refreshCatalog();return}
- S.gate='checking';S.gateError='';render();
+ S.gate='checking';S.gateError='';S.sessionRestoring=true;render();
  withTimeout(ON_BACKEND.refreshSession(),20000).then(function(){
+  S.sessionRestoring=false;
   /* returning signed-in user: role/account_type reloaded from the server;
      claim business_owner if a business account still lacks it, pull the
      business back from Supabase, then land on the right screen */
@@ -15619,10 +15780,10 @@ function bootSession(){
    function(e){S.backend.lastError=e.message});
   return claim.then(function(){return withTimeout(pull,10000).catch(function(){})})
    .then(function(){if(S.backend.token)routeAfterAuth(true)})}, /* v78: app open = home page first, also for a business owner */
- function(e){
+ function(e){S.sessionRestoring=false;
   if(sessionInvalid(e)){ /* expired/revoked: entry screen, clean state */
    S.backend.refresh='';S.backend.token='';S.backend.user=null;
-   S.backend.role='guest';S.backend.accountType=null;onStore('on_refresh',null);
+   S.backend.role='guest';S.backend.accountType=null;clearSavedSession();
    scrubGuestCatalog();onStore('on_guest',null);
    S.gate='guest';S.mode='app';S.view='home';S.searchEditing=true;S.backend.lastError='';
    audit('system','Saved session invalid — guest search shown (v60)','');
