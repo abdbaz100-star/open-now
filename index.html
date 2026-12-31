@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0b2019">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#07120d">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1512">
 <meta name="description" content="OPEN NOW — Ask once. Get it done. בעלי מקצוע, שירותים ועסקים לידך.">
 <link rel="icon" href="data:,">
 <title>OPEN NOW</title>
@@ -367,7 +367,7 @@ details.morebox .card{border:0;padding:8px 0}
 .notewrap textarea{min-height:50px;padding:11px 14px}
 .notehint{display:none}
 .urgentbtn{min-height:58px;padding:14px}
-.areanav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.areanav{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 14px}
 .areanav.biz{grid-template-columns:repeat(4,1fr)}
 .areanav button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 4px;font-weight:800;font-size:15px;min-height:60px}
 .areanav button.on{background:var(--navy);color:var(--lime);border-color:var(--navy)}
@@ -788,6 +788,374 @@ details.matchmore[open]>summary::after{content:'▴'}
 .oauthstack.small .authbtn{min-height:48px;font-size:15px;padding:8px 14px;border-radius:12px}
 .simple .authmore .choices{grid-template-columns:1fr;margin:8px 0}
 .simple .authmore .choice{padding:10px 12px}
+
+/* ============================================================
+   v80 OPEN NOW DESIGN SYSTEM — one professional standard.
+   UX/UI layer only: no screen, service, center, BRAIN, MATCH,
+   search, API, DB, RLS or logic change. Every center (home,
+   search, results, MATCH, business, account, system) renders
+   with the same tokens, measures and action templates below.
+   Palette: white/light, professional gray, deep-green brand.
+   Radius scale: 14 card / 12 control / 10 inner. Spacing: 4·8·12·16·24.
+   ============================================================ */
+:root{
+ --bg:#f4f6f5;--card:#ffffff;--ink:#14201b;--mut:#5c6d65;--line:#dde5e0;
+ --brand:#0b6e43;--brandText:#0b6e43;--brand2:#0e8a54;--lime:#d9f2e3;
+ --navy:#0d2b1f;--chip:#edf3ef;--amber:#b7791f;--red:#c62828;--redText:#b42318;
+ --shadow:0 1px 3px rgba(13,43,31,.06);
+ --r-card:14px;--r-ctl:12px;--r-in:10px;--ctl-h:52px;--wrap:880px;
+}
+@media(prefers-color-scheme:dark){:root{
+ --bg:#0e1512;--card:#16201b;--ink:#eef4f0;--mut:#9db3a9;--line:#27362e;
+ --brand:#128a54;--brandText:#6fe3ae;--brand2:#15965c;--lime:#173d2a;
+ --navy:#0a1f16;--chip:#1c2b23;--shadow:0 1px 3px rgba(0,0,0,.35)}}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);line-height:1.5;overflow-x:clip}
+img,video{max-width:100%}
+h1,h2,h3,h4,p{overflow-wrap:anywhere}
+button{transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+@media(prefers-reduced-motion:reduce){button{transition:none}html{scroll-behavior:auto}}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+/* --- one content width, fixed margins, RTL/LTR symmetric --- */
+.wrap{max-width:var(--wrap);padding-inline:16px}
+@media(max-width:560px){.wrap{padding-inline:12px}}
+main{padding:16px 0 12px}
+.grid{gap:12px}
+h2.sec{font-size:20px;font-weight:800;margin:24px 0 12px;line-height:1.3}
+.card h2{font-size:19px;font-weight:800;line-height:1.3}
+.card h3{font-size:17px;font-weight:800;line-height:1.35}
+
+/* --- top bar: white, OPEN NOW once, same on every screen --- */
+body .topbar,body.home-wolt .topbar,body.gate-welcome .topbar{
+ background:var(--card);color:var(--ink);box-shadow:none;border-bottom:1px solid var(--line)}
+.topbar .wrap{padding-top:10px;padding-bottom:10px;gap:10px;flex-wrap:nowrap}
+.logo{font-size:19px;font-weight:800;letter-spacing:.2px;color:var(--ink);flex:none}
+.dot{width:10px;height:10px;background:var(--brand);box-shadow:none;animation:none}
+.seg{background:var(--chip);border:1px solid var(--line);border-radius:var(--r-ctl);padding:3px}
+.seg button{color:var(--mut);border-radius:var(--r-in);padding:9px 14px;font-size:14px;font-weight:700;min-height:42px}
+.seg button.on{background:var(--brand);color:#fff}
+body .langbtn,body.home-wolt .langbtn,body.gate-welcome .langbtn{
+ border:1px solid var(--line);background:var(--card);color:var(--ink);
+ border-radius:var(--r-ctl);padding:9px 14px;font-weight:700;min-height:44px;flex:none}
+.topicon{width:44px;height:44px;border-radius:var(--r-ctl);border:1px solid var(--line);
+ background:var(--card);font-size:19px}
+@media(max-width:560px){.seg button{padding:9px 10px;font-size:13.5px}.logo{font-size:17px}}
+
+/* --- hero / main search: light, one question, short suggestions --- */
+body .hero,body.home-wolt .hero{background:transparent;color:var(--ink);
+ padding:20px 0 14px;border-radius:0}
+body .hero h1,body.home-wolt .hero h1{font-size:clamp(26px,6vw,34px);font-weight:800;
+ line-height:1.2;margin:0 0 12px;color:var(--ink)}
+body .hero p,body.home-wolt .hero p{color:var(--mut);font-size:15.5px;margin:0 0 14px}
+.searchbox,body.home-wolt .searchbox{background:var(--card);border:1.5px solid var(--line);
+ border-radius:var(--r-card);padding:5px;box-shadow:var(--shadow);min-height:64px}
+.searchbox:focus-within{border-color:var(--brand);outline:none}
+.searchbox input,body.home-wolt .searchbox input{color:var(--ink);font-size:18px;
+ padding:12px 8px;min-width:0}
+.searchbox .iconbtn,body.home-wolt .searchbox .iconbtn{background:var(--chip);
+ color:var(--ink);width:50px;height:50px;border-radius:var(--r-in);font-size:20px}
+.go,body.home-wolt .searchbox .go{background:var(--brand);color:#fff;border:0;
+ border-radius:var(--r-in);height:52px;min-height:52px;padding:0 22px;
+ font-size:16.5px;font-weight:800;min-width:0}
+.notewrap label,body.home-wolt .notewrap label{color:var(--ink)}
+.notewrap textarea,body.home-wolt .notewrap textarea{background:var(--card);
+ color:var(--ink);border:1.5px solid var(--line);border-radius:var(--r-ctl);box-shadow:none}
+.notewrap textarea:focus{outline:none;border-color:var(--brand)}
+.chips{gap:8px;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);
+ border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;min-height:42px}
+.locrow{color:var(--ink)}
+
+/* --- cards: compact, one radius, quiet border --- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
+ padding:16px;box-shadow:var(--shadow)}
+.card.result{padding:14px;gap:12px}
+.slimbar,.descbox,.clarifybox,.offerbox,.descview,.intentfacts>div,
+details.morebox,.acctlist,.matchentrybtn,.prodcard,.groupsheet button{
+ border-radius:var(--r-card);box-shadow:none}
+.demo-card{border:1.5px dashed var(--amber)!important;background:var(--card)}
+.avatar,.custava{background:var(--brand);color:#fff;border-radius:var(--r-ctl)}
+.thumb,.admedia,.adimg,.placeimg,img.preview,video.preview{border-radius:var(--r-ctl)}
+.admedia{background:var(--chip)}
+.homebanner{background:var(--card);color:var(--ink);border:1px solid var(--line);
+ border-radius:var(--r-card);box-shadow:var(--shadow)}
+.homebanner .hbmain{color:var(--ink);min-height:104px;padding:16px}
+.homebanner .hbmedia{background:var(--chip);border-radius:var(--r-ctl)}
+.homebanner .hbshort{color:var(--mut)}
+.homebanner .hbprice{color:var(--brandText)}
+.matchentryic{background:var(--brand);color:#fff;border-radius:var(--r-ctl)}
+.cattile .catimg,.cattile img{border-radius:var(--r-card);box-shadow:none}
+.protile .pic,.acctrow .aic,.acicon,.prosheet .prolist .pic,.prodcard .pic{
+ background:var(--chip);border-radius:var(--r-ctl)}
+
+/* --- one action template: save / confirm / send / cancel --- */
+.btn{background:var(--brand);color:#fff;border:1px solid var(--brand);
+ border-radius:var(--r-ctl);min-height:var(--ctl-h);padding:12px 18px;
+ font-size:16px;font-weight:800;display:inline-flex;align-items:center;
+ justify-content:center;gap:6px;text-align:center}
+.btn.ghost{background:var(--card);color:var(--brandText);border:1.5px solid var(--brand)}
+.btn.soft{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.btn.sm{min-height:44px;font-size:14px;padding:8px 12px;border-radius:var(--r-in)}
+.btn:disabled{opacity:.45}
+.urgentbtn,.urgentsheet{background:var(--red);color:#fff;border:0;
+ border-radius:var(--r-ctl);box-shadow:none;min-height:58px;font-size:18px;font-weight:800}
+body.home-wolt .urgentbtn{background:var(--card);color:var(--redText);border:1.5px solid var(--red)}
+.backsearch,.mapbtn{border-radius:var(--r-ctl);min-height:46px;font-weight:800}
+.mapbtn{background:var(--brand);color:#fff}
+.badge{background:var(--chip);color:var(--brandText);border-radius:999px;
+ padding:3px 10px;font-size:12px;font-weight:700}
+.matchbadge,.adtag{background:var(--brand);color:#fff}
+
+/* --- one form template: register / edit / search / send --- */
+label{font-size:14.5px;font-weight:700;margin:14px 0 6px}
+input[type=text],input[type=tel],input[type=email],input[type=password],
+input[type=number],input[type=date],input[type=time],select,textarea{
+ width:100%;border:1.5px solid var(--line);border-radius:var(--r-ctl);
+ padding:12px 14px;background:var(--card);color:var(--ink);
+ min-height:var(--ctl-h);font-size:16px}
+textarea{min-height:76px;line-height:1.5}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);outline:none}
+.simple .card{padding:20px}
+.simple h2{font-size:26px;font-weight:800}
+.simple label{font-size:15px}
+.simple input,.simple select,.simple textarea,.matchform input[type=text],
+.matchform input[type=number],.matchform select,.matchform textarea,
+.sheet input[type=text],.sheet input[type=tel],.sheet select,.sheet textarea{
+ min-height:var(--ctl-h);font-size:16px;padding:12px 14px;border-radius:var(--r-ctl)}
+.simple .bigbtn,.welcome .bigbtn,.matchbig,.urgsubmit,.fsheet .ffoot .btn,
+.guestprompt .btn{min-height:58px;font-size:18px;font-weight:800;
+ border-radius:var(--r-ctl);width:100%}
+.matchfind{min-height:52px;font-size:16px;border-radius:var(--r-ctl)}
+.choice{border:1.5px solid var(--line);border-radius:var(--r-card);padding:14px}
+.choice.on{border-color:var(--brand);background:var(--chip)}
+details.more,details.matchmore,.simple details.more{border:1.5px solid var(--line);
+ border-radius:var(--r-card);background:var(--card)}
+.prosearch{border-radius:var(--r-ctl);background:var(--card)}
+.prolist,.addrlist,.acbox{border-radius:var(--r-card);border:1px solid var(--line);
+ box-shadow:var(--shadow)}
+
+/* --- tabs & navigation: same shape, deep-green selected state --- */
+.subnav button,.authtabs button,.areanav button,.inboxtabs button,
+.matchtabs button,.fchip,.radiusrow button,.modechips button,.relchip,
+.descchips button,.urgchips button,.slotpick button,.stepbtn,.morecats{
+ border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+ border-radius:var(--r-ctl);font-weight:700;min-height:48px}
+.subnav button.on,.authtabs button.on,.areanav button.on,.inboxtabs button.on,
+.matchtabs button.on,.fchip.on,.radiusrow button.on,.modechips button.on,
+.slotpick button.on,.simple .tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.fchip.main{background:var(--brand);color:#fff;border-color:var(--brand)}
+.matchtabs{gap:10px}
+.matchtabs button{min-height:72px;font-size:16.5px;font-weight:800}
+.matchtabs button .mic{font-size:24px}
+.simple .tabs{background:var(--chip);border-radius:var(--r-ctl);padding:3px}
+.simple .tabs button{border-radius:var(--r-in);min-height:48px}
+.viewtoggle{background:var(--chip);border-radius:var(--r-ctl);padding:3px}
+.viewtoggle button{border-radius:var(--r-in);min-height:44px}
+.viewtoggle button.on{background:var(--brand);color:#fff}
+.bottomnav{background:var(--card);border-top:1px solid var(--line)}
+.bottomnav .wrap{padding-top:6px;padding-bottom:6px}
+.bottomnav button{border-radius:var(--r-ctl);min-height:54px;font-size:12.5px;
+ font-weight:700;color:var(--mut);padding:6px 8px;min-width:0}
+.bottomnav button.on{color:var(--brandText);background:var(--chip)}
+.bottomnav .ic{font-size:20px;line-height:1.2}
+
+/* --- welcome / entry: light, one logo, two clear actions --- */
+body.gate-welcome{background:var(--bg);color:var(--ink)}
+body.home-wolt{background:var(--bg)}
+.welcome-art{border-radius:var(--r-card)}
+.welcome h2{color:var(--ink);font-size:clamp(28px,7vw,36px);font-weight:800}
+.welcome .wsub,.welcome .wnote{color:var(--mut)}
+.authbtn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+ border-radius:var(--r-ctl);min-height:56px;font-size:16.5px;font-weight:800}
+.authbtn.primary,.authbtn.guestbtn{border-radius:var(--r-ctl)}
+.authbtn.primary{background:var(--brand);color:#fff;border-color:var(--brand);min-height:60px;font-size:18px}
+.authbtn.guestbtn{background:var(--card);color:var(--ink);border-color:var(--line);min-height:54px}
+.bizlink button{color:var(--brandText)}
+
+/* --- sheets, toast, messages, tables --- */
+.modal{background:rgba(10,25,18,.55)}
+.sheet{background:var(--card);border-radius:18px 18px 0 0;padding:20px}
+@media(min-width:700px){.sheet{border-radius:18px}}
+.toast{background:var(--navy);color:#fff;border-radius:var(--r-ctl);
+ padding:13px 16px;font-weight:700;box-shadow:var(--shadow)}
+.matchmsg{background:var(--chip);border-radius:var(--r-ctl);padding:10px 13px}
+.matchmsg.mine{background:var(--brand);color:#fff}
+table{font-size:14px}td,th{padding:9px 6px;border-bottom:1px solid var(--line)}
+.progress,.simple .prog{height:8px;background:var(--chip)}
+.progress i,.simple .prog i{background:var(--brand)}
+.stepnum{background:var(--brand);width:30px;height:30px;font-size:14px}
+.kpi{font-size:28px;font-weight:800}
+.empty{padding:28px 16px}.empty .big{font-size:36px}
+.schem,#map,#bizmap{border-radius:var(--r-card);border:1px solid var(--line)}
+.pin,.mappin{background:var(--navy);border-radius:999px;box-shadow:none}
+.pin.me,.mappin.me{background:var(--brand)}
+/* no sideways scroll, no cut text on small phones */
+.card,.result,.row>*,.matchwrap,.acctwrap,.simple{min-width:0}
+.settingsbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+ background:var(--card);color:var(--ink);border-radius:var(--r-ctl);min-height:44px;
+ padding:9px 13px;font-size:14.5px;font-weight:800;flex:none}
+.settingsbtn svg,.topicon svg,.bottomnav .ic svg{width:20px;height:20px;flex:none}
+.bottomnav .ic{display:flex;align-items:center;justify-content:center}
+.setlist{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;margin-top:12px}
+.setrow{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:0;
+ border-bottom:1px solid var(--line);color:var(--ink);text-align:start;padding:13px 14px;min-height:62px}
+.setrow:last-child{border-bottom:0}
+.setrow:active{background:var(--chip)}
+.setrow .sic2{width:42px;height:42px;flex:none;border-radius:var(--r-ctl);background:var(--chip);
+ color:var(--brandText);display:flex;align-items:center;justify-content:center}
+.setrow .sic2 svg{width:22px;height:22px}
+.setrow .smain{flex:1;min-width:0}
+.setrow .smain b{display:block;font-size:16px;line-height:1.3}
+.setrow .smain small{display:block;color:var(--mut);font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}
+.setrow .schev{flex:none;color:var(--mut);font-size:22px;font-weight:900}
+[dir=rtl] .setrow .schev{transform:scaleX(-1)}
+/* uniform line icons (v80): category tiles + pros use one SVG family,
+   no 3D pictures, no mixed emoji on the home screen */
+.cattile .catimg{background:var(--chip);color:var(--brandText);display:flex;
+ align-items:center;justify-content:center}
+.cattile .catimg img{display:none}
+.cattile .catfb{position:static;display:flex;align-items:center;justify-content:center}
+.cattile .catfb svg{width:40px;height:40px}
+.protile .pic{color:var(--brandText)}
+.protile .pic svg{width:26px;height:26px}
+.protile.urgent .pic{color:#fff}
+.prosheet .prolist .pic{color:var(--brandText)}
+.prosheet .prolist .pic svg{width:24px;height:24px}
+.acctrow .aic{color:var(--brandText)}
+.acctrow .aic svg{width:22px;height:22px}
+.matchtabs button .mic{display:flex;align-items:center;justify-content:center;color:inherit}
+.matchtabs button .mic svg{width:26px;height:26px}
+.iconbtn svg,.go svg{width:20px;height:20px;flex:none}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.attachbtn{display:inline-flex;align-items:center;gap:6px}
+.attachbtn svg,.notelabel label svg{width:17px;height:17px;vertical-align:-3px}
+.matchentryic svg{width:26px;height:26px}
+/* pros row: exactly 5 full tiles on phone, 8 on desktop — no cut tile/label */
+.prosrow{gap:6px;padding:2px 0 6px;scroll-padding-inline:0}
+.protile{flex:0 0 calc((100% - 24px)/5)}
+.protile b{font-size:12.5px;min-height:2.6em}
+@media(min-width:760px){.protile{flex-basis:calc((100% - 42px)/8)}}
+.catrow .cattile{flex:0 0 calc((100% - 24px)/4)}
+@media(max-width:400px){
+ .settingsbtn{padding:9px 10px;font-size:13.5px}
+ .go,body.home-wolt .searchbox .go{padding:0 14px;font-size:15.5px}
+ .searchbox input,body.home-wolt .searchbox input{font-size:16.5px}
+ .matchtabs button{font-size:15.5px}
+ .filterrow .fchip{font-size:13.5px;padding:9px 2px}
+}
+/* ============================================================
+   v81 home categories: THREE horizontal rows inside ONE outer
+   horizontal scroll container. Only the outer container scrolls
+   (one drag right/left); the rows have no scroll of their own,
+   so all three always move together as one unit and keep their
+   relative positions. Native touch scrolling (iPhone/Safari/
+   Android) + mouse drag on desktop; direction follows the page
+   (RTL Hebrew / LTR English). Every tile: same width, same
+   height, same icon box, same symmetric gaps. The area sits a
+   little lower on the home screen; OPEN NOW MATCH stays below
+   the three rows. No category/service removed, search and
+   MATCH logic untouched, every tile keeps its own action.
+   ============================================================ */
+.cat3scroll{--catw:72px;--catgap:8px;display:block;overflow-x:auto;overflow-y:hidden;
+ -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+ scroll-snap-type:x proximity;scrollbar-width:none;touch-action:pan-x pan-y;
+ max-width:680px;margin:24px auto 0;padding:2px 2px 6px;
+ cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.cat3scroll:active{cursor:grabbing}
+.cat3scroll::-webkit-scrollbar{display:none}
+.cat3scroll:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:var(--r-card)}
+.cat3track{display:grid;grid-template-rows:repeat(3,auto);row-gap:var(--catgap);
+ width:max-content;min-width:100%}
+.cat3row{display:grid;grid-auto-flow:column;grid-auto-columns:var(--catw);
+ column-gap:var(--catgap);align-items:start;overflow:visible}
+.cat3row .cattile,.cat3row .protile{width:var(--catw);flex:none;scroll-snap-align:start;
+ padding:0;margin:0;text-align:center}
+.cat3row .cattile .catimg,.cat3row .protile .pic{width:56px;height:56px;margin:0 auto;
+ border-radius:var(--r-card);display:flex;align-items:center;justify-content:center}
+.cat3row .cattile .catimg{aspect-ratio:auto}
+.cat3row .cattile .catfb svg,.cat3row .protile .pic svg{width:28px;height:28px}
+.cat3row .cattile b,.cat3row .protile b{display:-webkit-box;-webkit-box-orient:vertical;
+ -webkit-line-clamp:2;overflow:hidden;font-size:12.5px;font-weight:800;line-height:1.25;
+ margin-top:5px;height:2.5em;min-height:2.5em;overflow-wrap:anywhere}
+.cat3row .cattile:focus-visible,.cat3row .protile:focus-visible{
+ outline:3px solid var(--brand);outline-offset:2px;border-radius:16px}
+@media(min-width:760px){.cat3scroll{--catw:76px}}
+/* ============================================================
+   v83 orders screen, simplified: ONE filter button carries all
+   eight statuses (All + 7) in a bottom sheet with counts, one
+   compact refresh icon beside it, and a clean order card.
+   No status or capability removed — only the eight-pill row.
+   ============================================================ */
+.ordhead{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.ordtitle{font-size:22px;font-weight:800;margin:0;line-height:1.25}
+.ordcount{flex:none;background:var(--chip);color:var(--brandText);
+ border-radius:999px;padding:2px 11px;font-size:13.5px;font-weight:800}
+.ordbar{display:flex;gap:8px;margin:0 0 14px}
+.ordfilter{flex:1;min-width:0;display:flex;align-items:center;gap:11px;
+ min-height:56px;padding:7px 14px;border:1.5px solid var(--line);
+ background:var(--card);color:var(--ink);border-radius:var(--r-ctl);
+ font:inherit;text-align:start;cursor:pointer}
+.ordfilter.active{border-color:var(--brand);background:var(--chip)}
+.ordfilter svg{width:21px;height:21px;flex:none;color:var(--brandText)}
+.ordfilter .ofmain{flex:1;min-width:0}
+.ordfilter .ofmain small{display:block;color:var(--mut);font-size:12.5px;
+ font-weight:700;line-height:1.3}
+.ordfilter .ofmain b{display:block;font-size:16px;line-height:1.3;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ordfilter .ofchev{flex:none;color:var(--mut);font-size:15px;font-weight:900}
+.ordrefresh{flex:none;width:56px;min-height:56px;display:flex;align-items:center;
+ justify-content:center;border:1.5px solid var(--line);background:var(--card);
+ color:var(--brandText);border-radius:var(--r-ctl);cursor:pointer}
+.ordrefresh svg{width:21px;height:21px}
+.ordlist{display:grid;gap:12px}
+@media(min-width:700px){.ordlist{grid-template-columns:1fr 1fr;align-items:start}}
+.ordcard{padding:16px}
+.ordtop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ordtop b{font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.ordtop .badge{flex:none;margin-top:1px}
+.ordmeta{color:var(--mut);font-size:14.5px;line-height:1.45;margin-top:3px}
+.ordmeta .ordprice{color:var(--ink);font-weight:800}
+.ordcode{color:var(--mut);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+.ordnote{color:var(--mut);font-size:13.5px;line-height:1.45;margin:10px 0 0}
+.ordcard .descview{border:0;margin-top:12px;padding:12px 14px}
+.ordcard .descview b{font-size:13px;color:var(--mut)}
+.ordcard details.morebox{border:0;background:transparent;margin:10px 0 0;padding:0}
+.ordcard details.morebox>summary{min-height:44px;padding:9px 0 3px;font-size:14.5px}
+.ordactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.statlist{border:1px solid var(--line);border-radius:var(--r-card);
+ overflow:hidden;margin-top:14px}
+.statrow{display:flex;align-items:center;gap:11px;width:100%;min-height:56px;
+ padding:10px 14px;background:var(--card);border:0;
+ border-bottom:1px solid var(--line);color:var(--ink);font:inherit;
+ text-align:start;cursor:pointer}
+.statrow:last-child{border-bottom:0}
+.statrow.on{background:var(--chip)}
+.statrow .stdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--mut)}
+.statrow .stname{flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere}
+.statrow.on .stname{font-weight:800}
+.statrow .stcount{flex:none;color:var(--mut);font-size:13.5px;font-weight:700}
+.statrow .stcheck{flex:none;width:20px;text-align:center;color:var(--brandText);
+ font-weight:900}
+/* v84 all-pages simplification, same principle everywhere: one
+   compact control carries the words, no duplicate navigation.
+   Orders header pill; MATCH/business/inbox tabs slimmer; every
+   capability and label kept, only size and duplication reduced. */
+.ordreq{flex:none;margin-inline-start:auto;min-height:44px;padding:8px 15px;
+ border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+ border-radius:999px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.ordreq.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.matchtabs button{min-height:56px;font-size:15px}
+.areanav button{min-height:52px}
+.inboxtabs button{min-height:50px}
+.noterow{display:flex;gap:8px;align-items:stretch}
+.noterow textarea{flex:1;min-width:0}
+.noterow .attachbtn,.noterow .noteclear{flex:none;display:flex;align-items:center;
+ gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+ border-radius:var(--r-ctl);padding:8px 14px;font:inherit;font-weight:800;
+ font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1038,7 +1406,7 @@ var ON_DEFAULT_KEY='sb_publishable_ksVm5bzm7ZFsfmsN6390vQ_A7Cn4osI';
 function onStore(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
 function onLoad(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 var S={lang:'he',mode:'app',view:'home',bizView:'dash',providers:[],services:[],slots:[],staff:[],requests:[],audit:[],addresses:[],
- myCity:'beersheba',query:'',queryNote:'',searchEditing:false,intent:null, /* v51: true only while the customer is on the search page editing; a submitted search opens the separate results page */results:null,sort:'rel',onlyAvail:false,bookFilter:'All',activeBiz:null,plan:'Starter',
+ myCity:'beersheba',query:'',queryNote:'',searchEditing:false,intent:null, /* v51: true only while the customer is on the search page editing; a submitted search opens the separate results page */results:null,sort:'rel',onlyAvail:false,bookFilter:'All',custTab:'orders',activeBiz:null,plan:'Starter',
  prefs:{notif:true,loc:false,save:true},country:'IL · ₪ ILS',attachName:'',attachImg:'',attachSize:0,seq:100,outbox:[],backend:{url:onLoad('on_url')||ON_DEFAULT_URL,anon:onLoad('on_anon')||ON_DEFAULT_KEY,token:'',refresh:onLoad('on_refresh'),user:null,role:'guest',accountType:null,status:'configured',lastCheck:'',lastError:''},demo:true,showDemo:true,notifications:[],online:navigator.onLine,selfTest:null,availReport:null,availBusy:false,
  catalog:{state:'idle',businesses:0,services:0,error:'',at:''},authIntent:(onLoad('on_auth_intent')==='business'?'business':'customer'),authMode:'signup',bizDraft:null,simpleRegNew:false,profileMore:false,acctOpen:'',currencyManual:false,bizSaving:false,authBusy:false,pendingEmail:onLoad('on_pending_email'),emailMailAt:0,recovery:false,
  authMethod:'email', /* email | sms — email/password always stays available */
@@ -5387,18 +5755,21 @@ function resultsHeaderHtml(total,showLoc){
  +'aria-label="'+(he?'חזרה למסך החיפוש':'Back to search')+'">'
  +(he?'חזרה':'Back')+'</button></div></div>'}
 function setSortQuick(id){S.sort=id;runSearch(S.query,true);render()}
-function filterRowHtml(){ /* v49: one row only — the rest of the
-   filters (arrival, radius, category, specialization, service type and
-   location, availability) open in the filter sheet */
+function filterRowHtml(){ /* v85: ONE button carries filter+sort.
+   The sheet keeps every option (sort incl. arrival, radius, category,
+   specialization, service type/location, availability) — the five
+   chips became one compact control showing the current sort. */
  var he=S.lang==='he',n=activeFilterCount(S);
- return '<div class="filterrow" role="group" aria-label="'+(he?'סינון ומיון':'Filter and sort')+'">'
- +'<button type="button" class="fchip main" onclick="openFilterSheet()">⚙ '
- +(he?'סינון':'Filters')+(n?'<span class="cnt">'+n+'</span>':'')+'</button>'
- +['rel','dist','rating','price'].map(function(id){
-   return '<button type="button" class="fchip'+(S.sort===id?' on':'')
-   +'" aria-pressed="'+(S.sort===id)+'" onclick="setSortQuick(\''+id+'\')">'
-   +esc(sortLabel(id,true))+'</button>'}).join('')
- +'</div>'}
+ return '<div class="ordbar" style="margin-bottom:10px">'
+ +'<button type="button" class="ordfilter'+(n?' active':'')+'"'
+ +' onclick="openFilterSheet()" aria-haspopup="dialog"'
+ +' aria-label="'+(he?'סינון ומיון':'Filter and sort')+'">'
+ +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
+ +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
+ +'<span class="ofmain"><small>'+(he?'סינון ומיון':'Filter and sort')+'</small>'
+ +'<b>'+esc(sortLabel(S.sort,true))
+ +(n?' · '+n+' '+(he?'סינונים פעילים':'active filters'):'')+'</b></span>'
+ +'<span class="ofchev" aria-hidden="true">▾</span></button></div>'}
 function encArg(s){return encodeURIComponent(String(s)).replace(/'/g,'%27')}
 function activeChipsHtml(){
  var he=S.lang==='he',chips=[];
@@ -5684,35 +6055,212 @@ function homeProPick(i){var e=homeProsRendered[i];if(!e)return;
  quickSearch(proEntryLabel(e))}
 function scrollToProsRow(){var r=document.getElementById('home-pros-row');
  if(r)r.scrollIntoView({behavior:'smooth',block:'center'})}
+/* v80 one icon family: inline line SVGs, same stroke/size everywhere */
+function dsIcon(n){var P={
+ home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+ gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/>',
+ wrench:'<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"/>',
+ bag:'<path d="M6 8h12l-1 13H7z"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
+ food:'<path d="M7 3v7M4.5 3v4a2.5 2.5 0 0 0 5 0V3M7 10v11"/><path d="M17 3c-1.8 0-3 2.7-3 6 0 2 .8 3 3 3v9"/>',
+ car:'<path d="M4 16l1.6-6A2 2 0 0 1 7.5 8.5h9a2 2 0 0 1 1.9 1.5L20 16"/><path d="M3 16h18v4h-2.5v-2h-13v2H3z"/><circle cx="7.5" cy="13.5" r=".6"/><circle cx="16.5" cy="13.5" r=".6"/>',
+ heart:'<path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.8c0 5.7-8 10.7-8 10.7z"/>',
+ scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8L20 19M8.5 16.2L20 5"/>',
+ truck:'<path d="M2 6h12v11H2zM14 10h4l3 3v4h-7"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17" cy="18.5" r="1.8"/>',
+ plus:'<path d="M12 4v16M4 12h16"/>',
+ alert:'<path d="M12 3L2.5 20h19z"/><path d="M12 10v5M12 17.8v.2"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/>',
+ pin:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+ shield:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/>',
+ briefcase:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2M3 13h18"/>',
+ camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ sliders:'<path d="M5 7h9M18 7h1M5 12h3M12 12h7M5 17h11M20 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/>',
+ house:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ clip:'<path d="M20 12.5l-8.5 8.5a5 5 0 0 1-7-7L13 5.5a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/>',
+ note:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/>',
+ zap:'<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+ drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+ snow:'<path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3"/>',
+ key:'<circle cx="8" cy="15" r="5"/><path d="M11.5 11.5L21 2M16 7l3 3M13.5 9.5l2.5 2.5"/>',
+ sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>',
+ cup:'<path d="M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h2a3 3 0 0 1 0 6h-2M8 3v3M12 3v3"/>',
+ cart:'<path d="M3 4h2l2.5 12h11L21 8H7"/><circle cx="9.5" cy="20" r="1.4"/><circle cx="17.5" cy="20" r="1.4"/>',
+ bread:'<path d="M4 10a5 5 0 0 1 4-5h8a5 5 0 0 1 4 5c0 2-1 3-2 4v5H6v-5c-1-1-2-2-2-4z"/><path d="M9 9l2 2M13 9l2 2"/>',
+ dumbbell:'<path d="M7 8v8M4 10v4M17 8v8M20 10v4M7 12h10"/>',
+ paw:'<circle cx="6" cy="9" r="1.8"/><circle cx="10" cy="5.5" r="1.8"/><circle cx="15" cy="5.5" r="1.8"/><circle cx="18.5" cy="9.5" r="1.8"/><path d="M12 11c3.5 0 6 2.7 6 5.2 0 1.8-1.4 2.8-3.2 2.8-1 0-1.8-.4-2.8-.4s-1.8.4-2.8.4C7.4 19 6 18 6 16.2 6 13.7 8.5 11 12 11z"/>',
+ pill:'<rect x="4" y="9" width="16" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/>',
+ bed:'<path d="M3 18v-8M3 14h18v4M3 16h18"/><circle cx="7.5" cy="11" r="2"/><path d="M11 14v-2a2 2 0 0 1 2-2h8v4"/>',
+ brush:'<path d="M15 3l6 6-8 8H7v-6z"/><path d="M13 5l6 6M7 17c-2 1-3 2-3 4 2 0 3-1 4-3"/>',
+ monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+ phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+ box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'};
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+ +'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||P.wrench)+'</svg>'}
+function catIconName(id){return {pros:'wrench',shopping:'bag',food:'food',car:'car',
+ health:'heart',beauty:'scissors',delivery:'truck',more:'plus',
+ tow:'truck',garage:'car',electrician:'zap',plumber:'drop',ac:'snow',
+ locksmith:'key',restaurant:'food',cleaning:'sparkle',dentist:'heart',
+ cafe:'cup',supermarket:'cart',bakery:'bread',gym:'dumbbell',vet:'paw',
+ pharmacy:'pill',hotel:'bed',taxi:'car',hair:'scissors',moving:'box',
+ painter:'brush',computer:'monitor',appliance:'zap',phone:'phone'}[id]||'wrench'}
+function proIconName(e){return catIconName(e&&e.cat)}
+/* v80 settings (owner §12): one permanent Settings button in the top
+   bar. Registration asks only essentials; everything else lives here
+   and is completed gradually — never blocking use. Existing panels,
+   data and security checks are reused, nothing is deleted. */
+function settingsGo(dest){var he=S.lang==='he';
+ if(dest==='lang'){toggleLang();openSettings();return}
+ if(dest==='prefs'||dest==='notif'){var el=document.getElementById('set-notif');
+  if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}return}
+ if(dest==='privacy'){var pv=document.getElementById('set-privacy');
+  if(pv)pv.scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(dest==='photo'){if(!S.backend.token){closeModal();goWelcome();return}
+  var fi=document.getElementById('set-photo-input');if(fi)fi.click();return}
+ closeModal();
+ if(dest==='search'){goSearchLocation();return}
+ if(!S.backend.token){goWelcome();return}
+ if(dest==='pro'){S.mode='app';setView('match');return}
+ S.mode='app';S.view='profile';
+ S.acctOpen=dest==='address'?'addresses':dest==='data'||dest==='account'?'more':'personal';
+ render();window.scrollTo(0,0)}
+function profilePhotoPath(){var u=S.backend.user;
+ return (u&&u.user_metadata&&u.user_metadata.avatar_path)||''}
+function loadProfilePhotoPreview(){var path=profilePhotoPath();
+ var holder=document.getElementById('set-photo-preview');
+ if(!path||!holder||!S.backend.token)return;
+ ON_BACKEND.call('/storage/v1/object/sign/on-attachments/'+path,
+  {method:'POST',body:JSON.stringify({expiresIn:600})})
+ .then(function(d){var url=S.backend.url.trim().replace(/\/$/,'')+'/storage/v1'
+   +(d.signedURL||d.signedUrl||'');
+   var h=document.getElementById('set-photo-preview');
+   if(h)h.innerHTML='<img class="preview" style="width:96px;height:96px;object-fit:cover;border-radius:50%" src="'+esc(url)+'" alt="">'},
+  function(){})}
+function pickProfilePhoto(input){var he=S.lang==='he',f=input.files&&input.files[0];
+ input.value='';if(!f)return;
+ if(!serverReady()){toast(he?'יש להתחבר לחשבון כדי לשמור תמונת פרופיל'
+  :'Sign in to save a profile photo');return}
+ if(!/^image\//.test(f.type)||f.size>5*1024*1024){
+  toast(he?'בחר תמונה עד 5MB':'Choose an image up to 5MB');return}
+ var safe=f.name.replace(/[^A-Za-z0-9._-]/g,'_').slice(-60);
+ var path=S.backend.user.id+'/profile/'+Date.now()+'-'+safe;
+ toast(he?'מעלה תמונה…':'Uploading photo…');
+ fetch(S.backend.url.trim().replace(/\/$/,'')+'/storage/v1/object/on-attachments/'+path,
+  {method:'POST',headers:{apikey:S.backend.anon.trim(),
+   Authorization:'Bearer '+S.backend.token,'x-upsert':'true'},body:f})
+ .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);
+  return ON_BACKEND.call('/auth/v1/user',{method:'PUT',
+   body:JSON.stringify({data:{avatar_path:path}})})})
+ .then(function(u){if(u&&u.id)S.backend.user=u;
+  toast(he?'תמונת הפרופיל נשמרה':'Profile photo saved');
+  loadProfilePhotoPreview()},
+  function(e){toast(he?'התמונה לא נשמרה — נסה שוב. לא הוצגה הצלחה שלא קרתה.'
+   :'The photo was not saved — try again.')})}
+function openSettings(){var he=S.lang==='he';
+ var rows=[
+  ['personal','user',he?'פרטים אישיים נוספים':'More personal details',
+   S.backend.token?(S.backend.profileName||(S.backend.user&&S.backend.user.email)||'')
+    :(he?'אחרי כניסה לחשבון':'After signing in')],
+  ['photo','camera',he?'תמונת פרופיל':'Profile photo',
+   he?'הוסף או החלף תמונה — לא חובה':'Add or change photo — optional'],
+  ['address','house',he?'כתובת מלאה':'Full address',
+   S.addresses.length?S.addresses[0]:(he?'להוספה כשתצטרך':'Add when you need it')],
+  ['prefs','sliders',he?'העדפות':'Preferences',''],
+  ['lang','globe',he?'שפה':'Language',he?'עברית':'English'],
+  ['notif','bell',he?'התראות':'Notifications',S.prefs.notif?(he?'מופעלות':'On'):(he?'כבויות':'Off')],
+  ['privacy','shield',he?'פרטיות ואבטחה':'Privacy & security',
+   he?'אימות והרשאות נשמרים כרגיל':'Verification and permissions stay as they are'],
+  ['search','search',he?'העדפות חיפוש':'Search preferences',
+   centerLabel()+' · '+S.radiusKm+' '+(he?'ק״מ':'km')],
+  ['pro','briefcase',he?'פרטים מקצועיים נוספים':'More professional details','MATCH'],
+  ['account','gear',he?'הגדרות חשבון':'Account settings',S.country],
+  ['data','shield',he?'ניהול מידע אישי':'Manage my data',
+   he?'ייצוא, ייבוא ומחיקה מהחשבון':'Export, import and account data']];
+ document.getElementById('modal').innerHTML=
+ '<div class="modal" onclick="if(event.target===this)closeModal()">'
+ +'<div class="sheet" role="dialog" aria-modal="true" aria-label="'+(he?'הגדרות':'Settings')+'">'
+ +'<div class="row spread"><h2 style="margin:0">'+(he?'הגדרות':'Settings')+'</h2>'
+ +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
+ +'<p class="mut" style="margin:8px 0 0">'
+ +(he?'קודם מתחילים להשתמש. משלימים כאן רק כשרוצים — שום פרט לא חוסם אותך.'
+     :'Start using first. Complete things here only when you want — nothing blocks you.')+'</p>'
+ +'<div class="setlist">'+rows.map(function(r){
+   return '<button type="button" class="setrow" onclick="settingsGo(\''+r[0]+'\')">'
+   +'<span class="sic2" aria-hidden="true">'+dsIcon(r[1])+'</span>'
+   +'<span class="smain"><b>'+r[2]+'</b>'
+   +(r[3]?'<small dir="auto">'+esc(r[3])+'</small>':'')+'</span>'
+   +'<span class="schev" aria-hidden="true">›</span></button>'}).join('')+'</div>'
+ +'<input class="srfile" id="set-photo-input" type="file" accept="image/*" tabindex="-1"'
+ +' aria-hidden="true" onchange="pickProfilePhoto(this)">'
+ +'<div id="set-photo-preview"></div>'
+ +'<label for="set-currency">'+(he?'מטבע':'Currency')+'</label>'
+ +'<select id="set-currency" onchange="setCurrencyChoice(this.value);openSettings()">'
+ +'<option value="auto"'+(S.currencyManual?'':' selected')+'>'
+ +(he?'אוטומטי לפי המדינה':'Automatic by country')+' — '+esc(countryForCity(S.myCity))+'</option>'
+ +COUNTRY_OPTS.map(function(c){return '<option value="'+esc(c)+'"'
+   +(S.currencyManual&&S.country===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')
+ +'</select>'
+ +'<label class="switch"><input type="checkbox" id="set-notif" '+(S.prefs.notif?'checked':'')
+ +' onchange="S.prefs.notif=this.checked"> '+t('prefNotif')+'</label>'
+ +'<label class="switch"><input type="checkbox" '+(S.prefs.loc?'checked':'')
+ +' onchange="S.prefs.loc=this.checked"> '+t('prefLoc')+'</label>'
+ +'<label class="switch"><input type="checkbox" '+(S.prefs.save?'checked':'')
+ +' onchange="S.prefs.save=this.checked"> '+t('prefSave')+'</label>'
+ +'<p class="small mut" id="set-privacy" style="margin:12px 0 0">'
+ +(he?'פרטיות: פרטי קשר של עסק מוצגים רק אחרי כניסה לחשבון. פרט נוסף נבקש רק כשנחוץ לפעולה, עם הסבר קצר.'
+     :'Privacy: business contact details show only after sign-in. We ask for extra details only when an action needs them, with a short explanation.')
+ +'</p></div></div>';loadProfilePhotoPreview()}
+/* v81 mouse drag for the one categories container (touch uses the
+   native smooth scroll of the same container — one drag moves all
+   three rows together). A real drag suppresses the click it ends
+   on, so tiles still open only on a tap. */
+var cat3Drag=null;
+function cat3Down(e){if(e.pointerType&&e.pointerType!=='mouse')return;
+ cat3Drag={el:e.currentTarget,x:e.clientX,sl:e.currentTarget.scrollLeft,moved:false}}
+function cat3Move(e){if(!cat3Drag)return;var dx=e.clientX-cat3Drag.x;
+ if(Math.abs(dx)>6)cat3Drag.moved=true;
+ if(cat3Drag.moved){cat3Drag.el.scrollLeft=cat3Drag.sl-dx;e.preventDefault()}}
+function cat3Up(){if(cat3Drag&&cat3Drag.moved){var el=cat3Drag.el;
+  var kill=function(ev){ev.preventDefault();ev.stopPropagation();
+   el.removeEventListener('click',kill,true)};
+  el.addEventListener('click',kill,true);
+  setTimeout(function(){el.removeEventListener('click',kill,true)},350)}
+ cat3Drag=null}
 function homeCatsHtml(){var he=S.lang==='he';
- /* v53: four main categories, then ALL professionals in one
-    horizontal finger-scroll row where the "עוד" button used to be —
-    no separate More/professionals window from the home screen, no
-    cap. Tapping a profession runs its search; the red first item
-    keeps the urgent request reachable. Nothing deleted: every
-    category and profession is in the row and in search. */
+ /* v81: the home categories in THREE horizontal rows inside ONE
+    outer horizontal container — one drag moves all three rows
+    together, no row scrolls on its own, relative positions are
+    kept. Same items as before, nothing deleted: the four main
+    categories, the red urgent tile, then ALL professionals (no
+    cap). Every tile keeps its action: a main category opens its
+    services, urgent opens the urgent request, a profession runs
+    its search. OPEN NOW MATCH renders below the three rows. */
  homeProsRendered=proCatalog();
- return '<div class="cattiles" role="group" aria-label="'+(he?'קטגוריות':'Categories')+'">'
- +HOME_GROUPS.slice(0,4).map(function(g){
-   return '<button type="button" class="cattile" onclick="'
-   +(g.id==='pros'?'scrollToProsRow()':"openHomeGroup('"+g.id+"')")+'"'
+ var items=HOME_GROUPS.slice(0,4).map(function(g){
+   return '<button type="button" class="cattile" onclick="openHomeGroup(\''+g.id+'\')"'
    +' aria-label="'+esc(g[S.lang])+'"><span class="catimg">'
-   +'<span class="catfb" aria-hidden="true">'+g.icon+'</span>'
-   +'<img src="'+g.img+'" alt="" width="480" height="480" decoding="async"'
-   +' onerror="catImgFallback(this)"></span>'
-   +'<b>'+esc(g[S.lang])+'</b></button>'}).join('')+'</div>'
- +'<div class="prosrow" id="home-pros-row" role="group" aria-label="'
- +(he?'כל בעלי המקצוע':'All professionals')+'">'
- +'<button type="button" class="protile urgent" onclick="openUrgent()"'
+   +'<span class="catfb" aria-hidden="true">'+dsIcon(catIconName(g.id))+'</span></span>'
+   +'<b>'+esc(g[S.lang])+'</b></button>'});
+ items.push('<button type="button" class="protile urgent" onclick="openUrgent()"'
  +' aria-label="'+(he?'אני צריך בעל מקצוע עכשיו':'I need a pro now')+'">'
- +'<span class="pic" aria-hidden="true">🚨</span>'
- +'<b>'+(he?'צריך עכשיו':'Need now')+'</b></button>'
- +homeProsRendered.map(function(e,i){
-   return '<button type="button" class="protile" onclick="homeProPick('+i+')"'
+ +'<span class="pic" aria-hidden="true">'+dsIcon('alert')+'</span>'
+ +'<b>'+(he?'צריך עכשיו':'Need now')+'</b></button>');
+ homeProsRendered.forEach(function(e,i){
+   items.push('<button type="button" class="protile" onclick="homeProPick('+i+')"'
    +' aria-label="'+esc(proEntryLabel(e))+'">'
-   +'<span class="pic" aria-hidden="true">'+e.icon+'</span>'
-   +'<b dir="auto">'+esc(proEntryLabel(e))+'</b></button>'}).join('')
- +'</div>'}
+   +'<span class="pic" aria-hidden="true">'+dsIcon(proIconName(e))+'</span>'
+   +'<b dir="auto">'+esc(proEntryLabel(e))+'</b></button>')});
+ var per=Math.ceil(items.length/3),rows=[];
+ for(var r=0;r<3;r++)
+  rows.push('<div class="cat3row">'+items.slice(r*per,(r+1)*per).join('')+'</div>');
+ return '<div class="prosrow cat3scroll" id="home-pros-row" role="group" tabindex="0"'
+ +' aria-label="'+(he?'קטגוריות ובעלי מקצוע — גרור הצידה לעוד':'Categories and professionals — drag sideways for more')+'"'
+ +' onpointerdown="cat3Down(event)" onpointermove="cat3Move(event)"'
+ +' onpointerup="cat3Up()" onpointercancel="cat3Up()">'
+ +'<div class="cat3track">'+rows.join('')+'</div></div>'}
 /* v47 professionals sheet: the full deduplicated pro catalog as a
    plain icon+name list (no counts), filtered live by the search line
    through the same proFilter the urgent form uses (Hebrew + English,
@@ -5724,7 +6272,7 @@ function prosSheetListHtml(list){var he=S.lang==='he';
       :'No such profession. Try different letters.')+'</div>';
  return list.map(function(e,i){
   return '<button type="button" onclick="prosSheetPick('+i+')">'
-  +'<span class="pic" aria-hidden="true">'+e.icon+'</span>'
+  +'<span class="pic" aria-hidden="true">'+dsIcon(proIconName(e))+'</span>'
   +'<span class="pname" dir="auto">'+esc(proEntryLabel(e))+'</span>'
   +'<span class="chev2" aria-hidden="true">›</span></button>'}).join('')}
 function prosSheetRender(q){var box=document.getElementById('pros-list'),
@@ -5774,14 +6322,12 @@ function openHomeGroup(id){var g=homeGroup(id);if(!g)return;
  if(id==='more')tiles+=HOME_GROUPS.slice(4,7).map(function(x){
    return '<button type="button" class="cattile" onclick="openHomeGroup(\''+x.id+'\')"'
    +' aria-label="'+esc(x[S.lang])+'"><span class="catimg">'
-   +'<span class="catfb" aria-hidden="true">'+x.icon+'</span>'
-   +'<img src="'+x.img+'" alt="" width="480" height="480" decoding="async"'
-   +' onerror="catImgFallback(this)"></span>'
+   +'<span class="catfb" aria-hidden="true">'+dsIcon(catIconName(x.id))+'</span></span>'
    +'<b>'+esc(x[S.lang])+'</b></button>'}).join('');
  tiles+=cats.map(function(c){
    return '<button type="button" class="cattile" onclick="closeModal();catSearch(\''+c.id+'\')"'
    +' aria-label="'+esc(c[S.lang])+'"><span class="catimg">'
-   +'<span class="catfb" aria-hidden="true">'+c.icon+'</span></span>'
+   +'<span class="catfb" aria-hidden="true">'+dsIcon(catIconName(c.id))+'</span></span>'
    +'<b>'+esc(c[S.lang])+'</b></button>'}).join('');
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()">'
  +'<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(g[S.lang])+'">'
@@ -5899,24 +6445,24 @@ function viewHome(skipHero){
     background and in openLocation() from the account area. */
  var hero='<section class="hero'+(hasSearch()?' searching':'')+'"><div class="wrap">'
  +'<div class="searchwrap"><form class="searchbox" onsubmit="doSearch(event)">'
- +'<button type="button" class="iconbtn" onclick="voiceSearch()" aria-label="'+(S.lang==='he'?'חיפוש קולי':'Voice search')+'" title="'+(S.lang==='he'?'חיפוש קולי':'Voice search')+'">🎙️</button>'
+ +'<button type="button" class="iconbtn" onclick="voiceSearch()" aria-label="'+(S.lang==='he'?'חיפוש קולי':'Voice search')+'" title="'+(S.lang==='he'?'חיפוש קולי':'Voice search')+'"">'+dsIcon('mic')+'</button>'
  +'<input id="q" type="text" dir="auto" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="acbox" aria-expanded="'+(S.ac&&S.ac.open?'true':'false')+'" value="'+esc(acQueryValue())+'" placeholder="'+esc(t('searchPh'))+'" aria-label="'+t('search')+'" oninput="acInput(this)" onfocus="acFocus(this)" onblur="acBlur()" onkeydown="acKey(event)">'
- +'<button class="go" type="submit" aria-label="'+t('search')+'">🔍 '+t('search')+'</button></form>'
+ +'<button class="go" type="submit" aria-label="'+t('search')+'">'+dsIcon('search')+t('search')+'</button></form>'
  +'<div id="acbox" class="acbox" role="listbox" aria-label="'+(S.lang==='he'?'הצעות חיפוש':'Search suggestions')+'"'
  +(S.ac&&S.ac.open?'':' hidden')+'>'+autocompleteHtml(true)+'</div></div>'
- +'<div class="notewrap"><div class="notelabel"><label for="qnote">📝 '
- +(S.lang==='he'?'תיאור קצר':'Short description')
- +' <span class="mut">('+(S.lang==='he'?'לא חובה':'optional')+')</span></label>'
- +'<button type="button" class="attachbtn" onclick="document.getElementById(\'attach-input\').click()" aria-label="'+(S.lang==='he'?'צירוף קובץ':'Attach a file')+'">📎 '+(S.lang==='he'?'קובץ':'File')+'</button>'
- +'<input class="srfile" id="attach-input" type="file" accept="image/*,.pdf,.doc,.docx" tabindex="-1" aria-hidden="true" onchange="attachFile(this)">'
- +'<button type="button" id="qnote-clear" class="noteclear" onclick="clearQueryNote()" style="display:'
- +(S.queryNote?'':'none')+'">✕ '+(S.lang==='he'?'נקה':'Clear')+'</button></div>'
+ /* v85 home: one row — short-description field + attach button,
+    no separate label row; same field, same attach, fewer words */
+ +'<div class="notewrap"><div class="noterow">'
  +'<textarea id="qnote" dir="auto" rows="1" maxlength="500" placeholder="'
  +esc(S.lang==='he'
-   ?'לדוגמה: יש קצר בבית והחשמל קופץ'
-   :'Example: a short at home, the breaker keeps tripping')
+   ?'תיאור קצר (לא חובה) — לדוגמה: יש קצר בבית והחשמל קופץ'
+   :'Short description (optional) — e.g. a short at home')
  +'" aria-label="'+(S.lang==='he'?'תיאור קצר של הצורך':'Short description of your need')
  +'" oninput="noteInput(this)">'+esc(S.queryNote||'')+'</textarea>'
+ +'<button type="button" class="attachbtn" onclick="document.getElementById(\'attach-input\').click()" aria-label="'+(S.lang==='he'?'צירוף קובץ':'Attach a file')+'">'+dsIcon('clip')+(S.lang==='he'?'קובץ':'File')+'</button>'
+ +'<button type="button" id="qnote-clear" class="noteclear" onclick="clearQueryNote()" style="display:'
+ +(S.queryNote?'':'none')+'">✕ '+(S.lang==='he'?'נקה':'Clear')+'</button></div>'
+ +'<input class="srfile" id="attach-input" type="file" accept="image/*,.pdf,.doc,.docx" tabindex="-1" aria-hidden="true" onchange="attachFile(this)">'
  +'<p class="notehint" id="qnote-hint">'+esc(noteHintText())+'</p></div>'
  +(S.attachName?'<p class="small">📎 '+esc(S.attachName)+' ('+Math.max(1,Math.round(S.attachSize/1024))+'KB) — '+t('attachNote')
    +' <button type="button" class="chip" onclick="removeAttach()">✕ '+(S.lang==='he'?'הסר קובץ':'Remove file')+'</button></p>'
@@ -6049,29 +6595,89 @@ function viewMap(){
  +(hasSearch()?relatedSuggestionsHtml():'');
 }
 function customerAreaHtml(active){var he=S.lang==='he';
- return '<nav class="areanav" aria-label="'+(he?'אזור לקוח':'Customer area')+'">'
- +'<button class="'+(active==='orders'?'on':'')+'" onclick="S.mode=\'app\';setView(\'bookings\')"><span class="ic">📅</span>'+(he?'ההזמנות שלי':'My orders')+'</button>'
- +'<button class="'+(active==='requests'?'on':'')+'" onclick="S.mode=\'app\';setView(\'bookings\');setTimeout(function(){var el=document.getElementById(\'my-requests\');if(el)el.scrollIntoView({behavior:\'smooth\'})},60)"><span class="ic">🚨</span>'+(he?'הבקשות שלי':'My requests')+'</button>'
- +'<button class="'+(active==='account'?'on':'')+'" onclick="S.mode=\'app\';setView(\'profile\')"><span class="ic">👤</span>'+(he?'החשבון שלי':'My account')+'</button></nav>'}
-function viewBookings(){
- var sts=['All','Pending','Confirmed','InProgress','Completed','Cancelled','Rejected','Refunded'];
+ /* v82: orders/account entries live only in the bottom nav — this
+    row keeps just the unique urgent-requests entry, no duplicates.
+    v83: the active mark follows the tab actually opened (S.custTab):
+    tapping My requests marks My requests, not My orders. */
+ /* v84: one compact pill in the screen header instead of a big
+    full-width nav row — bottom nav stays the only main navigation */
+ return '<button type="button" class="ordreq'+(active==='requests'?' on':'')+'"'
+ +(active==='requests'?' aria-current="page"':'')
+ +' onclick="openMyRequests()">🚨 '+(he?'הבקשות שלי':'My requests')+'</button>'}
+function openMyRequests(){
+ if(S.gate==='guest'&&isGuest()){requireAuth({type:'view',id:'bookings'});return}
+ if(S.gate!=='open')return;
+ S.custTab='requests';S.mode='app';S.view='bookings';render();
+ setTimeout(function(){var el=document.getElementById('my-requests');
+  if(el)el.scrollIntoView({behavior:'smooth'})},60)}
+/* v83: one filter button for every order status. The sheet keeps
+   all eight choices (All + 7 statuses) with live counts; nothing
+   was removed, the eight-pill row just became one compact control. */
+var BOOK_STS=['All','Pending','Confirmed','InProgress','Completed','Cancelled','Rejected','Refunded'];
+function bookStatusLabel(s){return s==='All'?t('all'):t(s)}
+function bookCount(s){return s==='All'?S.requests.length
+ :S.requests.filter(function(r){return r.status===s}).length}
+function bookFilterSheetHtml(){var he=S.lang==='he';
+ var dots={All:'var(--ink)',Pending:'var(--amber)',Confirmed:'var(--brand)',
+  InProgress:'var(--brand2)',Completed:'var(--brand)',Cancelled:'var(--red)',
+  Rejected:'var(--red)',Refunded:'var(--mut)'};
+ return '<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">'
+ +'<div class="row spread"><h2 style="margin:0">'
+ +(he?'סינון לפי סטטוס':'Filter by status')+'</h2>'
+ +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
+ +'<div class="statlist">'+BOOK_STS.map(function(s){
+   var on=S.bookFilter===s;
+   return '<button type="button" class="statrow'+(on?' on':'')+'"'
+   +(on?' aria-current="true"':'')
+   +' onclick="setBookFilter(\''+s+'\')">'
+   +'<span class="stdot" style="background:'+dots[s]+'"></span>'
+   +'<span class="stname">'+bookStatusLabel(s)+'</span>'
+   +'<span class="stcount">'+bookCount(s)+'</span>'
+   +'<span class="stcheck">'+(on?'✓':'')+'</span></button>'}).join('')
+ +'</div></div></div>'}
+function openBookFilter(){
+ document.getElementById('modal').innerHTML=bookFilterSheetHtml()}
+function setBookFilter(s){S.bookFilter=s;closeModal();render()}
+function viewBookings(){var he=S.lang==='he';
  var list=S.requests.filter(function(r){return S.bookFilter==='All'||r.status===S.bookFilter});
- var html=customerAreaHtml('orders')+'<div id="my-requests">'+urgentCustomerHtml()+'</div>'
- +'<h2 class="sec" style="margin-top:0">📅 '+t('bookTitle')+'</h2>'
- +'<div class="subnav">'+sts.map(function(s){var n=s==='All'?S.requests.length
-   :S.requests.filter(function(r){return r.status===s}).length;
-   return '<button class="'+(S.bookFilter===s?'on':'')
-   +'" onclick="S.bookFilter=\''+s+'\';render()">'+t(s)+(n?' ('+n+')':'')+'</button>'}).join('')+'</div>'
- +(S.backend.token?'<p><button class="btn soft sm" onclick="pullSoon();toast(\''+(S.lang==='he'?'מרענן סטטוס מהשרת…':'Refreshing status from server…')+'\')">↻ '+(S.lang==='he'?'רענן סטטוס מהשרת':'Refresh status')+'</button></p>':'');
- if(!list.length)html+='<div class="card empty"><div class="big">📅</div>'+t('noBookings')+'</div>';
- html+='<div class="grid grid2">'+list.map(function(r){
+ var html='<div id="my-requests">'+urgentCustomerHtml()+'</div>'
+ +'<div class="ordhead"><h2 class="ordtitle">'+t('bookTitle')+'</h2>'
+ +(S.requests.length?'<span class="ordcount">'+S.requests.length+'</span>':'')
+ +customerAreaHtml(S.custTab==='requests'?'requests':'orders')+'</div>'
+ +'<div class="ordbar"><button type="button" class="ordfilter'
+ +(S.bookFilter!=='All'?' active':'')+'" onclick="openBookFilter()" aria-haspopup="dialog">'
+ +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
+ +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
+ +'<span class="ofmain"><small>'+(he?'סינון לפי סטטוס':'Filter by status')+'</small>'
+ +'<b>'+bookStatusLabel(S.bookFilter)+' · '+bookCount(S.bookFilter)+'</b></span>'
+ +'<span class="ofchev" aria-hidden="true">▾</span></button>'
+ +(S.backend.token?'<button type="button" class="ordrefresh"'
+   +' aria-label="'+(he?'רענן סטטוס מהשרת':'Refresh status from server')+'"'
+   +' title="'+(he?'רענן סטטוס מהשרת':'Refresh status from server')+'"'
+   +' onclick="pullSoon();toast(\''+(he?'מרענן סטטוס מהשרת…':'Refreshing status from server…')+'\')">'
+   +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
+   +' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+   +'<path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg></button>':'')
+ +'</div>';
+ if(!S.requests.length)html+='<div class="card empty">'+t('noBookings')+'</div>';
+ else if(!list.length)html+='<div class="card empty">'
+  +(he?'אין הזמנות בסטטוס ״':'No orders with status “')
+  +bookStatusLabel(S.bookFilter)+(he?'״.':'”.')
+  +'<p style="margin:14px 0 0"><button type="button" class="btn soft"'
+  +' onclick="setBookFilter(\'All\')">'
+  +(he?'הצג את כל ההזמנות':'Show all orders')+'</button></p></div>';
+ html+='<div class="ordlist">'+list.map(function(r){
   var p=prov(r.providerId),s=svc(r.serviceId),sl=slot(r.slotId);
   var reviewable=r.status==='Completed'&&!r.reviewed;
-  return '<article class="card"><div class="row spread"><b>'+esc(p?p.name:'')+'</b>'+statusBadge(r.status)+'</div>'
-  +'<div class="mut">'+esc(s?s.name:'')+' · '+esc(sl?sl.date+' '+sl.time:'')+(r.price?' · ₪'+r.price:'')+'</div>'
-  +'<div class="small mut">'+t('reqCode')+': '+esc(r.code)+' · '+esc(r.created)+'</div>'
-  +(r.status==='Pending'?'<p><span class="badge demo">'+(S.lang==='he'?'ממתינה לאישור העסק — זו עדיין לא הזמנה מאושרת':'Awaiting business approval — not a confirmed booking yet')+'</span></p>':'')
-  +(r.status==='Confirmed'?'<p><span class="badge">'+(S.lang==='he'?'✓ אישור הזמנה מהעסק':'✓ Booking confirmed by the business')+'</span></p>':'')
+  var meta=[esc(s?s.name:''),esc(sl?sl.date+' · '+sl.time:'')]
+   .filter(function(x){return x}).join(' · ');
+  return '<article class="card ordcard"><div class="ordtop"><b>'+esc(p?p.name:'')+'</b>'
+  +statusBadge(r.status)+'</div>'
+  +(meta||r.price?'<div class="ordmeta">'+meta
+    +(r.price?(meta?' · ':'')+'<span class="ordprice">₪'+r.price+'</span>':'')+'</div>':'')
+  +'<div class="ordcode">'+t('reqCode')+' '+esc(r.code)+' · '+esc(r.created)+'</div>'
+  +(r.status==='Pending'?'<p class="ordnote">'+(S.lang==='he'?'ממתינה לאישור העסק — זו עדיין לא הזמנה מאושרת.':'Awaiting business approval — not a confirmed booking yet.')+'</p>':'')
+  +(r.status==='Confirmed'?'<p class="ordnote">✓ '+(S.lang==='he'?'ההזמנה אושרה על ידי העסק.':'Booking confirmed by the business.')+'</p>':'')
   +((r.deliveryMode||r.kind||r.location)?'<div class="small mut">'+esc(requestModeLabel(r))
     +(r.location?' · 📍 '+esc(r.location):'')+(r.qty&&r.qty>1?' · × '+r.qty:'')+'</div>':'')
   +reqDescHtml(r)
@@ -6091,13 +6697,14 @@ function viewBookings(){
   +(r.altSlotId&&slot(r.altSlotId)?'<p><span class="badge demo">'+t('altProposed')+': '+esc(slot(r.altSlotId).date+' '+slot(r.altSlotId).time)+'</span></p>'
     +'<div class="row"><button class="btn" onclick="acceptAlt(\''+r.id+'\')">'+t('acceptAlt')+'</button>'
     +'<button class="btn soft" onclick="declineAlt(\''+r.id+'\')">'+t('declineAlt')+'</button></div>':'')
-  +((r.history&&r.history.length)?'<details class="morebox" style="margin:8px 0 0"><summary>'+t('history')+'</summary><div class="small mut">'+r.history.map(function(h){return esc(h.time)+' '+esc(T[S.lang][h.status]||h.status)}).join(' ← ')+'</div></details>':'')
-  +'<div class="row" style="margin-top:8px">'
-  +(p&&p.ownerId==='local-user'&&r.status==='Pending'?'<button class="btn" onclick="S.mode=\'biz\';S.activeBiz=\''+p.id+'\';S.bizView=\'req\';S.reqTab=\'pending\';render()">'
-    +(S.lang==='he'?'אישור / דחייה בעסקים':'Approve / reject in Business')+'</button>':'')
-  +(['Pending','Confirmed'].indexOf(r.status)>-1?'<button class="btn danger" onclick="setReqStatus(\''+r.id+'\',\'Cancelled\',\'customer\')">'+t('cancel')+'</button>':'')
-  +(reviewable?'<button class="btn soft" onclick="openReview(\''+r.id+'\')">'+t('leaveReview')+'</button>':'')
-  +'</div></article>'}).join('')+'</div>';
+  +((r.history&&r.history.length)?'<details class="morebox"><summary>'+t('history')+'</summary><div class="small mut">'+r.history.map(function(h){return esc(h.time)+' '+esc(T[S.lang][h.status]||h.status)}).join(' ← ')+'</div></details>':'')
+  +(function(){var acts=''
+    +(p&&p.ownerId==='local-user'&&r.status==='Pending'?'<button class="btn" onclick="S.mode=\'biz\';S.activeBiz=\''+p.id+'\';S.bizView=\'req\';S.reqTab=\'pending\';render()">'
+      +(S.lang==='he'?'אישור / דחייה בעסקים':'Approve / reject in Business')+'</button>':'')
+    +(['Pending','Confirmed'].indexOf(r.status)>-1?'<button class="btn danger" onclick="setReqStatus(\''+r.id+'\',\'Cancelled\',\'customer\')">'+t('cancel')+'</button>':'')
+    +(reviewable?'<button class="btn soft" onclick="openReview(\''+r.id+'\')">'+t('leaveReview')+'</button>':'');
+    return acts?'<div class="ordactions">'+acts+'</div>':''})()
+  +'</article>'}).join('')+'</div>';
  return html+customerOrdersHtml();
 }
 function openReview(reqId){
@@ -6151,14 +6758,15 @@ function acctRowHtml(id,icon,title,sub){
  var open=S.acctOpen===id;
  return '<button type="button" class="acctrow'+(open?' open':'')
   +'" aria-expanded="'+open+'" onclick="toggleAcct(\''+id+'\')">'
-  +'<span class="aic" aria-hidden="true">'+icon+'</span>'
+  +'<span class="aic" aria-hidden="true">'
+  +dsIcon(id==='addresses'?'house':id==='more'?'gear':'user')+'</span>'
   +'<span class="amain"><b>'+title+'</b>'
   +(sub?'<small dir="auto">'+esc(sub)+'</small>':'')+'</span>'
   +'<span class="achev" aria-hidden="true">›</span></button>'}
 function acctLangRowHtml(he){
  return '<button type="button" class="acctrow" onclick="toggleLang()" aria-label="'
   +(he?'שפה — מעבר לאנגלית':'Language — switch to Hebrew')+'">'
-  +'<span class="aic" aria-hidden="true">🌐</span>'
+  +'<span class="aic" aria-hidden="true">'+dsIcon('globe')+'</span>'
   +'<span class="amain"><b>'+t('lang')+'</b><small>'+(he?'עברית':'English')+'</small></span>'
   +'<span class="aval">'+(he?'EN':'עב')+'</span></button>'}
 function acctAddressesHtml(he){
@@ -6196,9 +6804,7 @@ function acctMoreHtml(he){
  +' onchange="S.prefs.loc=this.checked"> '+t('prefLoc')+'</label>'
  +'<label class="switch"><input type="checkbox" '+(S.prefs.save?'checked':'')
  +' onchange="S.prefs.save=this.checked"> '+t('prefSave')+'</label>'
- +(S.backend.token?'<div class="row" style="margin-top:14px">'
-   +'<button type="button" class="btn soft" onclick="setMode(\'biz\')">🏢 '+t('biz')+'</button>'
-   +'<button type="button" class="btn soft" onclick="setMode(\'sys\')">⚙️ '+t('sys')+'</button></div>':'')
+ /* v82: business/system entries live only in the top segment */
  +'<details class="morebox" style="margin:14px 0 0"><summary>💾 '+t('persistT')+'</summary>'
  +'<section class="card"><p class="mut">'+t('persistNote')+'</p>'
  +(ON_BACKEND.connected&&S.backend.status==='connected'
@@ -6229,8 +6835,7 @@ function viewProfile(){
  var b=S.backend;
  var identity=b.profileName||(b.user&&b.user.email)
   ||((b.user&&b.user.phone)?'+'+b.user.phone:'');
- return customerAreaHtml('account')
- +'<div class="acctwrap"><h2 class="sec" style="margin-top:0">👤 '
+ return '<div class="acctwrap"><h2 class="sec" style="margin-top:0">'
  +(he?'החשבון שלי':'My account')+'</h2><div class="acctlist">'
  +acctRowHtml('personal','👤',he?'פרטים אישיים':'Personal details',identity)
  +(S.acctOpen==='personal'?'<div class="acctpanel">'+authCardHtml()+'</div>':'')
@@ -6347,6 +6952,47 @@ function addAddr(ev){ev.preventDefault();S.addresses.push(document.getElementByI
  audit('customer','Address saved','');toast(t('saved'));render();return false}
 
 /* ---------- business views ---------- */
+function bizSectionLabel(he){
+ if(S.bizView==='req')return S.reqTab==='approved'
+  ?(he?'הזמנות':'Orders'):(he?'בקשות חדשות':'New requests');
+ var map={svc:he?'השירותים שלי':'My services',
+  plans:he?'המנוי שלי':'My subscription'};
+ if(map[S.bizView])return map[S.bizView];
+ var items=[['dash','bizDash'],['reg','bizReg'],['avail','bizAvail'],
+  ['staff','bizStaff'],['ads','bizAds'],['ai','bizAI'],
+  ['connect','bizConnect'],['fin','bizFin'],['trust','bizTrust']];
+ for(var i=0;i<items.length;i++)
+  if(items[i][0]===S.bizView)return t(items[i][1]);
+ return he?'בקשות חדשות':'New requests'}
+function setBizSection(view,tab){S.bizView=view;
+ if(tab)S.reqTab=tab;closeModal();render()}
+function bizMenuSheetHtml(){var he=S.lang==='he';
+ var pending=myBiz()?bizReqCounts(myBiz()).pending+urgentBizCount(myBiz()):0;
+ var rows=[['req','pending','📥',he?'בקשות חדשות':'New requests',pending],
+  ['req','approved','📅',he?'הזמנות':'Orders',0],
+  ['svc','','🛠️',he?'השירותים שלי':'My services',0],
+  ['plans','','💎',he?'המנוי שלי':'My subscription',0],
+  ['dash','','',t('bizDash'),0],['reg','','',t('bizReg'),0],
+  ['avail','','',t('bizAvail'),0],['staff','','',t('bizStaff'),0],
+  ['ads','','',t('bizAds'),0],['ai','','',t('bizAI'),0],
+  ['connect','','',t('bizConnect'),0],['fin','','',t('bizFin'),0],
+  ['trust','','',t('bizTrust'),0]];
+ return '<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">'
+ +'<div class="row spread"><h2 style="margin:0">'
+ +(he?'אזור עסק':'Business area')+'</h2>'
+ +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
+ +'<div class="statlist">'+rows.map(function(r){
+   var on=S.bizView===r[0]&&(!r[1]||S.reqTab===r[1]
+     ||(r[1]==='pending'&&S.reqTab!=='approved'));
+   return '<button type="button" class="statrow'+(on?' on':'')+'"'
+   +(on?' aria-current="page"':'')
+   +' onclick="setBizSection(\''+r[0]+'\',\''+r[1]+'\')">'
+   +'<span class="stname">'+(r[2]?r[2]+' ':'')+esc(r[3])+'</span>'
+   +(r[4]?'<span class="stcount">'+r[4]+'</span>':'')
+   +'<span class="stcheck">'+(on?'✓':'')+'</span></button>'}).join('')
+ +'</div></div></div>'}
+function openBizMenu(){
+ document.getElementById('modal').innerHTML=bizMenuSheetHtml()}
 function bizNav(){
  var items=[['dash','bizDash'],['reg','bizReg'],['svc','bizSvc'],['avail','bizAvail'],['staff','bizStaff'],
   ['req','bizReq'],['ads','bizAds'],['ai','bizAI'],['connect','bizConnect'],['fin','bizFin'],['trust','bizTrust'],['plans','bizPlans']];
@@ -6374,22 +7020,20 @@ function bizNav(){
    +(he?'התחבר לחשבון העסק':'Sign in to business account')+'</button>'
    +'<button type="button" class="btn soft" onclick="goBizAuth(\'signup\')">🏢 '
    +(he?'פתח חשבון עסק חדש':'Open a new business account')+'</button></div></div>';
- var moreItems=items.filter(function(i){return ['req','svc','plans'].indexOf(i[0])<0});
- function navBtn(i){return '<button class="'+(S.bizView===i[0]?'on':'')
-   +'" onclick="S.bizView=\''+i[0]+'\';render()">'+t(i[1])+(i[0]==='req'&&pending?' ('+pending+')':'')+'</button>'}
- return '<h2 class="sec" style="margin-top:0">🏢 '+(he?'אזור עסק':'Business area')+'</h2>'
+ return '<h2 class="sec" style="margin-top:0">'+(he?'אזור עסק':'Business area')+'</h2>'
  +account
  +(S.providers.length>1?'<div class="slimbar"><b>'+t('selectBiz')+':</b>'
    +'<select style="width:auto;flex:1" onchange="S.activeBiz=this.value;render()">'
    +S.providers.map(function(p){return '<option value="'+p.id+'"'+(S.activeBiz===p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select></div>':'')
- +'<nav class="areanav biz" aria-label="'+(he?'אזור עסק':'Business area')+'">'
- +'<button class="'+(S.bizView==='req'&&S.reqTab!=='approved'?'on':'')+'" onclick="S.bizView=\'req\';S.reqTab=\'pending\';render()"><span class="ic">📥</span>'+(he?'בקשות חדשות':'New requests')+(pending?' ('+pending+')':'')+'</button>'
- +'<button class="'+(S.bizView==='req'&&S.reqTab==='approved'?'on':'')+'" onclick="S.bizView=\'req\';S.reqTab=\'approved\';render()"><span class="ic">📅</span>'+(he?'הזמנות':'Orders')+'</button>'
- +'<button class="'+(S.bizView==='svc'?'on':'')+'" onclick="S.bizView=\'svc\';render()"><span class="ic">🛠️</span>'+(he?'השירותים שלי':'My services')+'</button>'
- +'<button class="'+(S.bizView==='plans'?'on':'')+'" onclick="S.bizView=\'plans\';render()"><span class="ic">💎</span>'+(he?'המנוי שלי':'My subscription')+'</button></nav>'
- +'<details class="morebox"'+(moreItems.some(function(i){return S.bizView===i[0]})?' open':'')
- +'><summary>'+(he?'עוד ניהול':'More management')+'</summary><div class="subnav" style="margin:8px 0 4px">'
- +moreItems.map(navBtn).join('')+'</div></details>';
+ /* v85: one button carries the whole business menu (main sections
+    + more management) in a sheet; every section kept */
+ +'<div class="ordbar"><button type="button" class="ordfilter"'
+ +' onclick="openBizMenu()" aria-haspopup="dialog">'
+ +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
+ +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
+ +'<span class="ofmain"><small>'+(he?'אזור עסק':'Business area')+'</small>'
+ +'<b>'+esc(bizSectionLabel(he))+(pending?' · '+pending+' '+(he?'בקשות חדשות':'new requests'):'')+'</b></span>'
+ +'<span class="ofchev" aria-hidden="true">▾</span></button></div>';
 }
 function myBiz(){return prov(S.activeBiz)}
 function firstBizChecklist(p){ /* honest end-to-end state from real server
@@ -7806,12 +8450,15 @@ function openUrgent(){if(!requireAuth({type:'urgent',id:''}))return;
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+(he?'סגור':'Close')+'">✕</button></div>'
  +'<div id="urg-err"></div>'
  +'<form onsubmit="return submitUrgent(event)">'
- /* 1 — pro */
- +'<div class="urgsec"><label for="urg-pro">'+(he?'בעל מקצוע':'Pro')+'</label>'
+ /* v86 urgent, very simple: what you need + short description +
+    send. No duplicate labels; GPS is automatic, manual location
+    fields stay in the form hidden for submit/fallback only. */
+ +'<div class="urgsec">'
  +'<div class="procombo">'
  +'<input type="text" id="urg-pro" dir="auto" autocomplete="off" role="combobox"'
  +' aria-expanded="false" aria-controls="urg-pro-list"'
- +' placeholder="'+(he?'חפש בעל מקצוע…':'Search for a pro…')+'"'
+ +' aria-label="'+(he?'מה אתה צריך? בעל מקצוע':'What do you need? Pro')+'"'
+ +' placeholder="'+(he?'מה אתה צריך? חפש בעל מקצוע…':'What do you need? Search for a pro…')+'"'
  +' value="'+esc(wantedCat?cat(wantedCat)[S.lang]:'')+'"'
  +' oninput="urgentProInput(this)" onfocus="urgentProOpen()"'
  +' onkeydown="urgentProKey(event)">'
@@ -7822,30 +8469,24 @@ function openUrgent(){if(!requireAuth({type:'urgent',id:''}))return;
  +'<input type="hidden" id="urg-cat" value="'+esc(wantedCat)+'">'
  +'</div>'
  +'<div id="urg-pro-list" class="prolist" role="listbox" hidden></div></div>'
- /* 2 — problem description */
- +'<div class="urgsec"><label for="urg-desc">'+(he?'תיאור הבעיה':'Problem description')+'</label>'
+ +'<div class="urgsec">'
  +'<textarea id="urg-desc" dir="auto" maxlength="'+DESC_MAX+'" rows="2"'
+ +' aria-label="'+(he?'תיאור קצר':'Short description')+'"'
  +' oninput="descCount(\'urg-desc\')" placeholder="'
- +(he?'מה קרה? כתוב בקצרה…':'What happened? Write briefly…')+'">'
+ +(he?'תיאור קצר — מה קרה?':'Short description — what happened?')+'">'
  +esc(descVal)+'</textarea>'
- +'<div class="urgchips" role="group" aria-label="'+(he?'הצעות':'Suggestions')+'">'
- +DESC_EXAMPLES[he?'he':'en'].slice(0,3).map(function(x){
-   return '<button type="button" onclick="descPick(\'urg-desc\',this)">'+esc(x)+'</button>'}).join('')
- +'</div>'
  +'<div class="urgdescrow">'
  +'<label class="btn soft sm filelabel urgattach">📎 '+(he?'צרף תמונה':'Attach photo')
- +'<input type="file" id="urg-photo" accept="image/*,video/*" onchange="urgentPhoto(this)"></label>'
- +'<span class="desccount" id="urg-desc-count">'+descVal.length+'/'+DESC_MAX+'</span></div>'
+ +'<input type="file" id="urg-photo" accept="image/*,video/*" onchange="urgentPhoto(this)"></label></div>'
  +'<div id="urg-photo-prev"></div></div>'
- /* 3 — location: automatic GPS, change city/address */
- +'<div class="urgsec"><label for="urg-address">'+(he?'מיקום':'Location')+'</label>'
- +'<div class="urglocrow"><span id="urg-loc">'+esc(urgentDraft.label)+'</span>'
- +'<button type="button" class="btn soft sm" onclick="urgentGps()">📍 GPS</button></div>'
+ +'<div class="urgsec"><div class="urglocrow">'
+ +'<span id="urg-loc" class="small mut">'+esc(urgentDraft.label)+'</span></div>'
+ +'<div hidden aria-hidden="true">'
  +addrFieldHtml('urg-address',he?'עיר או כתובת…':'City or address…')
  +'<select id="urg-city" aria-label="'+(he?'עיר':'City')+'" onchange="urgentCity(this.value)">'
  +CITIES.map(function(x){return '<option value="'+x.id+'"'
    +(urgentDraft.cityId===x.id?' selected':'')+'>'+esc(x[S.lang])+'</option>'}).join('')
- +'</select></div>'
+ +'</select></div></div>'
  /* 4 — send */
  +'<button class="btn danger urgsubmit" id="urg-submit">'
  +(he?'שלח בקשה עכשיו':'Send request now')+'</button>'
@@ -9350,7 +9991,8 @@ function authCardHtml(){
     +'</p>'+progHtml(50):'')
  +'<h2>'+title+'</h2>'
  +'<p class="sub">'+(sms?(he?'קוד בן 6 ספרות לטלפון.':'A 6-digit code to your phone.')
-   :signup?(he?'שם, דוא״ל וסיסמה.':'Name, email and password.')
+   :signup?(he?'רק שם, דוא״ל וסיסמה — מתחילים מיד, השאר בהגדרות.'
+             :'Only name, email and password — start now, the rest is in Settings.')
           :(he?'דוא״ל וסיסמה.':'Email and password.'))+'</p>'
  +(sms?authMethodChoicesHtml(he,false)+smsLoginHtml(he,false)+errHtml
    +(biz?'':'<details class="more authmore"><summary>'
@@ -9366,10 +10008,7 @@ function authCardHtml(){
  +'<label for="au-pass">'+(he?'סיסמה':'Password')+'</label>'
  +'<input type="password" id="au-pass" required dir="ltr" minlength="6" autocomplete="'
  +(signup?'new-password':'current-password')+'">'
- +(signup&&!biz?'<details class="more"><summary>'
-   +(he?'טלפון (לא חובה)':'Phone (optional)')+'</summary>'
-   +'<label for="au-phone">'+(he?'מספר טלפון':'Phone number')+'</label>'
-   +'<input type="tel" id="au-phone" autocomplete="tel" inputmode="tel"></details>':'')
+ +'' /* v80: phone and every non-essential detail live in Settings */
  +errHtml
  +'<button class="btn bigbtn" id="au-submit" '+(S.authBusy?'disabled':'')+'>'
  +(S.authBusy?(he?'רגע…':'One moment…')
@@ -10201,16 +10840,15 @@ function runSelfTests(){
    &&bizNav().indexOf('switchToBizAccount()')>-1&&!isBizAccount());
   S.backend.token='';S.backend.user=null;S.backend.role='guest';S.backend.accountType=null;
   S.authMode='signup';
-  check('הרשמת לקוח: שם מלא, דוא״ל, סיסמה — טלפון לא חובה, כפתור יצירת חשבון',
+  check('הרשמת לקוח: שם מלא, דוא״ל, סיסמה בלבד — השאר בהגדרות, כפתור יצירת חשבון',
    authHtml.indexOf('הרשמה כלקוח')>-1&&authHtml.indexOf('setAuthIntent')<0
    &&authHtml.indexOf('חזרה להרשמה')>-1
    &&authHtml.indexOf('חשבון חדש')<0&&authHtml.indexOf('יש לי חשבון')<0
    &&authHtml.indexOf('id="au-name" required')>-1
    &&authHtml.indexOf('id="au-email" required')>-1
    &&authHtml.indexOf('id="au-pass" required')>-1
-   &&authHtml.indexOf('id="au-phone" autocomplete')>-1
-   &&authHtml.indexOf('id="au-phone" required')<0
-   &&authHtml.indexOf('לא חובה')>-1
+   &&authHtml.indexOf('au-phone')<0
+   &&authHtml.indexOf('השאר בהגדרות')>-1
    &&authHtml.indexOf('>יצירת חשבון</button>')>-1
    &&authHtml.indexOf('מסך הבית')>-1);
   S.authIntent='business';
@@ -12108,7 +12746,8 @@ function runSelfTests(){
    &&document.getElementById('hero').innerHTML.indexOf('מה אתה צריך?')>-1
    &&document.getElementById('main').innerHTML.indexOf('<h2>הרשמה</h2>')<0
    &&document.getElementById('main').innerHTML.indexOf('בעלי מקצוע')>-1
-   &&document.getElementById('topactions').innerHTML.indexOf('goWelcome()')>-1);
+   &&document.getElementById('topactions').innerHTML.indexOf('goWelcome()')<0
+   &&document.getElementById('bottomnav').innerHTML.indexOf('החשבון שלי')>-1);
   goWelcome();
   var v37welcome=S.gate==='welcome'
    &&document.getElementById('main').innerHTML.indexOf('ברוכים הבאים')>-1
@@ -12362,10 +13001,15 @@ function runSelfTests(){
   &&v41urg.indexOf('urg-phone')<0&&v41urg.indexOf('urg-radius')<0
   &&v41urg.indexOf('urg-pro-count')<0
   &&v41urg.indexOf('פרטים נוספים')<0);
- check('v48 תיאור עד 500 עם הצעות ותמונה, מיקום GPS + עיר/כתובת, נתונים נשמרים',
+ check('v86 דחוף פשוט מאוד: מה צריך + תיאור קצר + שלח, GPS אוטומטי בלי שדות ידניים גלויים',
   document.getElementById('urg-desc').getAttribute('maxlength')==='500'
-  &&v41urg.indexOf('urgchips')>-1&&!!document.getElementById('urg-photo')
-  &&v41urg.indexOf('urgentGps()')>-1&&!!document.getElementById('urg-city')
+  &&v41urg.indexOf('urgchips')<0&&!!document.getElementById('urg-photo')
+  &&v41urg.indexOf('מה אתה צריך? חפש בעל מקצוע')>-1
+  &&v41urg.indexOf('תיאור קצר — מה קרה?')>-1
+  &&v41urg.indexOf('<label for="urg-pro">')<0
+  &&v41urg.indexOf('<label for="urg-desc">')<0
+  &&v41urg.indexOf('<div hidden aria-hidden="true">')>-1
+  &&!!document.getElementById('urg-city')
   &&!!document.getElementById('urg-loc')
   &&v48vals.customer==='לקוח בדיקה'&&v48vals.phone==='050-9'
   &&v48vals.notes==='קומה 2'&&v48vals.radiusKm===5
@@ -12387,16 +13031,36 @@ function runSelfTests(){
   &&v41more.indexOf('בריאות')>-1&&v41more.indexOf('יופי')>-1
   &&v41more.indexOf('משלוחים')>-1
   &&v41more.indexOf("catSearch('phone')")>-1);
- check('v41 אזור לקוח: ההזמנות שלי, הבקשות שלי, החשבון שלי',
+ check('v41/v82 אזור לקוח: הבקשות שלי בלבד בשורה, הזמנות/חשבון רק בניווט התחתון',
   viewBookings().indexOf('ההזמנות שלי')>-1&&viewBookings().indexOf('הבקשות שלי')>-1
-  &&viewBookings().indexOf('החשבון שלי')>-1&&viewProfile().indexOf('החשבון שלי')>-1);
- var v41biz=bizNav();
- check('v41 אזור עסק: בקשות חדשות, הזמנות, השירותים שלי, המנוי שלי + עוד ניהול',
-  v41biz.indexOf('בקשות חדשות')>-1&&v41biz.indexOf('השירותים שלי')>-1
-  &&v41biz.indexOf('המנוי שלי')>-1&&v41biz.indexOf('עוד ניהול')>-1
-  &&v41biz.indexOf('OPEN NOW BUSINESS')<0
+  &&customerAreaHtml('orders').indexOf('החשבון שלי')<0
+  &&customerAreaHtml('orders').indexOf('ההזמנות שלי')<0
+  &&viewProfile().indexOf('החשבון שלי')>-1);
+ check('v83 הזמנות: כפתור סינון אחד, כל 8 הסטטוסים בגיליון עם ספירות',
+  viewBookings().indexOf('openBookFilter()')>-1
+  &&viewBookings().indexOf('class="subnav"')<0
+  &&['הכול','ממתינה לאישור','אושרה','בביצוע','הושלמה','בוטלה',
+     'נדחתה על ידי העסק','הוחזר כסף']
+    .every(function(x){return bookFilterSheetHtml().indexOf(x)>-1})
+  &&(bookFilterSheetHtml().match(/statrow/g)||[]).length===8);
+ S.custTab='requests';
+ var v83req=viewBookings();S.custTab='orders';
+ check('v83 טאב פעיל: הבקשות שלי מסומן כשנפתח, לא ההזמנות שלי',
+  v83req.indexOf('class="ordreq on" aria-current="page" onclick="openMyRequests()"')>-1
+  &&viewBookings().indexOf('class="ordreq on"')<0
+  &&viewBookings().indexOf('onclick="openMyRequests()"')>-1);
+ check('v84 פישוט: בלי שורת ניווט גדולה בהזמנות, כפתור בקשות קומפקטי אחד',
+  viewBookings().indexOf('areanav')<0
+  &&viewBookings().indexOf('class="ordreq"')>-1
+  &&viewBookings().indexOf('openBookFilter()')>-1);
+ var v41biz=bizNav(),v85bizSheet=bizMenuSheetHtml();
+ check('v85 אזור עסק: כפתור אחד, כל 13 המדורים בגיליון בלי מחיקה',
+  v41biz.indexOf('openBizMenu()')>-1
+  &&(v41biz.match(/areanav/g)||[]).length===0
+  &&['בקשות חדשות','הזמנות','השירותים שלי','המנוי שלי']
+    .every(function(w){return v85bizSheet.indexOf(w)>-1})
   &&['req','dash','svc','ads','reg','avail','staff','ai','connect','fin','trust','plans']
-    .every(function(v){return v41biz.indexOf("S.bizView='"+v+"'")>-1}));
+    .every(function(v){return v85bizSheet.indexOf("setBizSection('"+v+"'")>-1}));
  check('v41 אורח: המשך כאורח ישירות לחיפוש, הרשמה רק לפעולה',
   welcomeHtml().indexOf('המשך כאורח')>-1&&welcomeHtml().indexOf('enterGuest()')>-1);
  /* --- v42 welcome screen: honest providers, no fake sign-in --- */
@@ -12682,11 +13346,11 @@ function runSelfTests(){
   &&v49home.indexOf('>חזרה</button>')>-1
   &&v49home.indexOf('שינוי חיפוש')<0&&v49home.indexOf('mapbtn')<0
   &&v49home.indexOf('OPEN NOW')<0);
- check('v49 סינון: שורה אחת — סינון, מומלץ, מרחק, דירוג, מחיר בלבד',
-  (v49row.match(/fchip/g)||[]).length===5
-  &&['סינון','מומלץ','מרחק','דירוג','מחיר'].every(function(w){
-    return v49row.indexOf(w)>-1})
-  &&v49row.indexOf('זמן הגעה')<0&&v49row.indexOf('activechips')<0);
+ check('v85 סינון תוצאות: כפתור אחד סינון ומיון, כל האפשרויות בחלון',
+  (v49row.match(/<button/g)||[]).length===1
+  &&v49row.indexOf('סינון ומיון')>-1&&v49row.indexOf('מומלץ')>-1
+  &&v49row.indexOf('openFilterSheet()')>-1
+  &&v49row.indexOf('activechips')<0);
  openFilterSheet();
  var v49sheet=document.getElementById('modal').innerHTML;closeModal();
  check('v49 יתר הסינונים בחלון נפרד עם כפתור הצג תוצאות אחד',
@@ -13102,7 +13766,7 @@ function runSelfTests(){
   &&document.getElementById('hero').innerHTML.indexOf('id="q"')>-1
   &&document.getElementById('hero').innerHTML.indexOf('חשמלאי')>-1
   &&document.getElementById('main').innerHTML.indexOf('reshead')<0
-  &&(v56filters.match(/fchip/g)||[]).length===5
+  &&(v56filters.match(/<button/g)||[]).length===1
   &&v56filters.indexOf('openFilterSheet()')>-1);
  S.lang='en';document.documentElement.dir='ltr';S.query='plumber';
  var v56en=resultsHeaderHtml(1,true);
@@ -13207,7 +13871,8 @@ function runSelfTests(){
   S.gate==='guest'
   &&document.getElementById('main').innerHTML.indexOf('ברוכים הבאים')<0
   &&document.getElementById('hero').innerHTML.indexOf('מה אתה צריך?')>-1
-  &&document.getElementById('topactions').innerHTML.indexOf('goWelcome()')>-1);
+  &&document.getElementById('topactions').innerHTML.indexOf('goWelcome()')<0
+  &&document.getElementById('bottomnav').innerHTML.indexOf('החשבון שלי')>-1);
  var v60brain=[['מדביר','pest'],['הדברה','pest'],['יש גוקים בבית','pest'],
   ['נמלים במטבח','pest'],['pest control','pest'],['חשמלאי','electrician'],
   ['קצר חשמלי','electrician'],['לוח חשמל','electrician'],
@@ -13308,9 +13973,10 @@ function runSelfTests(){
   matches:[],notifications:[],messages:{},chatId:null,busy:false,loaded:false};
  S.backend.token='t';S.gate='open';S.mode='app';S.view='match';
  var mHtml=viewMatch();
- check('MATCH: 4 אזורים + מצב PENDING כן (לא נשמר/נשלח)',
-  mHtml.indexOf('מחפש עבודה')>-1&&mHtml.indexOf('מחפש עובדים')>-1
-  &&mHtml.indexOf('שיתופי פעולה')>-1&&mHtml.indexOf('ההודעות שלי')>-1
+ check('v85 MATCH: כפתור אחד, 4 האזורים בגיליון + מצב PENDING כן',
+  mHtml.indexOf('openMatchMenu()')>-1&&mHtml.indexOf('matchtabs')<0
+  &&['מחפש עבודה','מחפש עובדים','שיתופי פעולה','ההודעות שלי']
+    .every(function(w){return matchMenuSheetHtml().indexOf(w)>-1})
   &&mHtml.indexOf('ADDENDUM 19')>-1&&mHtml.indexOf('לא נשמרים')>-1);
  S.view='home';S.query='';S.searchEditing=true;runSearch('',true);
  check('MATCH: כניסה נפרדת בבית, לא בתוצאות החיפוש',
@@ -13325,6 +13991,54 @@ function runSelfTests(){
  S.local.places=[];S.backend.token='';S.backend.user=null;
  S.query='';S.queryNote='';S.searchEditing=false;S.radiusKm=5;
  runSearch('',true);render();
+ /* v81 home categories: three rows, ONE outer scroll container,
+    rows move together, uniform tiles, MATCH below the rows */
+ S.lang='he';document.documentElement.dir='rtl';S.mode='app';S.view='home';
+ S.query='';S.searchEditing=false;runSearch('',true);render();
+ var v81box=document.getElementById('home-pros-row');
+ var v81rows=v81box?[].slice.call(v81box.querySelectorAll('.cat3row')):[];
+ var v81tiles=v81box?[].slice.call(v81box.querySelectorAll('.cattile,.protile')):[];
+ var v81main=document.getElementById('main').innerHTML;
+ var v81before=v81rows.map(function(r){return r.getBoundingClientRect().left});
+ if(v81box)v81box.scrollLeft=-240;
+ var v81shift=v81rows.map(function(r,i){
+  return Math.round(r.getBoundingClientRect().left-v81before[i])});
+ var v81w=v81tiles.length?v81tiles[0].getBoundingClientRect().width:0;
+ var v81h=v81tiles.length?v81tiles[0].getBoundingClientRect().height:0;
+ check('v81 קטגוריות: 3 שורות ב-Container אופקי אחד, נעות יחד, אריחים אחידים, MATCH מתחת',
+  !!v81box&&v81rows.length===3
+  &&getComputedStyle(v81box).overflowX==='auto'
+  &&getComputedStyle(v81box).overflowY==='hidden'
+  &&v81rows.every(function(r){var cs=getComputedStyle(r);
+    return cs.overflowX!=='auto'&&cs.overflowX!=='scroll'})
+  &&v81tiles.length===5+proCatalog().length
+  &&v81shift.length===3&&v81shift[0]!==0
+  &&v81shift[0]===v81shift[1]&&v81shift[1]===v81shift[2]
+  &&v81main.indexOf('cat3scroll')>-1
+  &&v81main.indexOf('cat3scroll')<v81main.indexOf('matchentry')
+  &&v81tiles.every(function(b){var r=b.getBoundingClientRect();
+    return Math.abs(r.width-v81w)<1&&Math.abs(r.height-v81h)<1}));
+ if(v81box)v81box.scrollLeft=0;
+ /* v82 duplicate-navigation audit: account only in bottom nav,
+    no top user icon, bell unchanged, no duplicate nav entries */
+ S.backend.token='';S.gate='guest';S.mode='app';S.view='home';render();
+ var v82guestTop=document.getElementById('topactions').innerHTML;
+ var v82guestBn=document.getElementById('bottomnav').innerHTML;
+ S.backend.token='t';S.gate='open';S.mode='app';S.view='home';render();
+ var v82top=document.getElementById('topactions').innerHTML;
+ var v82bn=document.getElementById('bottomnav').innerHTML;
+ var v82seg=document.getElementById('modeseg').innerHTML;
+ check('v82 בלי כפילות ניווט: חשבון רק בתחתון, בלי אייקון משתמש עליון, פעמון נשמר',
+  v82guestTop.indexOf('goWelcome()')<0
+  &&v82guestBn.split('החשבון שלי').length-1===1
+  &&v82bn.split('החשבון שלי').length-1===1
+  &&v82top.indexOf('openNotifications()')>-1
+  &&v82top.indexOf("setView('profile')")<0
+  &&v82seg.indexOf('>חיפוש<')<0
+  &&v82seg.indexOf('אזור עסק')>-1&&v82seg.indexOf('מערכת')>-1
+  &&customerAreaHtml('orders').indexOf('החשבון שלי')<0
+  &&acctMoreHtml(true).indexOf("setMode('biz')")<0);
+ S.backend.token='';S.gate='guest';S.mode='app';S.view='home';render();
  }catch(e){results.push({name:'שגיאה בבדיקה: '+(e&&e.message),ok:false})}
  S=JSON.parse(snap);pendingReq=null;ON_BACKEND.connected=S.backend.status==='connected'&&ON_BACKEND.connected;
  document.getElementById('modal').innerHTML='';
@@ -14176,7 +14890,7 @@ function matchEntryHtml(){var he=matchHe();
  var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
  return '<section class="matchentry" aria-label="OPEN NOW MATCH">'
  +'<button type="button" class="matchentrybtn" onclick="openMatch()">'
- +'<span class="matchentryic" aria-hidden="true">🤝</span>'
+ +'<span class="matchentryic" aria-hidden="true">'+dsIcon('heart')+'</span>'
  +'<span class="matchentrytxt"><b>OPEN NOW MATCH</b>'
  +'<span>'+(he?'עבודה · עובדים · שיתופי פעולה'
    :'Jobs · Workers · Partnerships')
@@ -14434,22 +15148,48 @@ function matchNotificationsHtml(){var he=matchHe();
     +(n.is_read?'':'● ')+'<b dir="auto">'+esc(n.title||'')+'</b> '
     +'<span dir="auto">'+esc(n.body||'')+'</span></p>'}).join('')+'</div></details>'}
 function matchMarkRead(){matchCall('on_match_mark_notifications_read',{},null)}
+function matchMenuSheetHtml(){var he=matchHe(),tab=S.match.tab||'seeker';
+ var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
+ var tabs=[['seeker','user',he?'מחפש עבודה':'Job seeker'],
+  ['employer','briefcase',he?'מחפש עובדים':'Hiring'],
+  ['collab','heart',he?'שיתופי פעולה':'Partnerships'],
+  ['messages','bell',he?'ההודעות שלי':'My messages']];
+ return '<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">'
+ +'<div class="row spread"><h2 style="margin:0">OPEN NOW MATCH</h2>'
+ +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
+ +'<div class="statlist">'+tabs.map(function(tb){
+   var on=tab===tb[0];
+   return '<button type="button" class="statrow'+(on?' on':'')+'"'
+   +(on?' aria-current="page"':'')
+   +' onclick="setMatchTab(\''+tb[0]+'\')">'
+   +'<span class="stname">'+tb[2]+'</span>'
+   +(tb[0]==='messages'&&unread?'<span class="stcount">'+unread+'</span>':'')
+   +'<span class="stcheck">'+(on?'✓':'')+'</span></button>'}).join('')
+ +'</div></div></div>'}
+function openMatchMenu(){
+ document.getElementById('modal').innerHTML=matchMenuSheetHtml()}
+function setMatchTab(tab){S.match.tab=tab;S.match.chatId=null;
+ closeModal();render()}
 function viewMatch(){var he=matchHe(),tab=S.match.tab||'seeker';
  /* v77 simple: one screen, 4 big buttons, short form, one big action.
     Same tabs, same matchFind kinds, same filters — UI only. The
     "find matches" button appears once a profile/post exists, so each
     screen has exactly one big clear action at a time. */
  var unread=(S.match.notifications||[]).filter(function(n){return !n.is_read}).length;
- var tabs=[['seeker','🧑‍💼',he?'מחפש עבודה':'Job seeker'],
-  ['employer','🏢',he?'מחפש עובדים':'Hiring'],
-  ['collab','🤝',he?'שיתופי פעולה':'Partnerships'],
-  ['messages','💬',he?'ההודעות שלי':'My messages']];
- var html='<div class="matchwrap"><h2 class="sec">🤝 OPEN NOW MATCH</h2>'
- +'<nav class="matchtabs" aria-label="MATCH">'+tabs.map(function(t){
-   return '<button type="button" class="'+(tab===t[0]?'on':'')+'"'
-    +' onclick="S.match.tab=\''+t[0]+'\';S.match.chatId=null;render()">'
-    +'<span class="mic" aria-hidden="true">'+t[1]+'</span><span>'+t[2]
-    +(t[0]==='messages'&&unread?' ('+unread+')':'')+'</span></button>'}).join('')+'</nav>';
+ var tabs=[['seeker','user',he?'מחפש עבודה':'Job seeker'],
+  ['employer','briefcase',he?'מחפש עובדים':'Hiring'],
+  ['collab','heart',he?'שיתופי פעולה':'Partnerships'],
+  ['messages','bell',he?'ההודעות שלי':'My messages']];
+ var cur=tabs.filter(function(t){return t[0]===tab})[0]||tabs[0];
+ /* v85: one button carries the four MATCH areas in a sheet */
+ var html='<div class="matchwrap"><h2 class="sec">OPEN NOW MATCH</h2>'
+ +'<div class="ordbar"><button type="button" class="ordfilter"'
+ +' onclick="openMatchMenu()" aria-haspopup="dialog" aria-label="MATCH">'
+ +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
+ +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
+ +'<span class="ofmain"><small>MATCH</small><b>'+cur[2]
+ +(unread?' · '+unread+' '+(he?'הודעות חדשות':'new messages'):'')
+ +'</b></span><span class="ofchev" aria-hidden="true">▾</span></button></div>';
  if(S.match.server.state==='pending')
   html+='<div class="slimbar"><b>⏳ '+(he
    ?'MATCH ממתין להפעלה בשרת (ADDENDUM 19). עד אז פרופילים, משרות והודעות לא נשמרים ולא נשלחים.'
@@ -14521,6 +15261,8 @@ function setMode(m){if(isGuest()){requireAuth(null);return}
  render();window.scrollTo(0,0)}
 function setView(v){if(S.ac)S.ac.open=false;
  if(v==='home')S.searchEditing=true; /* v51: Home = search page */
+ if(v==='bookings')S.custTab='orders'; /* v83: bottom-nav orders = orders tab;
+    My requests opens via openMyRequests() and keeps its own mark */
  if(S.gate==='guest'&&isGuest()){
   if(v==='home'||v==='map'){S.mode='app';S.view=v;render();window.scrollTo(0,0)}
   else requireAuth({type:'view',id:v});
@@ -14550,10 +15292,15 @@ function renderInner(){
  if(S.ac&&(S.mode!=='app'||S.view!=='home'))S.ac.open=false;
  var nb=document.getElementById('netbar');
  if(nb)nb.innerHTML=!S.online?'<div class="netbar off">⚠ '+t('offline')+'</div>':'';
+ /* v82 duplicate-navigation audit: no two entries to the same
+    action. The top segment keeps only business/system — the old
+    "חיפוש" segment duplicated the bottom "בית" (same search page).
+    Account lives only in the bottom nav ("החשבון שלי"); there is
+    no top user icon. The notifications bell is unchanged. */
  document.getElementById('modeseg').innerHTML=gateOpen
-  ?[['app','app'],['biz','biz'],['sys','sys']].map(function(m){
+  ?[['biz','biz'],['sys','sys']].map(function(m){
    return '<button class="'+(S.mode===m[0]?'on':'')+'" onclick="setMode(\''+m[0]+'\')">'+t(m[1])+'</button>'}).join('')
-  :''; /* v45 guest search page: OPEN NOW + profile only, no duplicates */
+  :'';
  var pend=S.requests.filter(function(r){return offerAwaiting(r)}).length
   ||S.requests.filter(function(r){return r.status==='Pending'}).length;
  pend+=S.urgent.filter(function(u){return u.status==='open'
@@ -14561,24 +15308,28 @@ function renderInner(){
  /* v43 top bar: OPEN NOW once (logo) + notifications + profile */
  var ta=document.getElementById('topactions');
  if(ta){var heT=S.lang==='he',nCount=S.notifications.length+pend;
-  ta.innerHTML=gateOpen
+  /* v80: Settings is permanent and clear in the top bar, every screen */
+  ta.innerHTML='<button type="button" class="settingsbtn" onclick="openSettings()"'
+   +' aria-label="'+(heT?'הגדרות':'Settings')+'">'+dsIcon('gear')
+   +(heT?'הגדרות':'Settings')+'</button>'
+   +(gateOpen
    ?'<button type="button" class="topicon" onclick="openNotifications()" aria-label="'
-    +(heT?'התראות':'Notifications')+(nCount?' ('+nCount+')':'')+'">🔔'
+    +(heT?'התראות':'Notifications')+(nCount?' ('+nCount+')':'')+'">'+dsIcon('bell')
     +(nCount?'<span class="nbadge">'+nCount+'</span>':'')+'</button>'
-    +'<button type="button" class="topicon" onclick="S.mode=\'app\';setView(\'profile\')"'
-    +' aria-label="'+(heT?'הפרופיל שלי':'My profile')+'">👤</button>'
-   :gateGuest?'<button type="button" class="topicon" onclick="goWelcome()"'
-    +' aria-label="'+(heT?'כניסה / הרשמה':'Sign in / Register')+'">👤</button>'
-   :''}
+   :'')} /* v82: no top user icon — account entry is bottom-nav only */
  var bn=document.getElementById('bottomnav');
  bn.setAttribute('aria-label',S.lang==='he'?'ניווט ראשי':'Main navigation');
  bn.innerHTML=gateGuest?'<div class="wrap">'
   +'<button type="button" class="'+(S.view==='home'?'on':'')+'" onclick="setView(\'home\')">'
-  +'<span class="ic">🏠</span>'+t('home')+'</button></div>'
+  +'<span class="ic">'+dsIcon('home')+'</span>'+t('home')+'</button>'
+  +'<button type="button" onclick="setView(\'profile\')">'
+  +'<span class="ic">'+dsIcon('user')+'</span>'+t('profile')+'</button></div>'
   :gateOpen?'<div class="wrap">'
-  +[['home','🏠','home'],['bookings','📅','bookings'],['profile','👤','profile']].map(function(n){
-    return '<button type="button" class="'+(S.mode==='app'&&S.view===n[0]?'on':'')+'" onclick="S.mode=\'app\';setView(\''+n[0]+'\')">'
-    +'<span class="ic">'+n[1]+'</span>'+t(n[2])+(n[0]==='bookings'&&pend?' ('+pend+')':'')+'</button>'}).join('')+'</div>':'';
+  +[['home','home','home'],['bookings','calendar','bookings'],['profile','user','profile']].map(function(n){
+    return '<button type="button" class="'+(S.mode==='app'&&S.view===n[0]
+      &&!(n[0]==='bookings'&&S.custTab==='requests')?'on':'')
+      +'" onclick="S.mode=\'app\';setView(\''+n[0]+'\')">'
+    +'<span class="ic">'+dsIcon(n[1])+'</span>'+t(n[2])+(n[0]==='bookings'&&pend?' ('+pend+')':'')+'</button>'}).join('')+'</div>':'';
  if((!gateOpen&&!gateGuest)||S.mode!=='app'||S.view!=='home')document.getElementById('hero').innerHTML='';
  var html='';
  if(S.gate==='checking'||S.gate==='checkfail')html=gateCheckingHtml();
