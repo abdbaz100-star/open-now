@@ -1,21 +1,27 @@
 
 -- =====================================================================
--- ADDENDUM 19 — OPEN NOW MATCH (2026-12-31, v5 focused fix after
--- review of v4) — additive only. NOT deployed; run only on explicit
--- owner approval, ONCE, in the Supabase SQL Editor. v5 supersedes
--- v4 (also never deployed) with ONE change: the early return on a
--- spent hourly quota in on_match_run_for_post is removed, so a
--- spent 60-new-matches-per-hour quota no longer blocks
--- refreshes of existing pending matches — it skips NEW matches only
--- (see HOURLY QUOTA below). Per owner instruction the provenance
--- marker is intentionally UNCHANGED ('OPEN-NOW-ADDENDUM-19-MATCH-v4'
--- in this file and in the rollback), rollback protection is
--- unchanged, and the rollback file needs no compatibility change
--- (no object or signature changed). The 20-action cap per
--- on_match_opportunities() CALL in total across all posts
--- (remaining-budget passing), the per-user match-run lock with
--- atomic hourly quota, and preflight coverage of domain/enum types
--- are unchanged from v4.
+-- ADDENDUM 19 — OPEN NOW MATCH (2026-12-31, v6 focused fix after
+-- review of v5) — additive only. NOT deployed; run only on explicit
+-- owner approval, ONCE, in the Supabase SQL Editor. v6 supersedes
+-- v5 (also never deployed) with ONE change: the 60-new-matches-
+-- per-hour quota is now enforced atomically for EVERY recipient of
+-- a new match, not only for the user operating the match run.
+-- Every new match notifies BOTH parties, so before creating one
+-- the run locks both recipients (blocking advisory locks acquired
+-- in ascending uuid order — see RECIPIENT LOCKS below) and checks
+-- both recipients' hourly counts under those locks; two different
+-- operators running concurrently therefore cannot both create new
+-- matches for the same recipient past 60/hour, and the consistent
+-- lock order prevents deadlock. Per owner instruction the
+-- provenance marker is intentionally UNCHANGED
+-- ('OPEN-NOW-ADDENDUM-19-MATCH-v4' in this file and in the
+-- rollback), rollback protection is unchanged, and the rollback
+-- file needs no compatibility change (no object or signature
+-- changed; still exactly 7 tables + 15 functions). The 20-action
+-- cap per on_match_opportunities() CALL in total across all posts
+-- (remaining-budget passing), pending refreshes continuing after
+-- a spent hourly quota (v5), Remote +15, and preflight coverage
+-- of domain/enum types are unchanged.
 -- Independent matching center: job seekers, employers, partnerships,
 -- mutual-consent contact, private messages, block/report, in-app
 -- notifications.
@@ -50,11 +56,15 @@
 -- * Matching runs are scoped to the requesting user (NO-GO fix 3):
 --   on_match_run_for_post only creates/refreshes pairs the caller is
 --   a party to; repeat runs never re-notify an existing match.
---   Concurrency/quota (v3): a blocking advisory lock keyed by the
---   USER alone (not user+post) serializes all of a caller's runs, so
---   the 60-new-matches-per-hour quota is checked and consumed
---   atomically — parallel runs for different posts cannot both read
---   the same quota headroom. ACTION CAP (v4, final owner definition
+--   Concurrency/quota (v6): a new match notifies BOTH parties, so
+--   the 60-new-matches-per-hour quota is enforced per RECIPIENT:
+--   before any new match is created, both recipients are locked
+--   (blocking advisory locks, ascending uuid order) and both
+--   hourly counts are checked under those locks. Two different
+--   operators running concurrently cannot bypass a shared
+--   recipient's quota, and the consistent lock order prevents
+--   deadlock (see RECIPIENT LOCKS at on_match_run_for_post).
+--   ACTION CAP (v4, final owner definition
 --   2026-12-31): one on_match_opportunities() call performs at most
 --   20 match actions TOTAL across ALL posts it scans — not 20 per
 --   post. It starts with a budget of 20 and passes only the
@@ -313,25 +323,59 @@ $$;
 -- profiles) or the owner of an eligible profile (matching only that
 -- own profile against the post). A caller can never create matches
 -- or notifications between two other users.
--- Controls (v3):
--- * GLOBAL PER-USER LOCK: a blocking transaction advisory lock keyed
---   by the caller alone (not caller+post) serializes every run of
---   that user across all posts. A parallel run waits for the first
---   transaction to commit/roll back, then reads the hourly quota
---   including the first run's committed notifications — the quota
---   check-and-consume is therefore atomic and cannot be bypassed by
---   concurrent runs for different posts. The lock is re-entrant
---   within one transaction, so on_match_opportunities looping over
---   posts and on_match_upsert_post calling this helper are unaffected.
--- * HOURLY QUOTA: at most 60 NEW matches per caller per hour,
---   enforced exactly: a run may create at most (60 - new matches in
---   the last hour) new matches, never overshooting on a partial
---   headroom. Counted via the caller's 'new_match' notifications
---   (exactly one per new match the caller is a party to). When the
---   quota is already spent (v_hourly_left <= 0) the run does NOT
---   return early (v5): it creates no new matches, but refreshes of
---   existing pending matches still proceed, each consuming one
---   action of the budget below.
+-- Controls (v6):
+-- * RECIPIENT LOCKS + PER-RECIPIENT HOURLY QUOTA: every NEW match
+--   creates a 'new_match' notification for BOTH parties (post owner
+--   and profile owner), so the 60-new-matches-per-hour quota must
+--   hold for every recipient, not only for the operator. (v5 locked
+--   only the operator: two different operators could concurrently
+--   create new matches involving the same third recipient and push
+--   that recipient past 60 notifications/hour.) Invariant in v6: a
+--   'new_match' notification for user U is created only by a
+--   transaction holding U's advisory lock
+--   ('on_match_run_user:<U>'), after checking U's hourly count
+--   under that lock. Any other run that could notify U must first
+--   acquire the same lock and therefore waits until this
+--   transaction commits/rolls back, then re-reads U's count
+--   including this run's committed notifications (READ COMMITTED)
+--   — check-and-consume is atomic per recipient, whoever operates
+--   the run. The caller's own quota is checked the same way (the
+--   caller is always one of the two recipients).
+-- * DEADLOCK-FREE LOCK ORDER: recipient locks are always acquired
+--   as one batch in ASCENDING uuid order, before any quota read or
+--   insert, and no recipient lock is ever acquired afterwards in
+--   the same call. A waiting transaction therefore holds only
+--   locks smaller than the lock it waits for, so no wait cycle can
+--   form. on_match_opportunities pre-locks the union of the caller
+--   and every scanned post owner in the same ascending order
+--   before its loop, so the per-post calls only re-acquire locks
+--   already held (re-entrant, never wait) and cannot acquire a
+--   smaller lock after a larger one across posts. Each RPC runs in
+--   its own transaction (PostgREST); advisory xact locks release
+--   at commit/rollback, including on error.
+-- * THREE PHASES: (A) collect actionable candidates in scan order
+--   (score >= 40; existing pending pairs and potential new pairs,
+--   up to the action budget of each kind, so a spent hourly quota
+--   can never starve pending refreshes collected after new pairs);
+--   (B) lock both recipients of every collected potential-new pair
+--   in ascending uuid order; (C) process only the collected
+--   candidates, re-validating active/blocked/score/existing-status
+--   at insert time. Candidates beyond the collected budget, or
+--   whose score/block state changed after phase A, are deferred
+--   to the next run — never created without both recipient locks.
+--   A collected pending pair whose row vanished concurrently is
+--   likewise deferred rather than recreated unlocked.
+-- * HOURLY QUOTA: at most 60 NEW matches per recipient per hour,
+--   enforced exactly for both parties: the caller may create at
+--   most (60 - caller's new matches in the last hour) new matches
+--   (v_hourly_left, read after locking), and a pair is skipped if
+--   the counterpart already has 60 'new_match' notifications in
+--   the last hour (counted under the counterpart's lock, including
+--   notifications created earlier in this same transaction).
+--   Counted via 'new_match' notifications (exactly one per new
+--   match per party). A spent quota on either side skips NEW
+--   matches only and consumes no action budget; refreshes of
+--   existing pending matches still proceed (v5, no early return).
 -- * ACTION BUDGET (v4): the caller supplies p_action_budget — the
 --   maximum match ACTIONS this call may perform: new matches PLUS
 --   refreshes of existing still-pending matches combined (v_count).
@@ -359,15 +403,17 @@ declare
   -- Clamp the caller-supplied budget: never negative, never above
   -- the 20-action ceiling for a single call.
   v_budget int := least(20, greatest(0, coalesce(p_action_budget, 0)));
+  -- Phase A collection: candidate profile ids/owners in scan order,
+  -- whether each was a potential NEW pair (both recipients locked
+  -- in phase B), and the recipient lock set.
+  v_cand_ids uuid[] := '{}'; v_cand_owners uuid[] := '{}';
+  v_cand_new boolean[] := '{}'; v_lock_uids uuid[] := '{}';
+  v_new_collected int := 0; v_pending_collected int := 0;
+  v_existing_status text; v_counterpart uuid;
+  v_counterpart_recent int; v_i int; v_lock_uid uuid;
 begin
   if v_uid is null then raise exception 'AUTH_REQUIRED'; end if;
   if v_budget = 0 then return 0; end if;  -- no budget: no actions
-  -- Serialize ALL of this user's runs (any post) for the rest of the
-  -- transaction, before reading the post or the quota; a concurrent
-  -- run waits here, then reads both with the first run's results
-  -- committed (atomic cap, no stale post snapshot).
-  perform pg_advisory_xact_lock(
-    hashtextextended('on_match_run_user:' || v_uid::text, 0));
   select * into v_post from public.on_match_posts where id = p_post_id and is_active;
   if not found then return 0; end if;
   v_want_kind := case when v_post.kind = 'job' then 'seeker' else 'partner' end;
@@ -376,15 +422,12 @@ begin
         where user_id = v_uid and kind = v_want_kind and is_active) then
     raise exception 'NOT_IN_CONTEXT';
   end if;
-  select count(*) into v_recent_new from public.on_match_notifications
-   where user_id = v_uid and kind = 'new_match'
-     and created_at > now() - interval '1 hour';
-  v_hourly_left := 60 - v_recent_new;
-  -- v5: no early return when the hourly quota is spent
-  -- (v_hourly_left <= 0). The in-loop guard below then skips pairs
-  -- with no existing match (new matches only), while refreshes of
-  -- existing pending matches still proceed and each still consumes
-  -- one action of the 20-action budget.
+  -- Phase A: collect actionable candidates (score >= 40) in scan
+  -- order, up to the budget of potential-new pairs AND up to the
+  -- budget of existing-pending pairs, so pending refreshes are
+  -- collected even when many new pairs precede them. Non-pending
+  -- existing pairs are never actionable and are not collected.
+  -- No locks are held yet and nothing is written in this phase.
   for v_prof in
     select * from public.on_match_profiles
      where kind = v_want_kind and is_active and user_id <> v_post.user_id
@@ -397,18 +440,89 @@ begin
      order by created_at desc
      limit 500
   loop
+    exit when v_new_collected >= v_budget
+          and v_pending_collected >= v_budget;
+    select s.score into v_score from public.on_match_score(v_post, v_prof) s;
+    if v_score < 40 then continue; end if;
+    select m.status into v_existing_status from public.on_match_matches m
+     where m.post_id = v_post.id and m.profile_id = v_prof.id;
+    if found then
+      if v_existing_status <> 'pending' then continue; end if;
+      if v_pending_collected >= v_budget then continue; end if;
+      v_pending_collected := v_pending_collected + 1;
+      v_cand_new := v_cand_new || false;
+    else
+      if v_new_collected >= v_budget then continue; end if;
+      v_new_collected := v_new_collected + 1;
+      v_cand_new := v_cand_new || true;
+      -- Both recipients of this potential new match join the lock
+      -- set: post owner and profile owner (one of them is the
+      -- caller, the other is the counterpart).
+      v_lock_uids := v_lock_uids || v_post.user_id || v_prof.user_id;
+    end if;
+    v_cand_ids := v_cand_ids || v_prof.id;
+    v_cand_owners := v_cand_owners || v_prof.user_id;
+  end loop;
+  -- Phase B: lock every potential recipient in ASCENDING uuid
+  -- order (consistent global order, deadlock-free), before reading
+  -- any quota or inserting anything. Locks are held to the end of
+  -- the transaction; re-acquiring a lock already held by this
+  -- transaction (on_match_opportunities pre-locked the union) is
+  -- re-entrant and never waits.
+  for v_lock_uid in
+    select distinct u from unnest(v_lock_uids) as u order by u
+  loop
+    perform pg_advisory_xact_lock(
+      hashtextextended('on_match_run_user:' || v_lock_uid::text, 0));
+  end loop;
+  -- Caller hourly quota, read only after the recipient locks are
+  -- held, so no concurrent run can create a new match (and
+  -- notification) for the caller between this count and our
+  -- inserts. v5/v6: no early return when the quota is spent
+  -- (v_hourly_left <= 0) — new pairs are skipped in phase C while
+  -- pending refreshes still proceed within the action budget.
+  select count(*) into v_recent_new from public.on_match_notifications
+   where user_id = v_uid and kind = 'new_match'
+     and created_at > now() - interval '1 hour';
+  v_hourly_left := 60 - v_recent_new;
+  -- Phase C: process only the collected candidates, in scan order,
+  -- re-validating active/blocked/score/existing-status now.
+  for v_i in 1 .. coalesce(array_length(v_cand_ids, 1), 0) loop
     if v_count >= v_budget then exit; end if;  -- budget spent: stop now
+    select * into v_prof from public.on_match_profiles
+     where id = v_cand_ids[v_i] and is_active
+       and not exists (select 1 from public.on_match_blocks b
+         where (b.blocker_id = v_post.user_id and b.blocked_id = user_id)
+            or (b.blocker_id = user_id and b.blocked_id = v_post.user_id));
+    if not found then continue; end if;  -- deactivated/blocked: defer
     select s.score, s.reasons into v_score, v_reasons
       from public.on_match_score(v_post, v_prof) s;
     if v_score < 40 then continue; end if;
-    -- Hourly quota spent for NEW matches: only refreshes of existing
-    -- pairs may still proceed (within the action budget). A pair
-    -- inserted concurrently by the other party turns our insert into
-    -- a refresh below, which is exactly the allowed case.
-    if v_new_count >= v_hourly_left and not exists (
-         select 1 from public.on_match_matches
-          where post_id = v_post.id and profile_id = v_prof.id) then
-      continue;
+    select m.status into v_existing_status from public.on_match_matches m
+     where m.post_id = v_post.id and m.profile_id = v_prof.id;
+    if found and v_existing_status <> 'pending' then
+      continue;  -- decided/ended/blocked meanwhile: not an action
+    end if;
+    if not found then
+      -- Potential NEW match. It may be created only if it was
+      -- collected as new in phase A, i.e. both recipients' locks
+      -- are held; a pair collected as pending whose row vanished
+      -- concurrently is deferred, never recreated unlocked.
+      if not v_cand_new[v_i] then continue; end if;
+      -- Caller quota spent: skip new matches only (v5).
+      if v_new_count >= v_hourly_left then continue; end if;
+      -- Counterpart quota, counted under the counterpart's lock
+      -- (including notifications created earlier in this same
+      -- transaction): a recipient at 60/hour gets no new match,
+      -- whoever operates the run. Skipping consumes no budget.
+      v_counterpart := case when v_post.user_id = v_uid
+                            then v_cand_owners[v_i]
+                            else v_post.user_id end;
+      select count(*) into v_counterpart_recent
+        from public.on_match_notifications
+       where user_id = v_counterpart and kind = 'new_match'
+         and created_at > now() - interval '1 hour';
+      if v_counterpart_recent >= 60 then continue; end if;
     end if;
     insert into public.on_match_matches
       (post_id, profile_id, post_owner, profile_owner, score, reasons)
@@ -419,7 +533,10 @@ begin
     returning id, (xmax = 0) into v_match, v_new;
     if v_match is not null then
       -- One match action: a new match OR a pending refresh. Both
-      -- consume the caller's action budget (v4).
+      -- consume the caller's action budget (v4). A pair inserted
+      -- concurrently by the other party before phase B turns our
+      -- insert into a refresh (v_new = false): no notification, no
+      -- hourly-quota consumption on either side.
       v_count := v_count + 1;
       if v_new then
         v_new_count := v_new_count + 1;
@@ -497,9 +614,10 @@ begin
     returning id into v_id;
   end if;
   -- A suitable new opportunity notifies matching profiles immediately.
-  -- Caller is the post owner, so the run is in-context; the per-user
-  -- lock, a 20-action budget for this one post, and the atomic
-  -- 60/hour new-match quota inside on_match_run_for_post apply.
+  -- Caller is the post owner, so the run is in-context; the
+  -- recipient locks (ascending uuid order), a 20-action budget for
+  -- this one post, and the atomic per-recipient 60/hour new-match
+  -- quota inside on_match_run_for_post apply.
   perform public.on_match_run_for_post(v_id, 20);
   return v_id;
 end $$;
@@ -530,32 +648,58 @@ end $$;
 -- budget is never reset for the next post. Once the budget reaches
 -- zero the loop exits immediately and later posts are not called at
 -- all (zero actions there). New matches and pending refreshes both
--- consume budget. The per-user lock is taken before scanning and
--- held for the whole transaction (re-entrant inside
--- on_match_run_for_post), and the 60/hour new-match quota stays
--- atomic across the whole call.
+-- consume budget. Before the loop, the union of the caller and
+-- every scanned post owner is pre-locked in ascending uuid order
+-- and held for the whole transaction, so each per-post call only
+-- re-acquires recipient locks already held (re-entrant, never
+-- waits) — lock acquisition order stays globally consistent
+-- across posts (deadlock-free) and the per-recipient 60/hour
+-- new-match quota stays atomic across the whole call. The scanned
+-- post list is collected once, before locking; posts created
+-- after that snapshot are deferred to the next call.
 create function public.on_match_opportunities()
 returns int language plpgsql security definer set search_path = public as $$
 declare
-  v_post record; v_total int := 0;
+  v_post_ids uuid[];
+  v_total int := 0;
   v_budget int := 20;  -- call-wide budget: 20 actions total, all posts
-  v_done int;
+  v_done int; v_i int; v_lock_uid uuid;
 begin
   if auth.uid() is null then raise exception 'AUTH_REQUIRED'; end if;
-  perform pg_advisory_xact_lock(
-    hashtextextended('on_match_run_user:' || auth.uid()::text, 0));
-  for v_post in
-    select p.id from public.on_match_posts p
-     where p.is_active and p.user_id <> auth.uid()
-       and exists (select 1 from public.on_match_profiles pr
-                    where pr.user_id = auth.uid() and pr.is_active
-                      and ((p.kind = 'job' and pr.kind = 'seeker')
-                        or (p.kind = 'collab' and pr.kind = 'partner')))
-     order by p.created_at desc
-     limit 200
+  -- Collect the scanned posts once (200 most recent, as before).
+  select coalesce(array_agg(p.id order by p.created_at desc), '{}')
+    into v_post_ids
+    from (select p.id, p.created_at from public.on_match_posts p
+           where p.is_active and p.user_id <> auth.uid()
+             and exists (select 1 from public.on_match_profiles pr
+                          where pr.user_id = auth.uid() and pr.is_active
+                            and ((p.kind = 'job' and pr.kind = 'seeker')
+                              or (p.kind = 'collab' and pr.kind = 'partner')))
+           order by p.created_at desc
+           limit 200) p;
+  -- Pre-lock the union of the caller and every scanned post owner
+  -- in ASCENDING uuid order (at most 201 locks, held only for this
+  -- transaction). Every new match this call can create notifies
+  -- the caller and one of these post owners, so the per-post
+  -- recipient locks in on_match_run_for_post are already held and
+  -- re-acquiring them never waits — no lock is ever acquired out
+  -- of ascending order across posts, hence no deadlock, and no
+  -- concurrent operator can create a new match for the caller or
+  -- for a scanned post owner past their 60/hour quota meanwhile.
+  for v_lock_uid in
+    select distinct u from (
+      select auth.uid() as u
+      union all
+      select p.user_id from public.on_match_posts p
+       where p.id = any (v_post_ids)
+    ) s order by u
   loop
+    perform pg_advisory_xact_lock(
+      hashtextextended('on_match_run_user:' || v_lock_uid::text, 0));
+  end loop;
+  for v_i in 1 .. coalesce(array_length(v_post_ids, 1), 0) loop
     exit when v_budget <= 0;  -- 20 actions done: stop, no more posts
-    v_done := public.on_match_run_for_post(v_post.id, v_budget);
+    v_done := public.on_match_run_for_post(v_post_ids[v_i], v_budget);
     v_total := v_total + v_done;
     v_budget := v_budget - v_done;  -- remainder only; never reset
   end loop;
