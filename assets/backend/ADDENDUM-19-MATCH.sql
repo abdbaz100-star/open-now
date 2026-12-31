@@ -1,8 +1,12 @@
 
 -- =====================================================================
--- ADDENDUM 19 — OPEN NOW MATCH (2026-12-31, v2 after NO-GO review) —
--- additive only. NOT deployed; run only on explicit owner approval,
--- ONCE, in the Supabase SQL Editor.
+-- ADDENDUM 19 — OPEN NOW MATCH (2026-12-31, v3 after second NO-GO
+-- review of v2) — additive only. NOT deployed; run only on explicit
+-- owner approval, ONCE, in the Supabase SQL Editor. v3 supersedes
+-- v2 (also never deployed): provenance marker bumped to
+-- 'OPEN-NOW-ADDENDUM-19-MATCH-v3' in this file and in the rollback,
+-- per-user match-run lock with atomic hourly quota, 20 total match
+-- actions per run, and preflight coverage of domain/enum types.
 -- Independent matching center: job seekers, employers, partnerships,
 -- mutual-consent contact, private messages, block/report, in-app
 -- notifications.
@@ -10,11 +14,12 @@
 -- NEW-OBJECTS-ONLY (NO-GO fix 1): this migration creates exactly
 -- 7 tables + 15 functions and refuses to touch anything pre-existing.
 -- A preflight guard aborts the whole transaction if ANY public object
--- named on_match* already exists (table/view/index/type/function), so
+-- named on_match* already exists (relation of any kind, function, or
+-- user-defined type: composite, domain, enum, range, multirange), so
 -- it can never reuse, replace or alter an existing OPEN NOW object.
 -- It is therefore NOT re-runnable: a second run aborts by design.
 -- Every created object is stamped with the provenance marker
--- 'OPEN-NOW-ADDENDUM-19-MATCH-v2' (object comment); the matching
+-- 'OPEN-NOW-ADDENDUM-19-MATCH-v3' (object comment); the matching
 -- ROLLBACK-ADDENDUM-19.sql verifies that marker on every object
 -- before dropping anything and aborts, deleting nothing, if any
 -- object lacks it.
@@ -35,8 +40,14 @@
 --   only by the matching engine for score >= 40; no bulk outreach RPC.
 -- * Matching runs are scoped to the requesting user (NO-GO fix 3):
 --   on_match_run_for_post only creates/refreshes pairs the caller is
---   a party to, with per-run and hourly caps on new matches and
---   notifications; repeat runs never re-notify an existing match.
+--   a party to; repeat runs never re-notify an existing match.
+--   Concurrency/quota (v3): a blocking advisory lock keyed by the
+--   USER alone (not user+post) serializes all of a caller's runs, so
+--   the 60-new-matches-per-hour quota is checked and consumed
+--   atomically — parallel runs for different posts cannot both read
+--   the same quota headroom. One run (one on_match_run_for_post call)
+--   performs at most 20 match actions TOTAL: new matches plus
+--   refreshes of existing pending matches combined.
 -- * Remote scoring is an intentional owner decision (2026-12-31):
 --   +15 when either side is 'remote'. Do not "fix" this.
 -- =====================================================================
@@ -57,10 +68,20 @@ begin
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.proname like 'on\_match%'
     union all
-    select 'type public.' || t.typname
+    -- Every user-defined type kind (v3: not composite only — a
+    -- pre-existing on_match* domain/enum/range/multirange must abort
+    -- too). 'b' base types are excluded: array types are named
+    -- _on_match* and never match the prefix; pseudo-types cannot be
+    -- user-created in public.
+    select (case t.typtype
+              when 'd' then 'domain public.'
+              when 'e' then 'enum public.'
+              when 'r' then 'range type public.'
+              when 'm' then 'multirange type public.'
+              else 'type public.' end) || t.typname
       from pg_type t join pg_namespace n on n.oid = t.typnamespace
      where n.nspname = 'public' and t.typname like 'on\_match%'
-       and t.typtype = 'c'
+       and t.typtype in ('c','d','e','r','m')
   ) s;
   if v_existing is not null then
     raise exception
@@ -272,13 +293,30 @@ $$;
 -- touched — either the post owner (matching against eligible
 -- profiles) or the owner of an eligible profile (matching only that
 -- own profile against the post). A caller can never create matches
--- or notifications between two other users. Controls: a per
--- caller+post advisory lock blocks concurrent duplicate runs; at
--- most 20 NEW matches (40 notifications) per run; at most 60 new
--- matches per caller per hour; repeat runs only refresh the score of
--- still-pending matches and never re-notify. Internal helper: not
--- callable by clients (execute revoked below), and it still checks
--- auth.uid() itself so no future grant can widen its scope.
+-- or notifications between two other users.
+-- Controls (v3):
+-- * GLOBAL PER-USER LOCK: a blocking transaction advisory lock keyed
+--   by the caller alone (not caller+post) serializes every run of
+--   that user across all posts. A parallel run waits for the first
+--   transaction to commit/roll back, then reads the hourly quota
+--   including the first run's committed notifications — the quota
+--   check-and-consume is therefore atomic and cannot be bypassed by
+--   concurrent runs for different posts. The lock is re-entrant
+--   within one transaction, so on_match_opportunities looping over
+--   posts and on_match_upsert_post calling this helper are unaffected.
+-- * HOURLY QUOTA: at most 60 NEW matches per caller per hour,
+--   enforced exactly: a run may create at most (60 - new matches in
+--   the last hour) new matches, never overshooting on a partial
+--   headroom. Counted via the caller's 'new_match' notifications
+--   (exactly one per new match the caller is a party to).
+-- * PER-RUN CAP: at most 20 match ACTIONS total in one run — new
+--   matches PLUS refreshes of existing still-pending matches
+--   combined (v_count). Pairs that already exist in a non-pending
+--   state are not touched and do not consume the cap; sub-threshold
+--   scores (< 40) do not either. Repeat runs never re-notify.
+-- Internal helper: not callable by clients (execute revoked below),
+-- and it still checks auth.uid() itself so no future grant can widen
+-- its scope.
 create function public.on_match_run_for_post(p_post_id uuid)
 returns int language plpgsql security definer set search_path = public as $$
 declare
@@ -286,9 +324,15 @@ declare
   v_post public.on_match_posts; v_prof public.on_match_profiles;
   v_score int; v_reasons text[]; v_match uuid; v_new boolean;
   v_count int := 0; v_new_count int := 0; v_recent_new int;
-  v_want_kind text;
+  v_hourly_left int; v_want_kind text;
 begin
   if v_uid is null then raise exception 'AUTH_REQUIRED'; end if;
+  -- Serialize ALL of this user's runs (any post) for the rest of the
+  -- transaction, before reading the post or the quota; a concurrent
+  -- run waits here, then reads both with the first run's results
+  -- committed (atomic cap, no stale post snapshot).
+  perform pg_advisory_xact_lock(
+    hashtextextended('on_match_run_user:' || v_uid::text, 0));
   select * into v_post from public.on_match_posts where id = p_post_id and is_active;
   if not found then return 0; end if;
   v_want_kind := case when v_post.kind = 'job' then 'seeker' else 'partner' end;
@@ -297,14 +341,11 @@ begin
         where user_id = v_uid and kind = v_want_kind and is_active) then
     raise exception 'NOT_IN_CONTEXT';
   end if;
-  if not pg_try_advisory_xact_lock(
-       hashtextextended('on_match_run:' || v_uid::text || ':' || p_post_id::text, 0)) then
-    return 0;  -- an identical run is already in progress
-  end if;
   select count(*) into v_recent_new from public.on_match_notifications
    where user_id = v_uid and kind = 'new_match'
      and created_at > now() - interval '1 hour';
-  if v_recent_new >= 60 then return 0; end if;  -- hourly cap, see header
+  v_hourly_left := 60 - v_recent_new;
+  if v_hourly_left <= 0 then return 0; end if;  -- hourly quota spent
   for v_prof in
     select * from public.on_match_profiles
      where kind = v_want_kind and is_active and user_id <> v_post.user_id
@@ -320,6 +361,15 @@ begin
     select s.score, s.reasons into v_score, v_reasons
       from public.on_match_score(v_post, v_prof) s;
     if v_score < 40 then continue; end if;
+    -- Hourly quota spent for NEW matches: only refreshes of existing
+    -- pairs may still proceed (within the 20-action cap). A pair
+    -- inserted concurrently by the other party turns our insert into
+    -- a refresh below, which is exactly the allowed case.
+    if v_new_count >= v_hourly_left and not exists (
+         select 1 from public.on_match_matches
+          where post_id = v_post.id and profile_id = v_prof.id) then
+      continue;
+    end if;
     insert into public.on_match_matches
       (post_id, profile_id, post_owner, profile_owner, score, reasons)
     values (v_post.id, v_prof.id, v_post.user_id, v_prof.user_id, v_score, v_reasons)
@@ -328,6 +378,8 @@ begin
       where public.on_match_matches.status = 'pending'
     returning id, (xmax = 0) into v_match, v_new;
     if v_match is not null then
+      -- One match action: a new match OR a pending refresh. Both
+      -- count toward the 20-action per-run cap (v3).
       v_count := v_count + 1;
       if v_new then
         v_new_count := v_new_count + 1;
@@ -335,8 +387,8 @@ begin
           'התאמה חדשה ב-MATCH', v_post.title, v_match);
         perform public.on_match_notify(v_prof.user_id, 'new_match',
           'התאמה חדשה ב-MATCH', v_post.title, v_match);
-        if v_new_count >= 20 then exit; end if;  -- per-run cap
       end if;
+      if v_count >= 20 then exit; end if;  -- 20 actions total per run
     end if;
   end loop;
   return v_count;
@@ -405,8 +457,9 @@ begin
     returning id into v_id;
   end if;
   -- A suitable new opportunity notifies matching profiles immediately.
-  -- Caller is the post owner, so the run is in-context; the per-run
-  -- and hourly new-match caps inside on_match_run_for_post apply.
+  -- Caller is the post owner, so the run is in-context; the per-user
+  -- lock, 20-action per-run cap and atomic 60/hour new-match quota
+  -- inside on_match_run_for_post apply.
   perform public.on_match_run_for_post(v_id);
   return v_id;
 end $$;
@@ -428,7 +481,10 @@ end $$;
 -- on_match_run_for_post scopes each run to my own profile, so this
 -- can only create matches/notifications involving me — never pairs
 -- between other users (NO-GO fix 3). Scan is capped at the 200 most
--- recent posts; per-run/hourly new-match caps apply inside the run.
+-- recent posts. Each post is one run (max 20 match actions: new +
+-- pending refreshes); the per-user lock is held for the whole
+-- transaction and the 60/hour new-match quota is atomic across all
+-- of them, so the aggregate can never exceed the hourly quota.
 create function public.on_match_opportunities()
 returns int language plpgsql security definer set search_path = public as $$
 declare v_post record; v_total int := 0;
@@ -702,52 +758,52 @@ grant execute on function public.on_match_mark_notifications_read() to authentic
 -- carry this exact marker, so it can only ever remove objects this
 -- migration created.
 comment on table public.on_match_profiles is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on table public.on_match_posts is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on table public.on_match_matches is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on table public.on_match_messages is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on table public.on_match_blocks is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on table public.on_match_reports is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on table public.on_match_notifications is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_score(
   public.on_match_posts, public.on_match_profiles) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_notify(uuid, text, text, text, uuid) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_run_for_post(uuid) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_upsert_profile(
   text, text, text, text[], int, text, text, text, text, text, text, text) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_upsert_post(
   uuid, text, text, text, text[], int, text, text, text, text, text, text) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_candidates(uuid) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_opportunities() is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_my() is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_decide(uuid, text) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_send_message(uuid, text) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_messages_list(uuid) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_end(uuid) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_block(uuid, text) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_report(uuid, text) is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 comment on function public.on_match_mark_notifications_read() is
-  'OPEN-NOW-ADDENDUM-19-MATCH-v2 created 2026-12-31';
+  'OPEN-NOW-ADDENDUM-19-MATCH-v3 created 2026-12-31';
 
 -- ---------- proof + schema-cache reload ----------
 select 'match_tables' as check_name,
@@ -777,13 +833,13 @@ select 'match_provenance_markers' as check_name,
          where n.nspname = 'public' and c.relkind = 'r'
            and c.relname like 'on\_match%'
            and obj_description(c.oid, 'pg_class')
-               like 'OPEN-NOW-ADDENDUM-19-MATCH-v2%')
+               like 'OPEN-NOW-ADDENDUM-19-MATCH-v3%')
        || ' tables, ' ||
        (select count(*) from pg_proc p
           join pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'public' and p.proname like 'on\_match%'
            and obj_description(p.oid, 'pg_proc')
-               like 'OPEN-NOW-ADDENDUM-19-MATCH-v2%')
+               like 'OPEN-NOW-ADDENDUM-19-MATCH-v3%')
        || ' functions' as result;
 -- expect: 7 tables, 15 functions
 

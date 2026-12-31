@@ -1,5 +1,5 @@
--- ROLLBACK ADDENDUM 19 — OPEN NOW MATCH only (v2, 2026-12-31).
--- Removes ONLY the 7 tables + 15 functions created by the v2
+-- ROLLBACK ADDENDUM 19 — OPEN NOW MATCH only (v3, 2026-12-31).
+-- Removes ONLY the 7 tables + 15 functions created by the v3
 -- ADDENDUM-19-MATCH.sql. Touches no existing OPEN NOW table, function
 -- or data (incl. on_business_reply PASS). WARNING: deletes all MATCH
 -- data (profiles/posts/matches/messages/notifications). Run only on
@@ -7,10 +7,10 @@
 --
 -- PROVENANCE GUARD (NO-GO fix 1): before dropping anything, every
 -- existing on_match object must carry the marker comment
--- 'OPEN-NOW-ADDENDUM-19-MATCH-v2' stamped by the migration. If any
+-- 'OPEN-NOW-ADDENDUM-19-MATCH-v3' stamped by the migration. If any
 -- table/function with a MATCH name exists WITHOUT that marker (for
--- example it pre-dates ADDENDUM 19, or was created by the old v1
--- file), the whole transaction aborts and NOTHING is deleted — the
+-- example it pre-dates ADDENDUM 19, or was created by the old v1/v2
+-- files), the whole transaction aborts and NOTHING is deleted — the
 -- owner must inspect and decide manually. Objects that are simply
 -- absent are skipped, so a partial state can still be cleaned.
 -- No CASCADE: if some other object depends on a MATCH table, the
@@ -28,7 +28,7 @@ begin
          'on_match_matches','on_match_messages','on_match_blocks',
          'on_match_reports','on_match_notifications')
        and coalesce(obj_description(c.oid, 'pg_class'), '')
-           not like 'OPEN-NOW-ADDENDUM-19-MATCH-v2%'
+           not like 'OPEN-NOW-ADDENDUM-19-MATCH-v3%'
     union all
     select 'function public.' || p.proname || '('
            || pg_get_function_identity_arguments(p.oid) || ')'
@@ -42,19 +42,23 @@ begin
          'on_match_end','on_match_block','on_match_report',
          'on_match_mark_notifications_read')
        and coalesce(obj_description(p.oid, 'pg_proc'), '')
-           not like 'OPEN-NOW-ADDENDUM-19-MATCH-v2%'
+           not like 'OPEN-NOW-ADDENDUM-19-MATCH-v3%'
   ) s;
   if v_unmarked is not null then
     raise exception
       'ROLLBACK ABORTED: these objects do not carry the ADDENDUM 19 '
-      'v2 provenance marker and were NOT deleted (%). They may '
+      'v3 provenance marker and were NOT deleted (%). They may '
       'pre-date ADDENDUM 19; owner inspection required.', v_unmarked;
   end if;
 end $$;
 
--- Guard passed: every existing object below was created by the v2
+-- Guard passed: every existing object below was created by the v3
 -- migration. Policies, indexes, grants and comments go with their
--- tables/functions; nothing else is touched.
+-- tables/functions; nothing else is touched. The migration creates
+-- no domain/enum/range types (its preflight only refuses to start
+-- if such an on_match* type already exists), so there is nothing of
+-- that kind to drop here; a foreign type depending on a MATCH table
+-- would make the drop fail without CASCADE and roll back untouched.
 drop function if exists public.on_match_mark_notifications_read();
 drop function if exists public.on_match_report(uuid, text);
 drop function if exists public.on_match_block(uuid, text);
