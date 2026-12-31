@@ -5605,6 +5605,30 @@ function useGps(){
       :'Location permission denied. Pick a city or enter an address manually below.')
    :t('gpsFail'))},{timeout:10000,maximumAge:60000});
 }
+/* v79: location is captured automatically in the background. No
+   location row and no manual location request on the home page:
+   if the browser already granted geolocation, refresh S.geo silently
+   (no prompt, no toast); otherwise keep the saved city/center and
+   search-by-distance keeps working from it. Manual change stays in
+   openLocation() from the account area. */
+function autoLocate(){
+ if(!navigator.geolocation||!navigator.permissions||!navigator.permissions.query)return;
+ navigator.permissions.query({name:'geolocation'}).then(function(p){
+  if(p.state!=='granted')return;
+  navigator.geolocation.getCurrentPosition(function(pos){
+   var la=pos.coords.latitude,lo=pos.coords.longitude;
+   if(S.geo&&distKm(S.geo,{lat:la,lon:lo})<0.5)return;
+   var best=null,bd=1e9;CITIES.forEach(function(c){
+    var d=distKm({lat:la,lon:lo},c);if(d<bd){bd=d;best=c}});
+   S.myCity=best.id;S.prefs.loc=true;
+   S.geo={lat:la,lon:lo,label:best[S.lang],source:'gps',accuracy:pos.coords.accuracy||0};
+   audit('customer','GPS location auto-captured in background (nearest city '+best.en+')','');
+   var ae=document.activeElement;
+   if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
+   runSearch(S.query,true);render();searchLocal(true);
+  },function(){},{timeout:10000,maximumAge:60000});
+ },function(){});
+}
 function voiceSearch(){
  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){toast(t('voiceFail'));return}
@@ -5870,13 +5894,10 @@ function homeProductsHtml(){var he=S.lang==='he';
 
 function viewHome(skipHero){
  var he0=S.lang==='he';
+ /* v79: no location row on the home page (owner request). Location,
+    GPS, radius and search-by-distance stay fully working in the
+    background and in openLocation() from the account area. */
  var hero='<section class="hero'+(hasSearch()?' searching':'')+'"><div class="wrap">'
- +'<button type="button" class="locrow" onclick="openLocation()" aria-label="'
- +(he0?'המיקום שלי — לשינוי':'My location — change')+'">'
- +'<span class="loctext">'
- +'<span class="locsmall">'+(he0?'המיקום שלי':'My location')+'</span>'
- +'<span class="locbig">'+centerLabel()+' · '+S.radiusKm+' '+(he0?'ק״מ':'km')+'</span></span>'
- +'<span class="chev" aria-hidden="true">▾</span></button>'
  +'<div class="searchwrap"><form class="searchbox" onsubmit="doSearch(event)">'
  +'<button type="button" class="iconbtn" onclick="voiceSearch()" aria-label="'+(S.lang==='he'?'חיפוש קולי':'Voice search')+'" title="'+(S.lang==='he'?'חיפוש קולי':'Voice search')+'">🎙️</button>'
  +'<input id="q" type="text" dir="auto" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="acbox" aria-expanded="'+(S.ac&&S.ac.open?'true':'false')+'" value="'+esc(acQueryValue())+'" placeholder="'+esc(t('searchPh'))+'" aria-label="'+t('search')+'" oninput="acInput(this)" onfocus="acFocus(this)" onblur="acBlur()" onkeydown="acKey(event)">'
@@ -5901,7 +5922,7 @@ function viewHome(skipHero){
    +' <button type="button" class="chip" onclick="removeAttach()">✕ '+(S.lang==='he'?'הסר קובץ':'Remove file')+'</button></p>'
    +(S.attachImg?'<img class="preview" src="'+S.attachImg+'" alt="">':''):'')
  +'</div></section>';
- /* v51: two separate pages. Search page = location + big search box
+ /* v51: two separate pages. Search page = big search box
     + short description (hero) + 4 categories + More. Results page =
     no hero at all, only the short results title, count, filter row,
     map and the matching results. */
@@ -6106,8 +6127,8 @@ function submitReview(ev,reqId){
 /* v50 account page: one short list only — personal details, saved
    addresses, language, more settings. Everything else opens on tap
    inside its row; nothing is deleted. Language also changes from the
-   EN button in the top bar, location is managed from the search page
-   (locrow + openLocation), currency follows the country of the search
+   EN button in the top bar, location is managed via openLocation()
+   (no location row on the home page since v79), currency follows the country of the search
    location automatically and can be overridden in more settings,
    saved addresses appear only when the customer opens that row to
    save/view one, and payment methods appear only when a clearing
@@ -10773,8 +10794,10 @@ function runSelfTests(){
    &&document.getElementById('main').innerHTML.indexOf('<h2>ברוכים הבאים</h2>')>-1);
   S.backend.token='t';S.gate='open';
   S.mode='app';S.view='home';render();
-  check('דף חיפוש v53 ללקוח: מיקום + שורת חיפוש + מיקרופון + תיאור + 4 קטגוריות + שורת כל המקצועות',
-   document.getElementById('hero').innerHTML.indexOf('המיקום שלי')>-1
+  check('דף חיפוש v53 ללקוח: בלי שורת מיקום בבית, שורת חיפוש + מיקרופון + תיאור + 4 קטגוריות + שורת כל המקצועות',
+   document.getElementById('hero').innerHTML.indexOf('המיקום שלי')<0
+   &&document.getElementById('hero').innerHTML.indexOf('locrow')<0
+   &&typeof openLocation==='function'&&typeof centerLabel==='function'
    &&document.getElementById('hero').innerHTML.indexOf('מה אתה צריך?')>-1
    &&!!document.querySelector('button[aria-label="חיפוש קולי"]')
    &&!!document.getElementById('qnote')
@@ -12401,8 +12424,9 @@ function runSelfTests(){
  S.mode='app';S.view='home';S.query='';S.queryNote='';S.intent=null;
  S.backend.token='';S.gate='guest';runSearch('',true);
  var v43home=viewHome(),v43hero=document.getElementById('hero').innerHTML;
- check('v43 בית: מיקום, חיפוש+מיקרופון+כפתור חיפוש, בלי OPEN NOW כפול בהירו',
-  v43hero.indexOf('locrow')>-1&&v43hero.indexOf('openLocation()')>-1
+ check('v43 בית: בלי שורת מיקום, חיפוש+מיקרופון+כפתור חיפוש, בלי OPEN NOW כפול בהירו',
+  v43hero.indexOf('locrow')<0&&v43hero.indexOf('המיקום שלי')<0
+  &&typeof openLocation==='function'&&typeof autoLocate==='function'
   &&v43hero.indexOf('voiceSearch()')>-1&&v43hero.indexOf('class="go"')>-1
   &&v43hero.indexOf('OPEN NOW')<0
   &&document.querySelectorAll('.logo').length===1);
@@ -12542,10 +12566,10 @@ function runSelfTests(){
  enterGuest();
  var v45search=document.getElementById('main').innerHTML;
  var v45hero=document.getElementById('hero').innerHTML;
- check('v53 דף חיפוש אורח: OPEN NOW למעלה, מיקום, חיפוש גדול, מיקרופון, תיאור, 4 קטגוריות + שורת מקצועות',
+ check('v53 דף חיפוש אורח: OPEN NOW למעלה, בלי שורת מיקום, חיפוש גדול, מיקרופון, תיאור, 4 קטגוריות + שורת מקצועות',
   S.gate==='guest'&&S.view==='home'
   &&document.querySelectorAll('.logo').length===1
-  &&v45hero.indexOf('המיקום שלי')>-1&&v45hero.indexOf('openLocation()')>-1
+  &&v45hero.indexOf('המיקום שלי')<0&&v45hero.indexOf('locrow')<0&&typeof openLocation==='function'
   &&v45hero.indexOf('id="q"')>-1&&v45hero.indexOf('voiceSearch()')>-1
   &&v45hero.indexOf('id="qnote"')>-1&&v45hero.indexOf('תיאור קצר')>-1
   &&(v45search.match(/"cattile"/g)||[]).length===4
@@ -12599,7 +12623,7 @@ function runSelfTests(){
   &&v46hero.indexOf('attach-input')>-1
   &&v46hero.indexOf('תיאור קצר')>-1
   &&v46hero.indexOf('id="q"')>-1&&v46hero.indexOf('voiceSearch()')>-1
-  &&v46hero.indexOf('המיקום שלי')>-1
+  &&v46hero.indexOf('המיקום שלי')<0&&v46hero.indexOf('locrow')<0
   &&document.getElementById('bottomnav').innerHTML.indexOf('button')>-1);
  var v46long='';for(var v46i=0;v46i<60;v46i++)v46long+='תיאור ארוך ';
  v46qnote.value=v46long;noteInput(v46qnote);
@@ -14643,6 +14667,7 @@ function bootSession(){
   audit('system','Session check failed (kept saved sign-in): '+e.message,'');
   render()})}
 bootSession();
+autoLocate(); /* v79: silent background location, no home prompt */
 /* SMS resend cooldown countdown (updates the button only, never re-renders
    while the user is typing the code) */
 setInterval(function(){
