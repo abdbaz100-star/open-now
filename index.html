@@ -11098,7 +11098,27 @@ function applyCatalog(rows,opts){
   bizLocal:bizLocal,svcLocal:svcLocal,slotLocal:slotLocal}}
 function settle(p){return p.then(function(v){return{ok:true,value:v}},
  function(e){return{ok:false,error:e}})}
-ON_SYNC.pull=function(){
+/* v115 audit: duplicate-sync guard. The 20s interval, Realtime
+   pullSoon (one per postgres_changes event), refreshCatalog and
+   syncNow could all run ON_SYNC.pull at once — 9-11 requests each,
+   racing applies of the same rows. Coalesce: calls during a pull
+   share ONE trailing pull, so freshness is kept and bursts
+   (e.g. a Realtime event storm) collapse to at most 2 pulls. */
+function coalesceAsync(fn){var cur=null,queued=null;
+ var wrapped=function(){
+  if(cur){if(!queued)queued=cur.then(
+   function(){queued=null;return wrapped()},
+   function(){queued=null;return wrapped()});
+   return queued}
+  var r;try{r=fn.apply(this,arguments)}
+  catch(e){return Promise.reject(e)}
+  cur=Promise.resolve(r).then(
+   function(v){cur=null;return v},
+   function(e){cur=null;throw e});
+  return cur};
+ wrapped.inFlight=function(){return !!cur};
+ return wrapped}
+ON_SYNC.pull=coalesceAsync(function(){
  if(!ON_BACKEND.configured()){S.catalog.state='idle';
   return Promise.reject(new Error('NOT_CONNECTED'))}
  if(S.catalog.state!=='ok')S.catalog.state='loading';
@@ -11219,7 +11239,7 @@ ON_SYNC.pull=function(){
   maybeRunPendingAvail(); /* owner signed in + catalog known: fulfil the
      requested 31.12.2026 09:00-17:00 availability (once, idempotent) */
   return{businesses:applied.businesses,services:applied.services,
-   requests:reqRows.length,warnings:warnings}})};
+   requests:reqRows.length,warnings:warnings}})});
 function refreshCatalog(){ /* search entry points always re-pull the real catalog first */
  var go=function(){runSearch(S.query,true);
   if(S.ac&&S.ac.open){
@@ -15378,6 +15398,23 @@ function runSelfTests(){
  check('v114 הודעה לבעל עסק לא נכנסת לתיבה שלי: כיוון מופרד',v114ok);
  S.providers=S.providers.filter(function(x){return x.id.indexOf('v114-')!==0});
  S.requests=reqs114;S.backend.user=user114;
+ /* v115 audit: duplicate sync collapsed. Three pull calls while
+    one is in flight run the worker once and share one trailing
+    promise; a MATCH refresh during a load queues instead of
+    being dropped. */
+ var calls115=0,release115=null;
+ var wrapped115=coalesceAsync(function(){calls115++;
+  return new Promise(function(res){release115=res})});
+ var p115a=wrapped115(),p115b=wrapped115(),p115c=wrapped115();
+ var tok115=S.backend.token,busy115=S.match.busy;
+ S.backend.token='tok115';S.match.busy=true;S.match.loadAgain=false;
+ matchLoad();
+ var v115ok=calls115===1&&p115b===p115c&&p115a!==p115b
+  &&wrapped115.inFlight()&&S.match.loadAgain===true
+  &&typeof ON_SYNC.pull.inFlight==='function';
+ if(release115)release115({businesses:0,services:0,requests:0});
+ S.backend.token=tok115;S.match.busy=busy115;S.match.loadAgain=false;
+ check('v115 סנכרון בלי כפילויות: pull מתאחד, רענון MATCH בתור',v115ok);
  S.notifications=[];
  ON_BACKEND.rpc=rpc101;
  S.backend.url=url101;S.backend.anon=anon101;S.backend.token=tok101;
@@ -16414,7 +16451,14 @@ function openMatch(tab){if(isGuest()){requireAuth({type:'view',id:'match'});retu
  matchLoad()}
 function matchMissing(e){return /PGRST202|Could not find the function|on_match_/i
  .test(((e&&e.code)||'')+' '+((e&&e.message)||''))||(e&&e.status===404)}
-function matchLoad(){if(isGuest()||S.match.busy)return Promise.resolve();
+function matchLoad(){if(isGuest())return Promise.resolve();
+ /* v115: a refresh asked for during a load (or during a matchCall)
+    is queued as ONE trailing load instead of being dropped, so a
+    new message/match cannot wait for the next 20s tick unseen.
+    Starting a load clears the flag, so matchCall's own reload
+    after its RPC absorbs the queue — no duplicate load. */
+ if(S.match.busy){S.match.loadAgain=true;return Promise.resolve()}
+ S.match.loadAgain=false;
  S.match.busy=true;
  return ON_BACKEND.rpc('on_match_my',{}).then(function(d){
   S.match.busy=false;S.match.loaded=true;
@@ -16441,9 +16485,11 @@ function matchLoad(){if(isGuest()||S.match.busy)return Promise.resolve();
    var ae=document.activeElement; /* v93: show/hide unread rows */
    if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))
     &&!document.getElementById('modal').innerHTML)render()}
+  if(S.match.loadAgain)matchLoad(); /* v115 trailing refresh */
  }).catch(function(e){S.match.busy=false;
   S.match.server={state:matchMissing(e)?'pending':'error',error:e.message};
-  if(S.view==='match')render()})}
+  if(S.view==='match')render();
+  if(S.match.loadAgain)matchLoad()})}
 function matchCall(fn,args,okMsg){var he=matchHe();
  if(S.match.server.state==='pending'){
   toast(he?'MATCH ממתין להפעלה בשרת (ADDENDUM 19) — שום דבר לא נשמר.'
