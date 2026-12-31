@@ -1505,6 +1505,47 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 @media(prefers-reduced-motion:reduce){
  .matchmenudrop{animation:none}
  .matchmenuwrap .ofchev{transition:none}}
+/* v111 multiple requests (owner request, BOTH accounts): instead
+   of one "הפרופיל שלי" the seeker page says "מחפש עבודה בתור:"
+   and EVERY request (נהג / פועל / מפעיל רמפה…) is its own bar;
+   the business page mirrors it under "מחפש עובדים:". When a
+   match arrives for a request, that bar carries a blinking
+   "התאמה חדשה" sign until it is opened/decided. */
+.matchreqhead{font-size:17px;font-weight:800;margin:18px 0 10px}
+.matchreqlist{display:flex;flex-direction:column;gap:8px}
+.matchreqrow{display:flex;align-items:stretch;gap:8px}
+.matchreqmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;
+ min-height:64px;padding:10px 14px;text-align:start;cursor:pointer;
+ background:var(--card);color:var(--ink);border:1px solid var(--line);
+ border-radius:14px;box-shadow:var(--shadow);font:inherit}
+.matchreqmain:active{background:var(--chip)}
+.matchreqrow.hasmatch .matchreqmain{border:1.5px solid var(--red)}
+.matchreqic{width:44px;height:44px;border-radius:50%;flex:none;
+ background:var(--chip);color:var(--brandText);display:flex;
+ align-items:center;justify-content:center}
+.matchreqic svg{width:22px;height:22px}
+.matchreqtxt{flex:1;min-width:0}
+.matchreqtitle{display:block;font-size:17px;font-weight:800;line-height:1.3;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.matchreqsub{display:block;color:var(--mut);font-size:13.5px;line-height:1.4;
+ margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.matchblink{flex:none;display:inline-flex;align-items:center;gap:6px;
+ background:var(--red);color:#fff;font-size:12.5px;font-weight:900;
+ border-radius:999px;padding:5px 10px;
+ animation:matchblink 1s ease-in-out infinite}
+.matchblink i{width:8px;height:8px;border-radius:50%;background:#fff;flex:none}
+@keyframes matchblink{0%,100%{opacity:1;transform:scale(1)}
+ 50%{opacity:.45;transform:scale(.94)}}
+.matchreqcount{flex:none;background:var(--chip);color:var(--brandText);
+ font-size:12.5px;font-weight:800;border-radius:999px;padding:5px 10px}
+.matchreqedit{flex:none;width:52px;border:1px solid var(--line);
+ background:var(--card);color:var(--mut);border-radius:14px;cursor:pointer;
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:var(--shadow)}
+.matchreqedit:active{background:var(--chip)}
+.matchreqedit svg{width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){
+ .matchblink{animation:none}}
 </style>
 </head>
 <body>
@@ -14847,54 +14888,66 @@ function runSelfTests(){
   &&row100r.indexOf('matchchatrow read')>-1
   &&row100r.indexOf('נקראה')>-1
   &&row100u.indexOf('mcr-ic')>-1&&row100r.indexOf('mcr-ic')>-1);
- /* v102: employer page order — ההודעות שלי on top, פרסום משרה
-    חדשה + המשרות שלי below, no מצא התאמות link on this page */
+ /* v102/v111: employer page order — ההודעות שלי on top,
+    פרסום משרה חדשה + "מחפש עובדים:" bars below, no מצא התאמות */
  var posts102=S.match.posts;
- S.match.posts=[{kind:'job',title:'נהג',profession:'נהג'}];
+ S.match.posts=[{id:'job102',kind:'job',title:'נהג',profession:'נהג'}];
  S.match.tab='employer';S.match.chatId=null;
  var page102=viewMatch();
  S.match.posts=posts102;
- check('v102 הודעות למעלה, פרסום משרה והמשרות שלי למטה, בלי מצא התאמות',
+ check('v102 הודעות למעלה, פרסום משרה ומחפש עובדים למטה, בלי מצא התאמות',
   page102.indexOf('ההודעות שלי')>-1
   &&page102.indexOf('ההודעות שלי')<page102.indexOf('פרסום משרה חדשה')
-  &&page102.indexOf('פרסום משרה חדשה')<page102.indexOf('המשרות שלי')
+  &&page102.indexOf('פרסום משרה חדשה')<page102.indexOf('מחפש עובדים:')
+  &&page102.indexOf('matchreqrow')>-1 /* job = its own bar */
+  &&page102.indexOf('המשרות שלי')<0
   &&page102.indexOf('מצא התאמות')<0
   &&page102.indexOf('matchfindlink')<0);
- /* v107: seeker (customer) page order like employer (v102) —
-    ההודעות שלי on top, הפרופיל שלי button below opening the
-    profile sheet, no מצא התאמות, no profile form on the page */
+ /* v107/v111: seeker (customer) page order like employer —
+    ההודעות שלי on top, "מחפש עבודה בתור:" bars below (no
+    "הפרופיל שלי" anymore), no מצא התאמות, no form on the page */
  var prof107=S.match.profiles,match107=S.match.matches;
  S.backend.role='customer';S.backend.accountType='customer';
- S.match.profiles=[{kind:'seeker',title:'נהג',profession:'נהג',
-  skills:[],experience_years:0}];
+ S.match.profiles=[{id:'prof107',kind:'seeker',title:'נהג',
+  profession:'נהג',skills:[],experience_years:0}];
  S.match.matches=[{id:'chat107',role:'profile',post_kind:'job',
   status:'accepted',my_decision:'accepted',
   other_decision:'accepted',score:50,post_title:'נהג',
   profession:'נהג',reasons:[],created_at:'2026-12-31T12:00:00'}];
  S.match.tab='seeker';S.match.chatId=null;
  var page107=viewMatch();
- openMatchProfileForm('seeker');
+ openMatchProfileForm('seeker','prof107'); /* edit that bar */
  var sheet107=document.getElementById('modal').innerHTML;
  closeModal();
- S.match.profiles=[]; /* no profile yet -> create button */
+ openMatchProfileForm('seeker'); /* another request: empty form */
+ var sheet107new=document.getElementById('modal').innerHTML;
+ closeModal();
+ S.match.profiles=[]; /* no request yet -> publish button */
  var page107b=viewMatch();
  S.match.profiles=prof107;S.match.matches=match107;
  S.backend.role='business_owner';S.backend.accountType='business';
  S.match.tab='employer';
- check('v107 מחפש עבודה: הודעות למעלה, פרופיל למטה בכפתור, בלי מצא התאמות',
+ check('v107 מחפש עבודה: הודעות למעלה, מחפש עבודה בתור למטה, בלי מצא התאמות',
   page107.indexOf('ההודעות שלי')>-1
   &&page107.indexOf('ההודעות שלי')<page107.indexOf('matchchatrow')
-  &&page107.indexOf('matchchatrow')<page107.indexOf('הפרופיל שלי')
+  &&page107.indexOf('matchchatrow')<page107.indexOf('מחפש עבודה בתור:')
+  &&page107.indexOf('הפרופיל שלי')<0 /* renamed, owner request */
+  &&page107.indexOf('matchreqrow')>-1 /* request = its own bar */
+  &&page107.indexOf('בקשה נוספת')>-1
   &&page107.indexOf("openMatchProfileForm('seeker')")>-1
   &&page107.indexOf('מצא התאמות')<0
   &&page107.indexOf('matchfindlink')<0
   &&page107.indexOf('mp-seeker-title')<0 /* form not on the page */
-  &&page107.indexOf('שמירת פרופיל')<0
+  &&sheet107.indexOf('מחפש עבודה בתור:')>-1
   &&sheet107.indexOf('mp-seeker-title')>-1
-  &&sheet107.indexOf('value="נהג"')>-1 /* prefilled */
-  &&sheet107.indexOf('שמירת פרופיל')>-1
+  &&sheet107.indexOf('value="נהג"')>-1 /* prefilled for edit */
+  &&sheet107.indexOf('שמירת שינויים')>-1
+  &&sheet107.indexOf('מחיקת הבקשה')>-1
+  &&sheet107new.indexOf('value="נהג"')<0 /* new request starts empty */
+  &&sheet107new.indexOf('>פרסום</button>')>-1
   &&document.getElementById('modal').innerHTML===''
-  &&page107b.indexOf('יצירת פרופיל')>-1
+  &&page107b.indexOf('מחפש עבודה בתור:')>-1
+  &&page107b.indexOf('פרסום בקשה')>-1
   &&page107b.indexOf('מצא התאמות')<0);
  /* v108 messages scroll window, BOTH accounts: with more than 3
     conversations ההודעות שלי shows 3 and scrolls inside its own
@@ -14970,6 +15023,70 @@ function runSelfTests(){
  holder109.remove();S.match.busy=busy109;
  check('v109 פרסום ירוק כששני השדות מלאים (פרסום משרה בעסק)',
   job109);
+ /* v111 several requests per person (owner: נהג + פועל +
+    מפעיל רמפה), each its own bar; the bar blinks "התאמה
+    חדשה" only while a match for THAT request waits — in BOTH
+    accounts (seeker bars + business job bars). */
+ var prof111=S.match.profiles,posts111=S.match.posts,
+  match111=S.match.matches,notif111=S.match.notifications;
+ var count111=function(hay,needle){
+  return hay.split(needle).length-1};
+ S.backend.role='customer';S.backend.accountType='customer';
+ S.match.profiles=[
+  {id:'r111drv',kind:'seeker',title:'נהג',profession:'נהג',skills:[]},
+  {id:'r111wrk',kind:'seeker',title:'פועל',profession:'פועל',skills:[]},
+  {id:'r111rmp',kind:'seeker',title:'מפעיל רמפה',
+   profession:'מפעיל רמפה',skills:[]}];
+ S.match.matches=[
+  {id:'m111a',role:'profile',post_kind:'job',profile_id:'r111wrk',
+   status:'pending',my_decision:'pending',
+   other_decision:'accepted',score:80,post_title:'פועל',
+   profession:'פועל',reasons:[],created_at:'2026-12-31T12:00:00'},
+  {id:'m111b',role:'profile',post_kind:'job',profile_id:'r111drv',
+   status:'accepted',my_decision:'accepted',
+   other_decision:'accepted',score:70,post_title:'נהג',
+   profession:'נהג',reasons:[],created_at:'2026-12-31T12:00:00'}];
+ S.match.notifications=[{id:'n111',match_id:'m111b',
+  kind:'new_message',body:'שלום',is_read:false,
+  created_at:'2026-12-31T12:30:00'}];
+ S.match.tab='seeker';S.match.chatId=null;
+ var page111=viewMatch();
+ var seek111=count111(page111,'matchreqrow')===3
+  &&count111(page111,'matchblink')===2 /* פועל pending + נהג unread */
+  &&count111(page111,'hasmatch')===2
+  &&page111.indexOf('מפעיל רמפה')>-1
+  &&matchReqAlert('profile','r111rmp').alerts.length===0
+  &&matchReqAlert('profile','r111wrk').alerts.length===1;
+ /* business mirror: two job bars, only the matched one blinks */
+ S.backend.role='business_owner';S.backend.accountType='business';
+ S.match.posts=[
+  {id:'j111a',kind:'job',title:'דרוש נהג',profession:'נהג',skills:[]},
+  {id:'j111b',kind:'job',title:'דרוש חשמלאי',profession:'חשמלאי',
+   skills:[]}];
+ S.match.matches=[
+  {id:'m111c',role:'post',post_kind:'job',post_id:'j111a',
+   status:'pending',my_decision:'pending',
+   other_decision:'pending',score:90,profile_title:'נהג',
+   profession:'נהג',reasons:[],created_at:'2026-12-31T12:00:00'}];
+ S.match.notifications=[];
+ S.match.tab='employer';S.match.chatId=null;
+ var page111b=viewMatch();
+ var biz111=count111(page111b,'matchreqrow')===2
+  &&count111(page111b,'matchblink')===1
+  &&page111b.indexOf('מחפש עובדים:')>-1
+  &&matchReqAlert('post','j111b').alerts.length===0;
+ /* decided + read match: steady chip, no blink */
+ S.match.matches[0].status='accepted';
+ S.match.matches[0].my_decision='accepted';
+ S.match.matches[0].other_decision='accepted';
+ var page111c=viewMatch();
+ var calm111=count111(page111c,'matchblink')===0
+  &&page111c.indexOf('התאמה ✓')>-1;
+ S.match.profiles=prof111;S.match.posts=posts111;
+ S.match.matches=match111;S.match.notifications=notif111;
+ S.match.tab='employer';S.match.chatId=null;
+ check('v111 כמה בקשות לאדם, כל בקשה בסרגל, סימן מהבהב בהתאמה — בשני החשבונות',
+  seek111&&biz111&&calm111);
  /* v101 bell counter: only truly unread count; read ones and
     pending requests never count; opening the bell or a chat
     drops the number immediately (local + server mark) */
@@ -16165,8 +16282,9 @@ function matchCall(fn,args,okMsg){var he=matchHe();
   if(matchMissing(e))S.match.server={state:'pending',error:e.message};
   toast((he?'שגיאת שרת: ':'Server error: ')+e.message);render();
   return false})}
-function matchProfile(kind){return (S.match.profiles||[])
- .filter(function(p){return p.kind===kind})[0]||null}
+function matchProfiles(kind){return (S.match.profiles||[])
+ .filter(function(p){return p.kind===kind})}
+function matchProfile(kind){return matchProfiles(kind)[0]||null}
 function matchPosts(kind){return (S.match.posts||[])
  .filter(function(p){return p.kind===kind})}
 function matchWorkModes(sel){var he=matchHe();
@@ -16177,10 +16295,16 @@ function matchWorkModes(sel){var he=matchHe();
 function matchField(id,label,val,ph,req){return '<label for="'+id+'">'+label
  +(req?' *':'')+'</label><input type="text" id="'+id+'" dir="auto" maxlength="300"'
  +' value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'"'+(req?' required':'')+'>'}
-function matchProfileForm(kind,inSheet){var he=matchHe(),p=matchProfile(kind)||{};
+/* v111: the form edits ONE request. profileId set = edit that
+   request (prefilled); empty = publish another request (נהג /
+   פועל / מפעיל רמפה…), each saved as its own row. */
+function matchProfileForm(kind,inSheet,profileId){var he=matchHe();
  if(kind!=='seeker')return ''; /* v110: partner profile deleted */
- return '<form class="'+(inSheet?'':'card ')+'matchform" onsubmit="return matchSaveProfile(event,\''+kind+'\')">'
- +(inSheet?'':'<h3>'+(he?'הפרופיל שלי':'My profile')+'</h3>')
+ var p=matchProfiles(kind).filter(function(x){
+  return x.id===profileId})[0]||{};
+ var ready=!!(p.title&&p.profession);
+ return '<form class="'+(inSheet?'':'card ')+'matchform" oninput="matchPublishReady(this)" onsubmit="return matchSaveProfile(event,\''+kind+'\',\''+(profileId||'')+'\')">'
+ +(inSheet?'':'<h3>'+(he?'מחפש עבודה בתור:':'Looking for work as:')+'</h3>')
  +matchField('mp-'+kind+'-title',he?'כותרת':'Title',p.title,
    he?'לדוגמה: חשמלאי מוסמך':'e.g. Certified electrician',true)
  +matchField('mp-'+kind+'-profession',he?'מקצוע':'Profession',
@@ -16202,30 +16326,58 @@ function matchProfileForm(kind,inSheet){var he=matchHe(),p=matchProfile(kind)||{
    he?'לדוגמה: מיידית, משרה מלאה':'e.g. Immediate, full-time')
  +matchField('mp-'+kind+'-cond',he?'תנאים':'Conditions',p.conditions)
  +'</div></details>'
- +'<button class="btn matchbig"'
- +(S.match.busy?' disabled':'')+'>'+(he?'שמירת פרופיל':'Save profile')+'</button>'
+ +'<button class="btn matchbig matchpublish'+(ready?'':' soft')+'"'
+ +(S.match.busy?' disabled':'')+'>'
+ +(profileId?(he?'שמירת שינויים':'Save changes')
+   :(he?'פרסום':'Publish'))+'</button>'
  +'<p class="small mut" style="margin:10px 0 0;text-align:center">'
  +(he?'בלי שם ובלי טלפון — קשר רק באישור שני הצדדים.'
    :'No name or phone — contact only after both sides approve.')+'</p></form>'}
-function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
+function matchSaveProfile(ev,kind,profileId){ev.preventDefault();
+ var he=matchHe();
  if(kind!=='seeker'||!matchIsCustomer()){matchRoleBlocked();return false}
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
  var title=v('mp-'+kind+'-title'),prof=v('mp-'+kind+'-profession');
  if(!title||!prof){toast(he?'צריך כותרת ומקצוע.':'Title and profession are required.');
   return false}
+ if(S.match.server.state==='pending'){
+  toast(he?'MATCH ממתין להפעלה בשרת (ADDENDUM 19) — שום דבר לא נשמר.'
+   :'MATCH is pending server activation (ADDENDUM 19) — nothing was saved.');
+  return false}
  var btn=ev.target.querySelector('.matchbig');
  if(btn)btn.disabled=true;
- matchCall('on_match_upsert_profile',{p_kind:kind,p_title:title,
-  p_profession:prof,p_skills:matchSkillsParse(v('mp-'+kind+'-skills')),
+ var args={p_kind:kind,p_title:title,p_profession:prof,
+  p_skills:matchSkillsParse(v('mp-'+kind+'-skills')),
   p_experience_years:parseInt(v('mp-'+kind+'-exp'),10)||0,
   p_education:v('mp-'+kind+'-edu'),p_certifications:v('mp-'+kind+'-cert'),
   p_area:v('mp-'+kind+'-area'),p_work_mode:v('mp-'+kind+'-mode')||'any',
   p_availability:v('mp-'+kind+'-avail'),p_conditions:v('mp-'+kind+'-cond'),
-  p_seeking:v('mp-'+kind+'-seeking')},
-  he?'הפרופיל נשמר בשרת ✓':'Profile saved on the server ✓')
- .then(function(d){
-  if(d!==false)closeModal(); /* v107: profile sheet disappears */
-  else if(btn)btn.disabled=false}); /* error: sheet stays, typed details kept */
+  p_seeking:v('mp-'+kind+'-seeking')};
+ var done=function(){closeModal(); /* v111: sheet disappears */
+  toast(he?'פורסם ✓ — מחפש התאמות…':'Published ✓ — looking for matches…');
+  /* match the new/edited request against existing job posts at
+     once, so its bar can blink without waiting for a business */
+  ON_BACKEND.rpc('on_match_opportunities',{})
+   .catch(function(){return null})
+   .then(function(){return matchLoad()})};
+ var fail=function(e){if(btn)btn.disabled=false;
+  toast((he?'שגיאת שרת: ':'Server error: ')+e.message)};
+ /* v111: on_match_add_profile (ADDENDUM 26) saves each request
+    as its own row. Until it runs on the server, editing the one
+    existing request (or publishing the first) still works via
+    the old single-profile RPC — but an ADDITIONAL request is
+    never silently overwritten onto the existing one. */
+ var addArgs={p_id:profileId||null};
+ Object.keys(args).forEach(function(k){addArgs[k]=args[k]});
+ ON_BACKEND.rpc('on_match_add_profile',addArgs).then(done)
+ .catch(function(e){
+  if(!matchMissing(e)){fail(e);return}
+  if(profileId||!matchProfiles('seeker').length){
+   ON_BACKEND.rpc('on_match_upsert_profile',args).then(done).catch(fail);
+  }else{
+   if(btn)btn.disabled=false;
+   toast(he?'כדי לפרסם בקשה נוספת צריך להפעיל ADDENDUM 26 בשרת — הבקשה לא נשמרה, והבקשה הקיימת לא נמחקה.'
+    :'Publishing another request needs ADDENDUM 26 on the server — nothing was saved and your existing request was not overwritten.')}});
  return false}
 /* v109 owner request, BOTH accounts: the פרסום button is gray
    while a required field is empty and turns green the moment
@@ -16233,36 +16385,43 @@ function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
    opportunity=customer). Typing only toggles the class — no
    re-render, so focus and the keyboard stay put. Clearing a
    field turns it gray again. */
-function matchPublishReady(form,kind){
- var t=document.getElementById('mo-'+kind+'-title'),
-     p=document.getElementById('mo-'+kind+'-profession'),
+function matchPublishReady(form){
+ var t=form?form.querySelector('[id$="-title"]'):null,
+     p=form?form.querySelector('[id$="-profession"]'):null,
      btn=form?form.querySelector('.matchpublish'):null;
  if(!btn)return;
  var ready=!!(t&&p&&t.value.trim()&&p.value.trim());
  btn.classList.toggle('soft',!ready)}
-function matchPostForm(kind,inSheet){var he=matchHe(),job=kind==='job';
+function matchPostForm(kind,inSheet,post){var he=matchHe(),job=kind==='job';
  if(!job)return ''; /* v110: collab opportunity post deleted */
- return '<form class="'+(inSheet?'':'card ')+'matchform" oninput="matchPublishReady(this,\''+kind+'\')" onsubmit="return matchSavePost(event,\''+kind+'\')">'
+ return '<form class="'+(inSheet?'':'card ')+'matchform" oninput="matchPublishReady(this)" onsubmit="return matchSavePost(event,\''+kind+'\',\''+(post&&post.id||'')+'\')">'
  +(inSheet?'':'<h3>'+(he?'פרסום משרה':'Post a job')+'</h3>')
- +matchField('mo-'+kind+'-title',he?'כותרת':'Title','',
+ +matchField('mo-'+kind+'-title',he?'כותרת':'Title',post?post.title:'',
    he?'לדוגמה: דרוש נהג גרר':'e.g. Tow driver wanted',true)
- +matchField('mo-'+kind+'-profession',he?'מקצוע':'Profession','','',true)
+ +matchField('mo-'+kind+'-profession',he?'מקצוע':'Profession',
+   post?post.profession:'','',true)
  +'<details class="matchmore"><summary>'+(he?'עוד פרטים (לא חובה)':'More details (optional)')
  +'</summary><div class="matchmorebody">'
- +matchField('mo-'+kind+'-skills',he?'כישורים נדרשים (פסיק)':'Required skills (comma)','')
+ +matchField('mo-'+kind+'-skills',he?'כישורים נדרשים (פסיק)':'Required skills (comma)',
+   post?(post.skills||[]).join(', '):'')
  +'<label for="mo-'+kind+'-exp">'+(he?'ניסיון מינימלי (שנים)':'Minimum experience (years)')
- +'</label><input type="number" id="mo-'+kind+'-exp" min="0" max="70" value="0">'
- +matchField('mo-'+kind+'-area',he?'מיקום':'Location','')
+ +'</label><input type="number" id="mo-'+kind+'-exp" min="0" max="70" value="'
+ +(post?(post.experience_min||0):0)+'">'
+ +matchField('mo-'+kind+'-area',he?'מיקום':'Location',post?post.area:'')
  +'<label for="mo-'+kind+'-mode">'+(he?'אופן עבודה':'Work mode')+'</label>'
- +'<select id="mo-'+kind+'-mode">'+matchWorkModes('any')+'</select>'
- +matchField('mo-'+kind+'-salary',he?'שכר':'Salary','',
+ +'<select id="mo-'+kind+'-mode">'+matchWorkModes(post?post.work_mode||'any':'any')+'</select>'
+ +matchField('mo-'+kind+'-salary',he?'שכר':'Salary',post?post.salary_text:'',
      he?'לדוגמה: 9,000–11,000 ₪':'e.g. 9,000–11,000 ILS')
- +matchField('mo-'+kind+'-cond',he?'תנאים':'Conditions','')
+ +matchField('mo-'+kind+'-cond',he?'תנאים':'Conditions',post?post.conditions:'')
  +'<label for="mo-'+kind+'-desc">'+(he?'תיאור':'Description')+'</label>'
- +'<textarea id="mo-'+kind+'-desc" dir="auto" maxlength="1000" rows="3"></textarea>'
+ +'<textarea id="mo-'+kind+'-desc" dir="auto" maxlength="1000" rows="3">'
+ +esc(post?post.description||'':'')+'</textarea>'
  +'</div></details>'
- +'<button class="btn matchbig soft matchpublish"'
- +(S.match.busy?' disabled':'')+'>'+(he?'פרסום':'Publish')+'</button></form>'}
+ +'<button class="btn matchbig matchpublish'
+ +((post&&post.title&&post.profession)?'':' soft')+'"'
+ +(S.match.busy?' disabled':'')+'>'
+ +(post?(he?'שמירת שינויים':'Save changes')
+   :(he?'פרסום':'Publish'))+'</button></form>'}
 /* v96 owner request: the job form is NOT open on the employer
    page. The page shows a "פרסום משרה חדשה" button, המשרות שלי
    and all the messages; tapping the button opens this sheet to
@@ -16279,7 +16438,34 @@ function matchPostBackdropDown(ev){
 function matchPostBackdropClick(ev){
  if(_matchPostDownOutside&&ev.target===ev.currentTarget)closeModal();
  _matchPostDownOutside=false}
-function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
+/* v111: delete ONE request from its edit sheet (two taps: the
+   button first asks "בטוח?", only the second tap deletes).
+   Server: on_match_delete_profile / on_match_delete_post
+   (ADDENDUM 26); until it runs, nothing is deleted and the
+   sheet says so honestly. */
+function matchDeleteReq(role,id,btn){var he=matchHe();
+ if(btn&&btn.dataset.arm!=='1'){btn.dataset.arm='1';
+  btn.textContent=he?'בטוח? לחץ שוב למחיקה':'Sure? Tap again to delete';
+  return}
+ if(btn)btn.disabled=true;
+ ON_BACKEND.rpc(role==='profile'?'on_match_delete_profile'
+   :'on_match_delete_post',{p_id:id})
+ .then(function(){closeModal();
+  toast(he?'הבקשה נמחקה ✓':'Request deleted ✓');matchLoad()})
+ .catch(function(e){
+  if(btn){btn.disabled=false;btn.dataset.arm=''}
+  toast(matchMissing(e)
+   ?(he?'המחיקה ממתינה להפעלה בשרת (ADDENDUM 26) — לא נמחק כלום.'
+      :'Delete is pending server activation (ADDENDUM 26) — nothing was deleted.')
+   :(he?'שגיאת שרת: ':'Server error: ')+e.message)})}
+function matchDeleteBtn(role,id){var he=matchHe();
+ return '<button type="button" class="btn soft matchbig"'
+  +' style="margin-top:10px;color:var(--red)"'
+  +' onclick="matchDeleteReq(\''+role+'\',\''+id+'\',this)">'
+  +(he?'מחיקת הבקשה':'Delete this request')+'</button>'}
+function openMatchPostForm(kind,postId){var he=matchHe(),job=kind==='job';
+ var post=postId?matchPosts(kind).filter(function(x){
+  return x.id===postId})[0]:null;
  if(kind!=='job'||!matchIsBiz()){matchRoleBlocked();return}
  _matchPostDownOutside=false;
  document.getElementById('modal').innerHTML=
@@ -16288,13 +16474,16 @@ function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
  +' onclick="matchPostBackdropClick(event)">'
  +'<div class="sheet matchpostsheet" role="dialog" aria-modal="true"'
  +' tabindex="-1"'
- +' aria-label="'+(he?'פרסום משרה חדשה':'Post a new job')+'">'
+ +' aria-label="'+(post?(he?'עריכת משרה':'Edit job')
+   :(he?'פרסום משרה חדשה':'Post a new job'))+'">'
  +'<div class="matchpostgrab" aria-hidden="true"></div>'
  +'<div class="row spread"><h2 style="margin:0">'
- +(he?'פרסום משרה חדשה':'Post a new job')+'</h2>'
+ +(post?(he?'עריכת משרה':'Edit job')
+   :(he?'פרסום משרה חדשה':'Post a new job'))+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')
  +'">✕</button></div>'
- +matchPostForm(kind,true)
+ +matchPostForm(kind,true,post)
+ +(post?matchDeleteBtn('post',post.id):'')
  +'<button type="button" class="btn soft matchbig" style="margin-top:10px"'
  +' onclick="closeModal()">'+(he?'ביטול':'Cancel')+'</button>'
  +'</div></div>';
@@ -16309,27 +16498,30 @@ function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
    התאמות on the page. The button opens the profile form in the
    same bottom sheet as פרסום משרה חדשה (outside tap closes,
    taps inside never do); saving closes the sheet. */
-function openMatchProfileForm(kind){var he=matchHe();
+function openMatchProfileForm(kind,profileId){var he=matchHe();
  if(kind!=='seeker'||!matchIsCustomer()){matchRoleBlocked();return}
+ var prof=profileId?matchProfiles(kind).filter(function(x){
+  return x.id===profileId})[0]:null;
  _matchPostDownOutside=false;
  document.getElementById('modal').innerHTML=
  '<div class="modal matchpostmodal"'
  +' onpointerdown="matchPostBackdropDown(event)"'
  +' onclick="matchPostBackdropClick(event)">'
  +'<div class="sheet matchpostsheet" role="dialog" aria-modal="true"'
- +' tabindex="-1" aria-label="'+(he?'הפרופיל שלי':'My profile')+'">'
+ +' tabindex="-1" aria-label="'+(he?'מחפש עבודה בתור:':'Looking for work as:')+'">'
  +'<div class="matchpostgrab" aria-hidden="true"></div>'
  +'<div class="row spread"><h2 style="margin:0">'
- +(he?'הפרופיל שלי':'My profile')+'</h2>'
+ +(he?'מחפש עבודה בתור:':'Looking for work as:')+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')
  +'">✕</button></div>'
- +matchProfileForm(kind,true)
+ +matchProfileForm(kind,true,prof?prof.id:'')
+ +(prof?matchDeleteBtn('profile',prof.id):'')
  +'<button type="button" class="btn soft matchbig" style="margin-top:10px"'
  +' onclick="closeModal()">'+(he?'ביטול':'Cancel')+'</button>'
  +'</div></div>';
  var sheet=document.querySelector('.matchpostsheet');
  if(sheet)sheet.focus({preventScroll:true})}
-function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
+function matchSavePost(ev,kind,postId){ev.preventDefault();var he=matchHe();
  if(S.match.busy)return false;
  if(kind!=='job'||!matchIsBiz()){matchRoleBlocked();return false}
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
@@ -16338,13 +16530,14 @@ function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
   return false}
  var btn=ev.target.querySelector('.matchbig');
  if(btn)btn.disabled=true;
- matchCall('on_match_upsert_post',{p_id:null,p_kind:kind,p_title:title,
+ matchCall('on_match_upsert_post',{p_id:postId||null,p_kind:kind,p_title:title,
   p_profession:prof,p_skills:matchSkillsParse(v('mo-'+kind+'-skills')),
   p_experience_min:parseInt(v('mo-'+kind+'-exp'),10)||0,
   p_area:v('mo-'+kind+'-area'),p_work_mode:v('mo-'+kind+'-mode')||'any',
   p_salary_text:v('mo-'+kind+'-salary'),p_conditions:v('mo-'+kind+'-cond'),
   p_description:v('mo-'+kind+'-desc'),p_partner_type:v('mo-'+kind+'-ptype')},
-  he?'פורסם בשרת ✓':'Published on the server ✓')
+  postId?(he?'נשמר ✓':'Saved ✓')
+   :(he?'פורסם בשרת ✓':'Published on the server ✓'))
  .then(function(d){
   if(d!==false){closeModal(); /* v96: form page disappears */
    var el=document.getElementById('matchmyjobs');
@@ -16371,6 +16564,71 @@ function matchFind(kind){var he=matchHe();
  }else{
   matchCall('on_match_opportunities',{},
    he?'חיפוש ההתאמות הסתיים — ראה למטה.':'Matching finished — see below.')}}
+/* v111 request bars (owner request, BOTH accounts): every
+   request is its own bar — seeker requests under "מחפש עבודה
+   בתור:", business job posts under "מחפש עובדים:". A bar
+   blinks "התאמה חדשה" while a match for THAT request waits:
+   a pending match not yet approved by me, or any unread
+   notice about its matches. Tapping a blinking bar jumps to
+   that match (chat when open, decision card otherwise);
+   tapping a quiet bar — or the pencil — edits the request. */
+function matchReqMatches(role,reqId){
+ return (S.match.matches||[]).filter(function(m){
+  return m.post_kind==='job'&&m.role===role
+   &&(role==='profile'?m.profile_id===reqId:m.post_id===reqId)})}
+function matchReqAlert(role,reqId){
+ var list=matchReqMatches(role,reqId),alerts=[];
+ list.forEach(function(m){
+  var unread=(S.match.notifications||[]).some(function(n){
+   return n.match_id===m.id&&!n.is_read});
+  if(unread||(m.status==='pending'&&m.my_decision!=='accepted'))
+   alerts.push(m)});
+ return{total:list.length,alerts:alerts}}
+function matchReqRow(role,req){var he=matchHe();
+ var a=matchReqAlert(role,req.id);
+ var title=req.title||req.profession||'';
+ var sub=[req.profession&&req.profession!==title?req.profession:'',
+   req.area||'',role==='post'?(req.salary_text||'')
+   :(req.availability||'')]
+  .filter(function(x){return x}).join(' · ');
+ var badge=a.alerts.length
+  ?'<span class="matchblink"><i></i>'
+   +(he?'התאמה חדשה':'New match')
+   +(a.alerts.length>1?' · '+a.alerts.length:'')+'</span>'
+  :(a.total?'<span class="matchreqcount">'
+    +(he?'התאמה ✓':'Matched ✓')
+    +(a.total>1?' · '+a.total:'')+'</span>':'');
+ var editFn=role==='profile'
+  ?"openMatchProfileForm('seeker','"+req.id+"')"
+  :"openMatchPostForm('job','"+req.id+"')";
+ return '<div class="matchreqrow'+(a.alerts.length?' hasmatch':'')
+  +'" data-req-id="'+esc(req.id)+'">'
+  +'<button type="button" class="matchreqmain"'
+  +' onclick="matchReqTap(\''+role+'\',\''+req.id+'\')"'
+  +' aria-label="'+esc(title)
+  +(a.alerts.length?(he?', יש התאמה חדשה':', new match'):'')+'">'
+  +'<span class="matchreqic" aria-hidden="true">'
+  +dsIcon(role==='profile'?'user':'briefcase')+'</span>'
+  +'<span class="matchreqtxt"><b class="matchreqtitle" dir="auto">'
+  +esc(title)+'</b>'
+  +(sub?'<span class="matchreqsub" dir="auto">'+esc(sub)+'</span>':'')
+  +'</span>'+badge+'</button>'
+  +'<button type="button" class="matchreqedit" onclick="'+editFn+'"'
+  +' aria-label="'+(he?'עריכה':'Edit')+'">'
+  +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+  +' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'
+  +' aria-hidden="true"><path d="M17 3l4 4L8 20l-5 1 1-5z"/>'
+  +'<path d="M14.5 5.5l4 4"/></svg></button></div>'}
+function matchReqTap(role,reqId){
+ var a=matchReqAlert(role,reqId);
+ if(a.alerts.length){var m=a.alerts[0];
+  if(matchCanChat(m)){matchOpenChat(m.id);return}
+  var els=document.querySelectorAll('#main [data-match-id]');
+  for(var i=0;i<els.length;i++)
+   if(els[i].getAttribute('data-match-id')===m.id){
+    bellFlashEl(els[i]);return}}
+ if(role==='profile')openMatchProfileForm('seeker',reqId);
+ else openMatchPostForm('job',reqId)}
 function matchCard(m){var he=matchHe();
  var title=m.role==='post'?(m.profile_title||m.profession||'')
    :(m.post_title||m.profession||'');
@@ -16757,11 +17015,22 @@ function viewMatch(){var he=matchHe();
   html+=matchListHtml(function(m){return m.role==='profile'&&m.post_kind==='job'},
    'אין הודעות או התאמות עדיין.','No messages or matches yet.',
    he?'ההודעות שלי':'My messages');
-  html+='<div style="height:14px"></div>'
-  +'<button type="button" class="btn matchbig matchprofilebtn"'
-   +' onclick="openMatchProfileForm(\'seeker\')">'
-   +(matchProfile('seeker')?(he?'הפרופיל שלי':'My profile')
-     :'＋ '+(he?'יצירת פרופיל':'Create my profile'))+'</button>';
+  /* v111: "מחפש עבודה בתור:" — one bar per request, blinking
+     when a business match waits on that bar */
+  var reqs=matchProfiles('seeker');
+  html+='<h3 class="matchreqhead">'
+   +(he?'מחפש עבודה בתור:':'Looking for work as:')+'</h3>'
+   +(reqs.length
+     ?'<div class="matchreqlist">'+reqs.map(function(p){
+       return matchReqRow('profile',p)}).join('')+'</div>'
+     :'<p class="small mut" style="margin:0">'
+      +(he?'עדיין לא פרסמת בקשה. אפשר לפרסם כמה בקשות — נהג, פועל, מפעיל רמפה…'
+        :'No requests yet. You can publish several — driver, worker, ramp operator…')
+      +'</p>')
+   +'<button type="button" class="btn matchbig matchprofilebtn"'
+   +' onclick="openMatchProfileForm(\'seeker\')">＋ '
+   +(reqs.length?(he?'בקשה נוספת':'Another request')
+     :(he?'פרסום בקשה':'Publish a request'))+'</button>';
  }else if(tab==='employer'){
   /* v102: ההודעות שלי on top; פרסום משרה + המשרות שלי below.
      No מצא התאמות link on this page (user request). */
@@ -16772,15 +17041,17 @@ function viewMatch(){var he=matchHe();
   +'<button type="button" class="btn matchbig matchnewjob"'
    +' onclick="openMatchPostForm(\'job\')">＋ '
    +(he?'פרסום משרה חדשה':'Post a new job')+'</button>';
+  /* v111: "מחפש עובדים:" — one bar per job post, blinking
+     when a candidate match waits on that bar */
   var posts=matchPosts('job');
-  html+='<section class="card" id="matchmyjobs" style="margin-top:14px"><h3>'
-   +(he?'המשרות שלי':'My job posts')+'</h3>'
+  html+='<div id="matchmyjobs"><h3 class="matchreqhead">'
+   +(he?'מחפש עובדים:':'Hiring:')+'</h3>'
    +(posts.length
-     ?posts.map(function(p){return '<p class="small" dir="auto" style="margin:6px 0">• <b>'
-       +esc(p.title)+'</b> · '+esc(p.profession||'')+'</p>'}).join('')
-     :'<p class="small mut" style="margin:6px 0">'
-       +(he?'עדיין לא פורסמו משרות.':'No job posts yet.')+'</p>')
-   +'</section>';
+     ?'<div class="matchreqlist">'+posts.map(function(p){
+       return matchReqRow('post',p)}).join('')+'</div>'
+     :'<p class="small mut" style="margin:0">'
+      +(he?'עדיין לא פורסמו משרות.':'No job posts yet.')+'</p>')
+   +'</div>';
  }
  return html+'</div>'}
 
