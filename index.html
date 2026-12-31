@@ -1373,9 +1373,27 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
    titled by the request, tap opens the chat. Newest activity first
    (sorting in matchChatListHtml), so many chats stay uncrowded. */
 .matchchatshead{font-size:17px;font-weight:800;margin:18px 0 10px}
-.matchchatlist{display:flex;flex-direction:column;gap:8px}
+/* v108 messages scroll window (owner request, both accounts):
+   ההודעות שלי shows 3 conversations; with more than 3 the list
+   itself scrolls up/down inside its own window like WhatsApp —
+   the rest wait below, scroll to reveal them, scroll back and
+   they hide again. Same window on the seeker (customer) page,
+   the employer (business) page and the home unread list, since
+   all three render .matchchatlist. Rows keep a fixed 68px and
+   never shrink to fit (flex:none), so exactly 3 fit the window:
+   3*68 + 2*8 gaps + 6 padding. With 3 or fewer there is no
+   scrollbar and the window is only as tall as the rows. */
+.matchchatlist{display:flex;flex-direction:column;gap:8px;
+ max-height:calc(68px*3 + 8px*2 + 6px);overflow-y:auto;
+ overflow-x:hidden;-webkit-overflow-scrolling:touch;
+ overscroll-behavior:contain;scrollbar-width:thin;
+ padding:3px;margin:-3px}
+.matchchatlist::-webkit-scrollbar{width:5px}
+.matchchatlist::-webkit-scrollbar-thumb{background:var(--line);
+ border-radius:99px}
+.matchchatlist::-webkit-scrollbar-track{background:transparent}
 .matchchatrow{display:flex;align-items:center;gap:12px;width:100%;
- min-height:68px;padding:12px 14px;text-align:start;cursor:pointer;
+ flex:none;height:68px;padding:12px 14px;text-align:start;cursor:pointer;
  background:var(--card);color:var(--ink);border:1px solid var(--line);
  border-radius:14px;box-shadow:var(--shadow);font:inherit}
 .matchchatrow:active{background:var(--chip)}
@@ -1411,7 +1429,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 [dir=rtl] .matchchatrow .mcr-chev{transform:scaleX(-1)}
 /* v93 unread messages on the home screen: only when unread chat
    messages exist, right under the search box. Each rectangle opens
-   that exact conversation; max 3 shown so home stays uncrowded. */
+   that exact conversation; v108: 3 visible in the scroll window,
+   the rest by scrolling, so home stays uncrowded. */
 .unreadhome{max-width:680px;margin:16px auto 6px}
 .unreadhomehead{display:flex;align-items:center;gap:9px;
  margin:0 2px 10px;font-size:17px;font-weight:900}
@@ -14667,8 +14686,9 @@ function runSelfTests(){
   &&home93.indexOf('5 הודעות שלא נקראו')>-1
   &&home93.indexOf('נהג')<home93.indexOf('חשמלאי')
   &&home93.indexOf('חשמלאי')<home93.indexOf('אינסטלטור')
-  &&home93.indexOf('צבעי')<0
-  &&home93.indexOf('עוד שיחה אחת שלא נקראה')>-1
+  &&home93.indexOf('צבעי')>home93.indexOf('אינסטלטור') /* v108: 4th chat in the scroll window */
+  &&home93.indexOf('matchchatlist scrollable')>-1
+  &&home93.indexOf('unreadmore')<0
   &&home93.indexOf('גנן')<0&&home93.indexOf('לא להציג')<0
   &&home93.indexOf("matchOpenChat('drv93')")>-1
   &&home93.indexOf('הגעתי')>-1;
@@ -14854,6 +14874,47 @@ function runSelfTests(){
   &&document.getElementById('modal').innerHTML===''
   &&page107b.indexOf('יצירת פרופיל')>-1
   &&page107b.indexOf('מצא התאמות')<0);
+ /* v108 messages scroll window, BOTH accounts: with more than 3
+    conversations ההודעות שלי shows 3 and scrolls inside its own
+    window (seeker/customer and employer/business alike); with 3
+    it does not scroll. Measured on the real rendered list. */
+ var chats108=function(role){var out=[];
+  for(var i=0;i<5;i++)out.push({id:'c108'+role+i,role:role,
+   post_kind:'job',status:'accepted',my_decision:'accepted',
+   other_decision:'accepted',score:50-i,
+   profile_title:'מקצוע '+(i+1),post_title:'מקצוע '+(i+1),
+   profession:'נהג',reasons:[],
+   created_at:'2026-12-31T1'+i+':00:00',
+   last_message_at:'2026-12-31T1'+i+':00:00'});
+  return out};
+ var list108=function(){
+  var el=document.querySelector('#main .matchchatlist');
+  if(!el)return null;
+  var rows=el.querySelectorAll('.matchchatrow');
+  return{el:el,rows:rows.length,
+   visible:rows.length?Math.round(
+    (el.clientHeight-6+8)/(rows[0].offsetHeight+8)):0,
+   scrolls:el.scrollHeight>el.clientHeight+2,
+   overflowY:getComputedStyle(el).overflowY}};
+ S.mode='app';S.view='match';S.match.chatId=null;
+ S.backend.role='customer';S.backend.accountType='customer';
+ S.match.matches=chats108('profile');S.match.tab='seeker';
+ render();var seek108=list108();
+ S.backend.role='business_owner';S.backend.accountType='business';
+ S.match.matches=chats108('post');S.match.tab='employer';
+ render();var emp108=list108();
+ S.match.matches=chats108('post').slice(0,3);
+ render();var three108=list108();
+ S.match.matches=match107;S.match.tab='employer';
+ S.match.chatId=null;
+ check('v108 הודעות: יותר מ-3 נגללות בחלון של 3, בשני החשבונות',
+  !!seek108&&seek108.rows===5&&seek108.visible===3
+  &&seek108.scrolls&&seek108.overflowY==='auto'
+  &&seek108.el.className.indexOf('scrollable')>-1
+  &&!!emp108&&emp108.rows===5&&emp108.visible===3
+  &&emp108.scrolls&&emp108.overflowY==='auto'
+  &&emp108.el.className.indexOf('scrollable')>-1
+  &&!!three108&&three108.rows===3&&!three108.scrolls);
  /* v101 bell counter: only truly unread count; read ones and
     pending requests never count; opening the bell or a chat
     drops the number immediately (local + server mark) */
@@ -16344,11 +16405,18 @@ function matchChatRow(m){var he=matchHe();
 function matchChatListHtml(chats){
  var sorted=chats.slice().sort(function(a,b){
   return matchChatTime(b)-matchChatTime(a)||(b.score||0)-(a.score||0)});
- return '<div class="matchchatlist">'
-  +sorted.map(matchChatRow).join('')+'</div>'}
+ /* v108: >3 conversations -> the list is a scroll window
+    (3 visible, scroll for the rest), keyboard-scrollable too */
+ var scroll=sorted.length>3;
+ return '<div class="matchchatlist'+(scroll?' scrollable':'')+'"'
+  +(scroll?' tabindex="0" role="region" aria-label="'
+   +(matchHe()?'ההודעות שלי — גלול לעוד הודעות'
+              :'My messages — scroll for more')+'"':'')
+  +'>'+sorted.map(matchChatRow).join('')+'</div>'}
 /* v93 unread messages on the home screen (owner request): when
    there are unread chat messages, home shows them right under the
-   search box as compact rectangles (newest first, max 3 + a
+   search box as compact rectangles (newest first; v108: all of
+   them in the same 3-visible scroll window as ההודעות שלי, no
    "more" button); tapping one opens THAT conversation directly.
    Nothing shows when everything is read, and guests never see it.
    Home refreshes MATCH data in the background (throttled) so the
@@ -16363,7 +16431,7 @@ function homeUnreadHtml(){if(isGuest())return '';
  var chats=matchUnreadChats();if(!chats.length)return '';
  var he=matchHe(),total=0;
  chats.forEach(function(m){total+=matchChatUnread(m)});
- var rest=chats.length-3;
+ var scroll=chats.length>3; /* v108: scroll window, 3 visible */
  return '<section class="unreadhome" aria-label="'
   +(he?'הודעות שלא נקראו':'Unread messages')+'">'
   +'<h2 class="unreadhomehead"><span class="uh-ic" aria-hidden="true">'
@@ -16371,14 +16439,11 @@ function homeUnreadHtml(){if(isGuest())return '';
   +(he?(total===1?'הודעה אחת שלא נקראה':total+' הודעות שלא נקראו')
       :(total===1?'1 unread message':total+' unread messages'))
   +'<span class="uh-count" aria-hidden="true">'+total+'</span></h2>'
-  +'<div class="matchchatlist">'
-  +chats.slice(0,3).map(matchChatRow).join('')+'</div>'
-  +(rest>0?'<button type="button" class="unreadmore"'
-    +' onclick="openMatch(\''+matchAreaOf(chats[3])+'\')">' 
-    +(he?(rest===1?'עוד שיחה אחת שלא נקראה'
-                   :'עוד '+rest+' שיחות שלא נקראו')
-        :(rest===1?'1 more unread chat':rest+' more unread chats'))
-    +' \u203a</button>':'')
+  +'<div class="matchchatlist'+(scroll?' scrollable':'')+'"'
+  +(scroll?' tabindex="0" role="region" aria-label="'
+   +(he?'הודעות שלא נקראו — גלול לעוד הודעות'
+       :'Unread messages — scroll for more')+'"':'')
+  +'>'+chats.map(matchChatRow).join('')+'</div>'
   +'</section>'}
 function matchHomeRefresh(){
  if(isGuest()||S.gate!=='open'||S.match.busy
