@@ -51,6 +51,8 @@ button{cursor:pointer;min-height:44px}
 .acitem{display:flex;gap:11px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);text-align:start;padding:10px 14px;min-height:58px}
 .acgroup+.acitem{border-top:0}
 .acitem.on,.acitem:hover{background:var(--chip)}
+.acicon{color:var(--brandText)}
+.acicon svg{width:21px;height:21px}
 .acicon{width:40px;height:40px;border-radius:12px;background:var(--chip);display:flex;align-items:center;justify-content:center;flex:none;font-size:20px}
 .acmain{flex:1;min-width:0}
 .aclabel{display:block;font-weight:850;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
@@ -1172,9 +1174,158 @@ table{font-size:14px}td,th{padding:9px 6px;border-bottom:1px solid var(--line)}
 .noterow.descwrap{display:block}
 .noterow.descwrap textarea{width:100%;height:88px;min-height:88px;max-height:140px}
 .urgsheet .descwrap textarea{min-height:98px}
+
+/* ============================================================
+   v88 PREMIUM INTERNATIONAL — Luxury Corporate Technology.
+   Ivory white, charcoal, silver gray, deep green, subtle gold.
+   Compact symmetric cards, elegant buttons, minimal line icons,
+   no colorful emojis, no glow, no clutter. UI layer only:
+   no service, data, security, API, DB or logic change.
+   ============================================================ */
+:root{
+ --bg:#f7f6f2;--card:#fffefa;--ink:#171a18;--mut:#6b716c;--line:#e3e1d8;
+ --brand:#0a5c38;--brandText:#0a5c38;--brand2:#0e7a4a;--lime:#e7f0e9;
+ --navy:#10231a;--chip:#eef2ee;--gold:#b08d3e;--goldSoft:#e8dcc0;
+ --red:#b42318;--redText:#b42318;--amber:#9a6b14;
+ --shadow:0 1px 2px rgba(23,26,24,.04),0 10px 28px rgba(23,26,24,.05);
+ --r-card:16px;--r-ctl:12px;--r-in:10px;--ctl-h:50px;
+}
+@media(prefers-color-scheme:dark){:root{
+ --bg:#0d120f;--card:#151c17;--ink:#f0efe8;--mut:#a8aea6;--line:#2a332c;
+ --brand:#127a4c;--brandText:#7fd8ab;--brand2:#15965c;--lime:#1b2f23;
+ --navy:#0a1710;--chip:#1d2820;--gold:#c9a65c;--goldSoft:#4a3f24;
+ --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px rgba(0,0,0,.3)}}
+body{letter-spacing:0}
+h1,h2,h3,.logo,.ordtitle{letter-spacing:-.01em}
+h2.sec{font-size:20px;font-weight:800;margin:20px 0 10px}
+main{padding:14px 0 10px}
+/* top bar: ivory, one gold hairline, compact */
+body .topbar,body.home-wolt .topbar,body.gate-welcome .topbar{
+ background:var(--card);border-bottom:1px solid var(--goldSoft)}
+.topbar .wrap{padding-top:8px;padding-bottom:8px;gap:8px}
+.logo{font-size:18px;font-weight:800}
+.dot{width:9px;height:9px;background:var(--brand);
+ box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--gold)}
+.seg{background:transparent;border:0;padding:0}
+.seg button,.modebtn{border:1px solid var(--line);background:var(--card);
+ color:var(--ink);border-radius:var(--r-ctl);padding:9px 13px;
+ font-size:14px;font-weight:700;min-height:44px;
+ display:inline-flex;align-items:center;gap:6px}
+.seg button.on,.modebtn.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.settingsbtn,.langbtn,.topicon{border-color:var(--line);background:var(--card)}
+.settingsbtn:hover,.langbtn:hover,.topicon:hover,.modebtn:hover{border-color:var(--gold)}
+/* home: one search, mic/file secondary, compact description */
+body .hero,body.home-wolt .hero{padding:16px 0 8px}
+.searchbox,body.home-wolt .searchbox{min-height:60px;padding:5px;
+ border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.searchbox:focus-within{border-color:var(--brand);
+ box-shadow:0 0 0 1px var(--brand),var(--shadow)}
+.searchbox input,body.home-wolt .searchbox input{font-size:17.5px;padding:11px 8px;
+ border:0;box-shadow:none;background:transparent;min-height:0}
+.netbar{padding:6px 14px;font-size:13px;font-weight:700}
+.netbar.off{background:var(--chip);color:var(--mut);
+ border-bottom:1px solid var(--goldSoft)}
+.searchbox .iconbtn,body.home-wolt .searchbox .iconbtn{
+ background:transparent;color:var(--mut);width:44px;height:44px}
+.go,body.home-wolt .searchbox .go{height:48px;min-height:48px;padding:0 20px;
+ background:var(--brand);font-size:16px}
+.go:hover{background:#084c2e}
+.notewrap{margin-top:8px}
+.noterow.descwrap textarea{height:72px;min-height:72px}
+.descwrap .attach-in{background:var(--card);border-color:var(--line);
+ color:var(--mut);min-height:34px;padding:6px 11px;font-size:13px;font-weight:700}
+.descwrap .attach-in:hover{border-color:var(--gold);color:var(--ink)}
+.notehint{font-size:12.5px;margin:5px 2px 0}
+.notehint:empty{display:none}
+/* categories: symmetric tiles, white icon boxes, silver hairline */
+.cat3scroll{margin-top:18px;--catw:74px;--catgap:10px}
+.cat3row .cattile .catimg,.cat3row .protile .pic{
+ background:var(--card);border:1px solid var(--line);color:var(--brandText)}
+.cat3row .cattile,.cat3row .protile{transition:transform .18s ease}
+.cat3row .cattile:active,.cat3row .protile:active{transform:scale(.97)}
+.protile.urgent .pic{background:var(--red);border-color:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){
+ .cat3row .cattile,.cat3row .protile{transition:none}}
+/* MATCH compact, deep green + gold icon */
+.matchentry{margin:14px auto 2px}
+.matchentrybtn{padding:12px 14px;border:1px solid var(--line);
+ border-radius:16px;box-shadow:var(--shadow)}
+.matchentryic{width:44px;height:44px;border-radius:12px;
+ background:var(--navy);color:var(--gold)}
+.matchentryic svg{width:22px;height:22px}
+.matchentrytxt b{font-size:15.5px;letter-spacing:.06em}
+.matchentrytxt span{font-size:13px;margin-top:1px}
+/* cards & actions: one elegant template everywhere */
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;
+ box-shadow:var(--shadow)}
+.btn{background:var(--brand);border-color:var(--brand);min-height:50px;
+ padding:11px 18px;font-size:15.5px}
+.btn:hover{background:#084c2e;border-color:#084c2e}
+.btn.ghost{background:var(--card);color:var(--brandText);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--chip);border-color:var(--gold)}
+.btn.soft{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+.btn.soft:hover{background:var(--lime)}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.btn svg{width:19px;height:19px;flex:none}
+.btn svg+svg{width:13px;height:13px;opacity:.65}
+.ordfilter,.ordrefresh{border:1px solid var(--line);min-height:52px}
+.ordrefresh{width:52px;min-height:52px}
+.ordfilter.active{border-color:var(--brand);background:var(--chip)}
+.badge{background:var(--chip);color:var(--brandText)}
+input[type=text],input[type=tel],input[type=email],input[type=password],
+input[type=number],input[type=date],input[type=time],select,textarea{
+ border:1px solid var(--line)}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);
+ box-shadow:0 0 0 1px var(--brand)}
+.sheet{border-radius:20px 20px 0 0;padding:18px}
+@media(min-width:700px){.sheet{border-radius:20px}}
+.setrow{min-height:54px;padding:10px 14px}
+.setrow .sic2{width:38px;height:38px;background:var(--chip)}
+.slimbar{border:1px solid var(--line);border-radius:14px;box-shadow:none}
+.empty{padding:22px 16px}
+.empty .big{color:var(--mut)}
+.empty .big svg{width:34px;height:34px}
+/* bottom nav: fixed, ivory, gold hairline, deep-green active */
+.bottomnav{background:var(--card);border-top:1px solid var(--goldSoft)}
+.bottomnav .wrap{max-width:560px;padding-top:5px;padding-bottom:5px}
+.bottomnav button{min-height:52px;border-radius:12px;font-size:12.5px}
+.bottomnav button.on{color:var(--brandText);background:var(--chip);
+ box-shadow:inset 0 2px 0 var(--gold)}
+/* v88 splash: deep black, logo center, deep-green touch, minimal
+   loading line, ~0.5s then a smooth fade home; stays while the
+   app is still checking the session, so no flicker/intermediate */
+#splash{position:fixed;inset:0;z-index:200;background:#060807;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:14px;text-align:center;padding:24px;opacity:1;
+ transition:opacity .35s ease}
+#splash.hide{opacity:0;pointer-events:none}
+#splash .slogo{display:flex;align-items:center;gap:12px;color:#f5f3ec;
+ font-size:clamp(30px,8vw,42px);font-weight:800;letter-spacing:.14em}
+#splash .sdot{width:13px;height:13px;border-radius:50%;background:#0e7a4a;
+ box-shadow:0 0 0 2px #060807,0 0 0 3.5px var(--gold)}
+#splash .ssub{color:#9aa39c;font-size:13.5px;letter-spacing:.18em;
+ text-transform:uppercase}
+#splash .sline{width:76px;height:2px;border-radius:2px;background:#223028;
+ overflow:hidden;margin-top:10px}
+#splash .sline i{display:block;height:100%;width:40%;border-radius:2px;
+ background:linear-gradient(90deg,#0e7a4a,var(--gold));
+ animation:sload 1.1s ease-in-out infinite}
+@keyframes sload{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+[dir=rtl] #splash .sline i{animation-direction:reverse}
+@media(prefers-reduced-motion:reduce){
+ #splash{transition:none}#splash .sline i{animation:none;width:100%}}
+@media(max-width:560px){
+ .settingsbtn{padding:9px 10px}
+ .seg button,.modebtn{padding:9px 10px;font-size:13.5px}
+ .logo{font-size:16.5px}}
 </style>
 </head>
 <body>
+<div id="splash" role="status" aria-label="OPEN NOW">
+ <div class="slogo"><span class="sdot" aria-hidden="true"></span><span>OPEN NOW</span></div>
+ <div class="ssub">Ask once. Get it done.</div>
+ <div class="sline" aria-hidden="true"><i></i></div>
+</div>
 <header class="topbar"><div class="wrap">
   <div class="logo"><span class="dot"></span><span>OPEN NOW</span></div>
   <nav class="seg" id="modeseg"></nav>
@@ -1183,9 +1334,7 @@ table{font-size:14px}td,th{padding:9px 6px;border-bottom:1px solid var(--line)}
 </div></header>
 <div id="netbar"></div><div id="hero"></div>
 <main class="wrap" id="main"><section class="card" id="bootcard" style="margin-top:22px;text-align:center;padding:34px 18px">
-<div style="font-size:34px" aria-hidden="true">⏳</div>
 <h2 style="margin:10px 0 6px">בודק התחברות…</h2>
-<p class="mut" style="margin:0">רגע אחד — בודקים אם כבר מחוברים לחשבון.</p>
 <p class="mut small" style="margin:8px 0 0">גרסה v43 · e2e-validation</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
@@ -1198,12 +1347,11 @@ table{font-size:14px}td,th{padding:9px 6px;border-bottom:1px solid var(--line)}
 window.__onBooted=false;window.__onBootError='';
 function onRecoveryHtml(msg){
  return '<section class="card" style="margin-top:22px;text-align:center;padding:30px 18px">'
- +'<div style="font-size:34px" aria-hidden="true">⚠️</div>'
  +'<h2 style="margin:10px 0 6px">המסך לא נטען</h2>'
- +'<p class="mut" style="margin:0 0 6px">משהו עצר את הטעינה בדפדפן הזה. לחץ רענון — זה טוען את הגרסה החדשה ועוקף מטמון ישן.</p>'
+ +'<p class="mut" style="margin:0 0 6px">לחץ רענון לטעינת הגרסה החדשה.</p>'
  +(msg?'<p class="small mono" style="margin:0 0 12px;direction:ltr">'+String(msg).replace(/[<>&]/g,'')+'</p>':'')
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
- +'<button class="btn" onclick="onHardReload()">🔄 רענן עכשיו</button>'
+ +'<button class="btn" onclick="onHardReload()">רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
  +'<p class="mut small" style="margin:14px 0 0">גרסה v43 · e2e-validation</p></section>'}
 function onHardReload(){
@@ -1319,7 +1467,7 @@ catalogError:'לא הצלחנו לטעון עסקים כרגע — נסה שוב
 catalogRetry:'נסה שוב',
 showDemo:'הצג נתוני דוגמה',hideDemo:'הסתר נתוני דוגמה',restoreDemo:'החזר נתוני דוגמה',demoRemoved:'נתוני הדוגמה הוסרו. נתונים אמיתיים לא נפגעו.',
 unverified:'לא מאומת',distDemo:'מרחק דוגמה',ratingDemo:'דירוג דוגמה',slotDemo:'משבצת דוגמה',
-offline:'אין חיבור לאינטרנט — ממשיכים מקומית, פעולות לא נשלחות לשרת.',
+offline:'אין חיבור לאינטרנט',
 online:'מחובר לאינטרנט.',
 sessionOnly:'נשמר בהפעלה זו בלבד',serverNone:'לא נשמר בשרת',lostOnRefresh:'יימחק ברענון / סגירת הדף',
 persistT:'איפה הנתונים נשמרים?',persistNote:'כאשר חיבור השרת פעיל, עסקים, שירותים, זמינות ובקשות של חשבון מחובר נשמרים ב-Supabase (טבלאות on_) ונטענים מחדש אחרי רענון ובמכשיר אחר. אם השרת חוסם הרשאות, תוצג כאן השגיאה המדויקת והפעולות יישארו מקומיות. נתוני דוגמה ופעולות בלי חשבון חיים בהפעלה זו בלבד.',
@@ -1390,7 +1538,7 @@ catalogError:'Could not load businesses right now — try again.',
 catalogRetry:'Retry',
 showDemo:'Show demo data',hideDemo:'Hide demo data',restoreDemo:'Restore demo data',demoRemoved:'Demo data removed. Real data was not touched.',
 unverified:'Unverified',distDemo:'Demo distance',ratingDemo:'Demo rating',slotDemo:'Demo slot',
-offline:'No internet — continuing locally, actions are not sent.',
+offline:'No internet connection',
 online:'Online.',
 sessionOnly:'Stored this session only',serverNone:'Not stored on a server',lostOnRefresh:'Lost on refresh / closing the page',
 persistT:'Where is data stored?',persistNote:'When the server connection is active, businesses, services, availability and requests of a signed-in account are stored on Supabase (on_ tables) and reload after refresh and on another device. If the server blocks privileges, the exact error is shown here and actions stay local. Demo data and actions without an account live in this session only.',
@@ -2149,17 +2297,17 @@ function altCandidates(r){ /* alternative times the business may offer:
    Refunded). A priced offer keeps the request Pending until the CUSTOMER
    accepts; only then does it become Confirmed at the agreed price. */
 var REQ_KINDS=[
- ['appointment','📅','שירות בתיאום מראש','Scheduled service'],
- ['visit','🏢','הגעה לעסק','Visit the business'],
- ['home','🏠','שירות בבית הלקוח','Service at customer home'],
- ['remote','💻','שירות מרחוק','Remote service'],
- ['product','🛍️','הזמנת מוצר','Product order'],
- ['pickup','🛒','רכישה ואיסוף','Purchase & pickup'],
- ['delivery','📦','משלוח','Delivery'],
- ['urgent','🚨','שירות דחוף עכשיו','Urgent service now'],
- ['quote','🧾','הצעת מחיר לעבודה / שירות','Quote for a job / service']];
+ ['appointment','','שירות בתיאום מראש','Scheduled service'],
+ ['visit','','הגעה לעסק','Visit the business'],
+ ['home','','שירות בבית הלקוח','Service at customer home'],
+ ['remote','','שירות מרחוק','Remote service'],
+ ['product','','הזמנת מוצר','Product order'],
+ ['pickup','','רכישה ואיסוף','Purchase & pickup'],
+ ['delivery','','משלוח','Delivery'],
+ ['urgent','','שירות דחוף עכשיו','Urgent service now'],
+ ['quote','','הצעת מחיר לעבודה / שירות','Quote for a job / service']];
 function kindLabel(k){for(var i=0;i<REQ_KINDS.length;i++)
-  if(REQ_KINDS[i][0]===k)return REQ_KINDS[i][1]+' '+(S.lang==='he'?REQ_KINDS[i][2]:REQ_KINDS[i][3]);
+  if(REQ_KINDS[i][0]===k)return S.lang==='he'?REQ_KINDS[i][2]:REQ_KINDS[i][3];
  return ''}
 /* ---------- service delivery modes (v26) ----------
    Six explicit modes. A business sets its default modes; a service may
@@ -2170,19 +2318,19 @@ function kindLabel(k){for(var i=0;i<REQ_KINDS.length;i++)
    listing. Only modes the business itself selected are ever displayed
    or offered to a customer. */
 var DELIVERY_MODES=[
- ['at_business','🏢','הלקוח מגיע לעסק','Customer comes to the business','להגיע לעסק','Come to the business'],
- ['at_customer','🏠','בעל המקצוע מגיע ללקוח','Pro comes to the customer','להזמין בעל מקצוע אליי','Send a pro to me'],
- ['remote','💻','שירות מרחוק — אינטרנט, טלפון או וידאו','Remote service — internet, phone or video','לקבל שירות מרחוק','Get remote service'],
- ['delivery_pickup','📦','משלוח או איסוף מוצר','Delivery or product pickup','לקבל משלוח / לאסוף מוצר','Get delivery / pickup'],
- ['appointment','📅','שירות בתיאום מראש','Service by appointment','בתיאום מראש','By appointment'],
- ['urgent','🚨','שירות דחוף עכשיו','Urgent service now','שירות דחוף עכשיו','Urgent now']];
+ ['at_business','','הלקוח מגיע לעסק','Customer comes to the business','להגיע לעסק','Come to the business'],
+ ['at_customer','','בעל המקצוע מגיע ללקוח','Pro comes to the customer','להזמין בעל מקצוע אליי','Send a pro to me'],
+ ['remote','','שירות מרחוק — אינטרנט, טלפון או וידאו','Remote service — internet, phone or video','לקבל שירות מרחוק','Get remote service'],
+ ['delivery_pickup','','משלוח או איסוף מוצר','Delivery or product pickup','לקבל משלוח / לאסוף מוצר','Get delivery / pickup'],
+ ['appointment','','שירות בתיאום מראש','Service by appointment','בתיאום מראש','By appointment'],
+ ['urgent','','שירות דחוף עכשיו','Urgent service now','שירות דחוף עכשיו','Urgent now']];
 var DELIVERY_MODE_IDS=DELIVERY_MODES.map(function(m){return m[0]});
 function normalizeDeliveryModes(v){if(!Array.isArray(v))return null;
  return DELIVERY_MODE_IDS.filter(function(id){return v.indexOf(id)>-1})}
 function deliveryModeDef(id){for(var i=0;i<DELIVERY_MODES.length;i++)
   if(DELIVERY_MODES[i][0]===id)return DELIVERY_MODES[i];return null}
 function deliveryModeLabel(id,customer){var m=deliveryModeDef(id);if(!m)return '';
- return m[1]+' '+(customer?(S.lang==='he'?m[4]:m[5]):(S.lang==='he'?m[2]:m[3]))}
+ return customer?(S.lang==='he'?m[4]:m[5]):(S.lang==='he'?m[2]:m[3])}
 function effectiveDeliveryModes(sv,pv){
  if(sv&&Array.isArray(sv.deliveryModes))return normalizeDeliveryModes(sv.deliveryModes);
  if(pv&&Array.isArray(pv.deliveryModes))return normalizeDeliveryModes(pv.deliveryModes);
@@ -2237,7 +2385,7 @@ function deliveryModesCheckboxes(prefix,selected,disabled){var he=S.lang==='he';
  return '<div class="modechecks" role="group" aria-label="'+(he?'אופן מתן השירות':'Service delivery modes')+'">'
  +DELIVERY_MODES.map(function(m){return '<label><input type="checkbox" id="'+prefix+'-'+m[0]+'"'
   +' data-delivery-mode="'+m[0]+'"'+(selected.indexOf(m[0])>-1?' checked':'')+(disabled?' disabled':'')+'>'
-  +'<span><b>'+m[1]+' '+esc(he?m[2]:m[3])+'</b><small>'
+  +'<span><b>'+esc(he?m[2]:m[3])+'</b><small>'
   +esc(he?'רק אם העסק באמת מציע זאת':'Only if the business really offers this')+'</small></span></label>'}).join('')
  +'</div>'}
 function readDeliveryModes(prefix){var out=[];
@@ -3460,17 +3608,12 @@ function combinedSearchText(){
   return String(x||'').trim()}).filter(Boolean).join(' ')}
 function noteHintText(){
  var he=S.lang==='he',note=(S.queryNote||'').trim(),i=S.intent;
- if(!note)return he
-  ?'הוסיפו תיאור קצר — נמצא מי שמתאים לבעיה, לא רק למקצוע.'
-  :'Add a short description — we match the problem, not only the profession.';
+ if(!note)return ''; /* v88: no hint words until there is a result */
  if(i&&i.understood){
   var spec=he?i.specialtyHe:i.specialtyEn;
   var pro=he?i.proHe:i.proEn;
-  return '✓ '+(he?'ניתחנו את החיפוש והתיאור יחד: ':'Search + description analyzed together: ')
-   +pro+(spec?' · '+spec:'')
-   +(he?' — התוצאות מדורגות לפי התיאור.':' — results are ranked by your description.')}
- return he?'התיאור נלקח בחשבון בחיפוש. אפשר לנסח אחרת או לענות על שאלת ההבהרה למטה.'
-  :'Your description counts in the search. Rephrase it or answer the question below.'}
+  return '✓ '+pro+(spec?' · '+spec:'')}
+ return ''}
 function repaintMainKeepingHero(){
  if(S.mode!=='app'||S.view!=='home')return;
  var m=document.getElementById('main');
@@ -4285,7 +4428,7 @@ function autocompleteHtml(recompute){
   html+='<button type="button" id="ac-item-'+i+'" role="option" '
    +'aria-selected="'+(S.ac.index===i)+'" class="acitem'
    +(S.ac.index===i?' on':'')+'" onclick="acSelect('+i+')">'
-   +'<span class="acicon" aria-hidden="true">'+esc(item.icon)+'</span>'
+   +'<span class="acicon" aria-hidden="true">'+dsIcon(catIconName(item.cat))+'</span>'
    +'<span class="acmain"><span class="aclabel" dir="auto">'
    +acHighlight(item.label,S.ac.query)+'</span>'
    +'<span class="acmeta">'+esc(item.meta)+'</span></span>'
@@ -4355,10 +4498,10 @@ function searchCenter(){
  var c=city(S.myCity);
  return{lat:c.lat,lon:c.lon,label:c[S.lang],source:'city',accuracy:0}}
 function centerLabel(){var c=searchCenter(),he=S.lang==='he';
- if(c.source==='gps')return '📍 '+(he?'המיקום שלך (GPS':'Your location (GPS')
+ if(c.source==='gps')return (he?'המיקום שלך (GPS':'Your location (GPS')
   +(c.accuracy?' ±'+Math.round(c.accuracy)+'m':'')+')';
- if(c.source==='address')return '📍 '+esc(c.label);
- return '📍 '+esc(c.label)+' ('+(he?'מרכז עיר, בקירוב':'city center, approx.')+')'}
+ if(c.source==='address')return esc(c.label);
+ return esc(c.label)+' ('+(he?'מרכז עיר, בקירוב':'city center, approx.')+')'}
 function fmtDist(d){var he=S.lang==='he';
  if(d<1)return Math.max(10,Math.round(d*1000/10)*10)+' '+(he?'מ׳':'m');
  return d+' '+(he?'ק״מ':'km')}
@@ -4868,9 +5011,9 @@ function navUrl(lat,lon){return 'https://www.google.com/maps/dir/?api=1&destinat
 function placeCard(pl){var he=S.lang==='he';
  var meta=[];
  if(pl.cat&&placeTitle(pl).indexOf(cat(pl.cat)[S.lang])<0)meta.push(esc(cat(pl.cat)[S.lang]));
- if(!isGuest()&&pl.address)meta.push('📍 '+esc(pl.address));
- if(pl.hours)meta.push('🕐 '+esc(pl.hours));
- if(!isGuest()&&pl.phone)meta.push('📞 '+esc(pl.phone));
+ if(!isGuest()&&pl.address)meta.push(esc(pl.address));
+ if(pl.hours)meta.push(esc(pl.hours));
+ if(!isGuest()&&pl.phone)meta.push(esc(pl.phone));
  return '<article class="card result">'+thumbHtml(pl.cat||'',pl.image||'')
  +'<div style="flex:1;min-width:0">'
  +'<div class="row spread"><b style="font-size:17px" dir="auto">'+esc(placeTitle(pl))+'</b>'
@@ -4879,11 +5022,11 @@ function placeCard(pl){var he=S.lang==='he';
  +'<div class="resactions"><button class="btn" style="flex:1" onclick="openPlaceDetails(\''+pl.id+'\')">'
  +(he?'פרטים':'Details')+'</button>'
  +(isGuest()
-   ?'<button class="btn ghost" onclick="requireAuth({type:\'place\',id:\''+pl.id+'\'})" aria-label="'+(he?'התקשר — אחרי הרשמה':'Call — after registration')+'">🔒 📞</button>'
-   :pl.phone?'<a class="btn ghost" style="text-decoration:none" onclick="recordSearchOutcome(\'contact_click\',{cat:\''+(pl.cat||'')+'\'})" href="tel:'+esc(pl.phone.replace(/[^+0-9]/g,''))+'" aria-label="'+(he?'התקשר':'Call')+'">📞</a>':'')
+   ?'<button class="btn ghost" onclick="requireAuth({type:\'place\',id:\''+pl.id+'\'})" aria-label="'+(he?'התקשר — אחרי הרשמה':'Call — after registration')+'">'+dsIcon('phone')+dsIcon('lock')+'</button>'
+   :pl.phone?'<a class="btn ghost" style="text-decoration:none" onclick="recordSearchOutcome(\'contact_click\',{cat:\''+(pl.cat||'')+'\'})" href="tel:'+esc(pl.phone.replace(/[^+0-9]/g,''))+'" aria-label="'+(he?'התקשר':'Call')+'">'+dsIcon('phone')+'</a>':'')
  +(isGuest()
-   ?'<button class="btn ghost" onclick="requireAuth({type:\'place\',id:\''+pl.id+'\'})" aria-label="'+(he?'ניווט — אחרי הרשמה':'Navigate — after registration')+'">🔒 🧭</button>'
-   :'<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+navUrl(pl.lat,pl.lon)+'" aria-label="'+(he?'ניווט':'Navigate')+'">🧭</a>')
+   ?'<button class="btn ghost" onclick="requireAuth({type:\'place\',id:\''+pl.id+'\'})" aria-label="'+(he?'ניווט — אחרי הרשמה':'Navigate — after registration')+'">'+dsIcon('compass')+dsIcon('lock')+'</button>'
+   :'<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+navUrl(pl.lat,pl.lon)+'" aria-label="'+(he?'ניווט':'Navigate')+'">'+dsIcon('compass')+'</a>')
  +bizMapBtnHtml(isGuest()?"requireAuth({type:'place',id:'"+pl.id+"'})"
    :"openPlaceMap('"+pl.id+"')",pl.lat,pl.lon)
  +'</div></div></article>'}
@@ -5012,7 +5155,7 @@ function bizMapBtnHtml(onclick,lat,lon){
  if(!hasExactLoc(lat,lon))return '';
  var he=S.lang==='he';
  return '<button type="button" class="btn soft bizmapbtn" onclick="'+onclick+'">'
-  +(isGuest()?'🔒 ':'🗺️ ')+(he?'הצג במפה':'Show on map')+'</button>'}
+  +dsIcon(isGuest()?'lock':'pin')+(he?'הצג במפה':'Show on map')+'</button>'}
 function openBizMap(serviceId){
  if(!requireAuth({type:'biz',id:serviceId}))return;
  var s=svc(serviceId);if(!s)return;var p=prov(s.providerId);
@@ -5123,7 +5266,7 @@ function drawRequest(serviceId,presetSlotId){
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-modal="true">'
  +'<div class="row spread"><h2 style="margin:0">'+t('sendReq')+'</h2><button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
  +'<p><b>'+esc(p.name)+'</b> · '+esc(s.name)+(s.price?' · '+t('from')+'₪'+s.price:'')+'</p>'
- +(p.status==='demo'?'<span class="demo-tag">⚠ '+t('demoData')+'</span> ':'')+'<span class="badge">'+t('reported')+'</span> <span class="badge warn">'+t('payNote')+'</span> '+((p.status==='demo'||(!p.serverId&&!ON_BACKEND.connected))?'<span class="badge off">'+t('localAction')+'</span>':'<span class="badge">'+(he?'הבקשה תישמר בשרת':'Request is saved on the server')+'</span>')
+ +(p.status==='demo'?'<span class="demo-tag">'+t('demoData')+'</span> ':'')+'<span class="badge">'+t('reported')+'</span> <span class="badge warn">'+t('payNote')+'</span> '+((p.status==='demo'||(!p.serverId&&!ON_BACKEND.connected))?'<span class="badge off">'+t('localAction')+'</span>':'<span class="badge">'+(he?'הבקשה תישמר בשרת':'Request is saved on the server')+'</span>')
  +(own?'<p><span class="badge">'+(he?'העסק שלך':'Your business')+'</span> <span class="small mut">'
    +(he?'בקשת בדיקה כלקוח מהחשבון שלך: היא תישמר בשרת ותופיע ב״עסקים ← בקשות והזמנות״ לאישור או דחייה, והסטטוס יופיע ב״הזמנות״.'
        :'A test request as a customer from your own account: it is saved on the server, appears under Business → Requests for approve/reject, and its status shows under Bookings.')+'</span></p>':'')
@@ -5541,7 +5684,7 @@ function resultCard(r){
  var meta=[];
  if(s.name&&s.name!==cat(s.cat)[S.lang]&&bizTitle(p).indexOf(s.name)<0)
   meta.push('<span dir="auto">'+esc(s.name)+'</span>');
- if(bizTitle(p).indexOf(city(p.city)[S.lang])<0)meta.push('📍 '+esc(city(p.city)[S.lang]));
+ if(bizTitle(p).indexOf(city(p.city)[S.lang])<0)meta.push(esc(city(p.city)[S.lang]));
  if(!isGuest()&&p.address)meta.push(esc(p.address));
  if(rt)meta.push('★ '+rt+' ('+p.reviews.length+')');
  var verified=!!p.serverId||p.status==='verified'; /* v49: price and
@@ -5561,8 +5704,8 @@ function resultCard(r){
  +(r.free?'<button class="btn" style="flex:1" onclick="openRequest(\''+s.id+'\')">'+t('request')+'</button>':'')
  +'<button class="btn soft"'+(r.free?'':' style="flex:1"')+' onclick="openBizDetails(\''+s.id+'\')">'+(he?'פרטים':'Details')+'</button>'
  +(isGuest()
-   ?'<button class="btn ghost" onclick="requireAuth({type:\'biz\',id:\''+s.id+'\'})" aria-label="'+(he?'התקשר — אחרי הרשמה':'Call — after registration')+'">🔒📞</button>'
-   :p.phone?'<a class="btn ghost" style="text-decoration:none" onclick="recordSearchOutcome(\'contact_click\',{cat:\''+s.cat+'\'})" href="tel:'+esc(p.phone.replace(/[^+0-9]/g,''))+'" aria-label="'+(he?'התקשר':'Call')+'">📞</a>':'')
+   ?'<button class="btn ghost" onclick="requireAuth({type:\'biz\',id:\''+s.id+'\'})" aria-label="'+(he?'התקשר — אחרי הרשמה':'Call — after registration')+'">'+dsIcon('phone')+dsIcon('lock')+'</button>'
+   :p.phone?'<a class="btn ghost" style="text-decoration:none" onclick="recordSearchOutcome(\'contact_click\',{cat:\''+s.cat+'\'})" href="tel:'+esc(p.phone.replace(/[^+0-9]/g,''))+'" aria-label="'+(he?'התקשר':'Call')+'">'+dsIcon('phone')+'</a>':'')
  +(isDemo?'':bizMapBtnHtml(isGuest()?"requireAuth({type:'biz',id:'"+s.id+"'})"
    :"openBizMap('"+s.id+"')",p.lat,p.lon))
  +'</div></div></article>';
@@ -5798,7 +5941,7 @@ function activeChipsHtml(){
    +'\',\''+encArg(value)+'\')" aria-label="'
    +(he?'הסר סינון: ':'Remove filter: ')+esc(label)+'">'
    +esc(label)+' ✕</button>')}
- (S.filterCats||[]).forEach(function(id){chip('cat',id,cat(id).icon+' '+cat(id)[S.lang])});
+ (S.filterCats||[]).forEach(function(id){chip('cat',id,cat(id)[S.lang])});
  (S.filterSpecs||[]).forEach(function(v){
   chip('spec',v,v==='__intent__'
    ?(S.intent?(he?S.intent.specialtyHe:S.intent.specialtyEn):v):v)});
@@ -6117,7 +6260,12 @@ function dsIcon(n){var P={
  brush:'<path d="M15 3l6 6-8 8H7v-6z"/><path d="M13 5l6 6M7 17c-2 1-3 2-3 4 2 0 3-1 4-3"/>',
  monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
- box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'};
+ box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>'};
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
  +'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||P.wrench)+'</svg>'}
 function catIconName(id){return {pros:'wrench',shopping:'bag',food:'food',car:'car',
@@ -6185,28 +6333,26 @@ function openSettings(){var he=S.lang==='he';
    S.backend.token?(S.backend.profileName||(S.backend.user&&S.backend.user.email)||'')
     :(he?'אחרי כניסה לחשבון':'After signing in')],
   ['photo','camera',he?'תמונת פרופיל':'Profile photo',
-   he?'הוסף או החלף תמונה — לא חובה':'Add or change photo — optional'],
+   he?'לא חובה':'Optional'],
   ['address','house',he?'כתובת מלאה':'Full address',
    S.addresses.length?S.addresses[0]:(he?'להוספה כשתצטרך':'Add when you need it')],
   ['prefs','sliders',he?'העדפות':'Preferences',''],
   ['lang','globe',he?'שפה':'Language',he?'עברית':'English'],
   ['notif','bell',he?'התראות':'Notifications',S.prefs.notif?(he?'מופעלות':'On'):(he?'כבויות':'Off')],
   ['privacy','shield',he?'פרטיות ואבטחה':'Privacy & security',
-   he?'אימות והרשאות נשמרים כרגיל':'Verification and permissions stay as they are'],
+   '',],
   ['search','search',he?'העדפות חיפוש':'Search preferences',
    centerLabel()+' · '+S.radiusKm+' '+(he?'ק״מ':'km')],
   ['pro','briefcase',he?'פרטים מקצועיים נוספים':'More professional details','MATCH'],
   ['account','gear',he?'הגדרות חשבון':'Account settings',S.country],
   ['data','shield',he?'ניהול מידע אישי':'Manage my data',
-   he?'ייצוא, ייבוא ומחיקה מהחשבון':'Export, import and account data']];
+   he?'ייצוא וייבוא':'Export and import']];
  document.getElementById('modal').innerHTML=
  '<div class="modal" onclick="if(event.target===this)closeModal()">'
  +'<div class="sheet" role="dialog" aria-modal="true" aria-label="'+(he?'הגדרות':'Settings')+'">'
  +'<div class="row spread"><h2 style="margin:0">'+(he?'הגדרות':'Settings')+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
- +'<p class="mut" style="margin:8px 0 0">'
- +(he?'קודם מתחילים להשתמש. משלימים כאן רק כשרוצים — שום פרט לא חוסם אותך.'
-     :'Start using first. Complete things here only when you want — nothing blocks you.')+'</p>'
+
  +'<div class="setlist">'+rows.map(function(r){
    return '<button type="button" class="setrow" onclick="settingsGo(\''+r[0]+'\')">'
    +'<span class="sic2" aria-hidden="true">'+dsIcon(r[1])+'</span>'
@@ -6229,9 +6375,8 @@ function openSettings(){var he=S.lang==='he';
  +' onchange="S.prefs.loc=this.checked"> '+t('prefLoc')+'</label>'
  +'<label class="switch"><input type="checkbox" '+(S.prefs.save?'checked':'')
  +' onchange="S.prefs.save=this.checked"> '+t('prefSave')+'</label>'
- +'<p class="small mut" id="set-privacy" style="margin:12px 0 0">'
- +(he?'פרטיות: פרטי קשר של עסק מוצגים רק אחרי כניסה לחשבון. פרט נוסף נבקש רק כשנחוץ לפעולה, עם הסבר קצר.'
-     :'Privacy: business contact details show only after sign-in. We ask for extra details only when an action needs them, with a short explanation.')
++'<p class="small mut" id="set-privacy" style="margin:12px 0 0">'
+ +(he?'פרטי קשר מוצגים רק אחרי כניסה לחשבון.':'Contact details show only after sign-in.')
  +'</p></div></div>';loadProfilePhotoPreview()}
 /* v81 mouse drag for the one categories container (touch uses the
    native smooth scroll of the same container — one drag moves all
@@ -6318,10 +6463,10 @@ function openProsSheet(){var he=S.lang==='he';
  +'<div class="prohead">'
  +'<div class="row spread"><h2>'+(he?'בעלי מקצוע':'Professionals')+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
- +'<button type="button" class="urgentsheet" onclick="closeModal();openUrgent()">🚨 '
+ +'<button type="button" class="urgentsheet" onclick="closeModal();openUrgent()">'
  +(he?'אני צריך בעל מקצוע עכשיו':'I need a pro now')+'</button>'
  +'<form class="prosearch" onsubmit="event.preventDefault();prosSheetSubmit()">'
- +'<span class="sic" aria-hidden="true">🔍</span>'
+ +'<span class="sic" aria-hidden="true">'+dsIcon('search')+'</span>'
  +'<input id="pros-q" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="'
  +(he?'חפש מקצוע':'Search a profession')+'" aria-label="'
  +(he?'חיפוש מקצועות':'Search professions')+'" oninput="prosSheetInput(this)">'
@@ -6358,7 +6503,7 @@ function openHomeGroup(id){var g=homeGroup(id);if(!g)return;
 function openLocation(){var he=S.lang==='he';
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()">'
  +'<div class="sheet" role="dialog" aria-modal="true" aria-label="'+(he?'המיקום שלי':'My location')+'">'
- +'<div class="row spread"><h2 style="margin:0">📍 '+(he?'המיקום שלי':'My location')+'</h2>'
+ +'<div class="row spread"><h2 style="margin:0">'+(he?'המיקום שלי':'My location')+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
  +'<p class="mut" style="margin:8px 0 14px">'+centerLabel()+' · '
  +(he?'רדיוס':'Radius')+' '+S.radiusKm+' '+(he?'ק״מ':'km')+'</p>'
@@ -6381,7 +6526,7 @@ function openNotifications(){var he=S.lang==='he';
  var pend=S.requests.filter(function(r){return offerAwaiting(r)||r.status==='Pending'}).length;
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()">'
  +'<div class="sheet" role="dialog" aria-modal="true" aria-label="'+(he?'התראות':'Notifications')+'">'
- +'<div class="row spread"><h2 style="margin:0">🔔 '+(he?'התראות':'Notifications')+'</h2>'
+ +'<div class="row spread"><h2 style="margin:0">'+(he?'התראות':'Notifications')+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
  +(pend&&!isGuest()?'<button type="button" class="btn" style="width:100%;margin-top:12px" '
    +'onclick="closeModal();S.mode=\'app\';setView(\'bookings\')">'
@@ -6474,8 +6619,8 @@ function viewHome(skipHero){
  +'<div class="notewrap"><div class="noterow descwrap has-attach">'
  +'<textarea id="qnote" dir="auto" rows="1" maxlength="500" placeholder="'
  +esc(S.lang==='he'
-   ?'תיאור קצר (לא חובה) — לדוגמה: יש קצר בבית והחשמל קופץ'
-   :'Short description (optional) — e.g. a short at home')
+   ?'תיאור קצר (לא חובה)'
+   :'Short description (optional)')
  +'" aria-label="'+(S.lang==='he'?'תיאור קצר של הצורך':'Short description of your need')
  +'" oninput="noteInput(this)">'+esc(S.queryNote||'')+'</textarea>'
  +'<button type="button" class="attachbtn attach-in" onclick="document.getElementById(\'attach-input\').click()" aria-label="'+(S.lang==='he'?'צירוף קובץ':'Attach a file')+'">'+dsIcon('clip')+(S.lang==='he'?'צרף תמונה':'Attach photo')+'</button>'
@@ -6483,7 +6628,7 @@ function viewHome(skipHero){
  +(S.queryNote?'':'none')+'">✕ '+(S.lang==='he'?'נקה':'Clear')+'</button></div>'
  +'<input class="srfile" id="attach-input" type="file" accept="image/*,.pdf,.doc,.docx" tabindex="-1" aria-hidden="true" onchange="attachFile(this)">'
  +'<p class="notehint" id="qnote-hint">'+esc(noteHintText())+'</p></div>'
- +(S.attachName?'<p class="small">📎 '+esc(S.attachName)+' ('+Math.max(1,Math.round(S.attachSize/1024))+'KB) — '+t('attachNote')
+ +(S.attachName?'<p class="small">'+esc(S.attachName)+' ('+Math.max(1,Math.round(S.attachSize/1024))+'KB) — '+t('attachNote')
    +' <button type="button" class="chip" onclick="removeAttach()">✕ '+(S.lang==='he'?'הסר קובץ':'Remove file')+'</button></p>'
    +(S.attachImg?'<img class="preview" src="'+S.attachImg+'" alt="">':''):'')
  +'</div></section>';
@@ -6506,24 +6651,24 @@ function viewHome(skipHero){
     v51 kept: no DEMO area, no DEMO rows in any state. */
  var html=resultsHeaderHtml(sets.total,true)
   +filterRowHtml()+intentCard();
- if(isGuest())html+='<div class="slimbar"><span>👀 '
-  +(he?'אורח — שם ופרטי קשר אחרי הרשמה'
-    :'Guest — names & contact after registration')
+ if(isGuest())html+='<div class="slimbar"><span>'
+  +(he?'אורח — פרטי קשר אחרי הרשמה'
+    :'Guest — contact after registration')
    +'</span><button type="button" class="btn" onclick="goWelcome()">'
   +(he?'הרשמה':'Register')+'</button></div>';
  var catErr=S.catalog.state==='error';
  var locErr=hasSearch()&&S.local.state==='error';
  if((catErr||locErr)&&S.online) /* v61: offline banner covers it — one error only */
-  html+='<div class="slimbar"><span><b>⚠️ '
+  html+='<div class="slimbar"><span><b>'
    +(catErr?t('catalogError'):esc(S.local.error))+'</b></span>'
    +'<button type="button" class="btn soft" onclick="refreshCatalog();searchLocal(true)">↻ '
    +(he?'נסה שוב':'Retry')+'</button></div>';
  else if(hasSearch()&&S.local.state==='loading')
-  html+='<div class="slimbar"><b>⏳ '
+  html+='<div class="slimbar"><b>'
    +(he?'מחפש עסקים בסביבה…':'Searching nearby businesses…')
    +'</b></div>';
  else if(!sets.hasReal&&(S.catalog.state==='loading'||S.catalog.state==='idle'))
-  html+='<div class="slimbar"><b>⏳ '+t('catalogLoading')+'</b></div>';
+  html+='<div class="slimbar"><b>'+t('catalogLoading')+'</b></div>';
  var beyond=(S.resultsAll||[]).filter(function(r){
   return r.dist>S.radiusKm&&r.provider.status!=='demo'&&!!r.provider.serverId});
  if(beyond.length){var nearestBeyond=Math.min.apply(null,beyond.map(function(r){return r.dist}));
@@ -6537,9 +6682,9 @@ function viewHome(skipHero){
  /* v57: no map on the general results page — the clean list only;
     a map opens per business card ("Show on map") */
  var realRes=sets.real,localRes=sets.local,demoRes=sets.demo;
- if(realRes.length)html+='<h3 class="ressec">● '+(he?'מחוברים':'Connected')
+ if(realRes.length)html+='<h3 class="ressec">'+(he?'מחוברים':'Connected')
   +' ('+realRes.length+')</h3><div class="grid grid2">'+realRes.map(resultCard).join('')+'</div>';
- if(places.length)html+='<h3 class="ressec">📍 '
+ if(places.length)html+='<h3 class="ressec">'
   +(he?'בסביבה — לא מחוברים':'Nearby — not connected')
   +' ('+places.length+')</h3><div class="grid grid2">'+places.slice(0,30).map(placeCard).join('')+'</div>'
   +(places.length>30?'<p class="small mut">'+(he?'מוצגים 30 הקרובים מתוך '+places.length+'.'
@@ -6548,16 +6693,15 @@ function viewHome(skipHero){
  if(demoRes.length)html+='<h3 class="ressec"><span class="demo-tag">DEMO</span> '+t('demoSection')+' ('+demoRes.length+')</h3><div class="grid grid2">'+demoRes.map(resultCard).join('')+'</div>';
  if(!total&&S.local.state!=='loading'&&S.catalog.state!=='loading'){
   var nextKm=RADII[RADII.indexOf(S.radiusKm)+1];
-  html+='<div class="card empty"><div class="big">🔍</div>'
+  html+='<div class="card empty"><div class="big">'+dsIcon('search')+'</div>'
    +(hasSearch()?(he?'לא נמצאו עסקים בתוך '+S.radiusKm+' ק״מ.'
                 :'No businesses within '+S.radiusKm+' km.')
             :t('noResults'))
    +(hasSearch()&&activeFilterCount(S)
      ?'<br><button class="btn soft" style="margin-top:12px" onclick="clearAllFilters()">'
-      +(he?'נקה סינון והצג הכול':'Clear filters and show all')+'</button>':'')
+      +(he?'נקה סינון':'Clear filters')+'</button>':'')
    +(nextKm&&(totalWithin(nextKm)>0||S.local.fetchedRadius<nextKm)?'<br><button class="btn" style="margin-top:12px" onclick="expandRadius()">'
-     +(he?'הצג עוד עסקים באזור רחב יותר':'Show more businesses in a wider area')
-     +' → '+nextKm+' '+(he?'ק״מ':'km')+' ('+totalWithin(nextKm)
+     +(he?'הרחב ל־':'Expand to ')+nextKm+' '+(he?'ק״מ':'km')+' ('+totalWithin(nextKm)
      +(S.local.fetchedRadius>=nextKm?'':'+')+')</button>':'')
    +'</div>'}
  else if(total<3&&S.radiusKm<100&&S.local.state!=='loading'&&(totalWithin(RADII[RADII.indexOf(S.radiusKm)+1]||100)>total||S.local.fetchedRadius<(RADII[RADII.indexOf(S.radiusKm)+1]||100))){
@@ -6565,8 +6709,7 @@ function viewHome(skipHero){
   html+='<div class="slimbar" style="margin-top:12px"><span>'
    +(he?'נמצאו רק '+total+' בתוך '+S.radiusKm+' ק״מ.':'Only '+total+' found within '+S.radiusKm+' km.')
    +'</span><button class="btn soft" onclick="expandRadius()">'
-   +(he?'הצג עוד עסקים באזור רחב יותר':'Show more businesses in a wider area')
-   +' → '+nk+' '+(he?'ק״מ':'km')+' ('+totalWithin(nk)
+   +(he?'הרחב ל־':'Expand to ')+nk+' '+(he?'ק״מ':'km')+' ('+totalWithin(nk)
    +(S.local.fetchedRadius>=nk?'':'+')+')</button></div>'}
  /* v51: nothing unrelated under the results — no ads, no category
     grid, no data-source box. v55: only BRAIN suggestions from the
@@ -6622,7 +6765,7 @@ function customerAreaHtml(active){var he=S.lang==='he';
     full-width nav row — bottom nav stays the only main navigation */
  return '<button type="button" class="ordreq'+(active==='requests'?' on':'')+'"'
  +(active==='requests'?' aria-current="page"':'')
- +' onclick="openMyRequests()">🚨 '+(he?'הבקשות שלי':'My requests')+'</button>'}
+ +' onclick="openMyRequests()">'+(he?'הבקשות שלי':'My requests')+'</button>'}
 function openMyRequests(){
  if(S.gate==='guest'&&isGuest()){requireAuth({type:'view',id:'bookings'});return}
  if(S.gate!=='open')return;
@@ -6667,7 +6810,7 @@ function viewBookings(){var he=S.lang==='he';
  +(S.bookFilter!=='All'?' active':'')+'" onclick="openBookFilter()" aria-haspopup="dialog">'
  +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
  +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
- +'<span class="ofmain"><small>'+(he?'סינון לפי סטטוס':'Filter by status')+'</small>'
+ +'<span class="ofmain"><small>'+(he?'סינון':'Filter')+'</small>'
  +'<b>'+bookStatusLabel(S.bookFilter)+' · '+bookCount(S.bookFilter)+'</b></span>'
  +'<span class="ofchev" aria-hidden="true">▾</span></button>'
  +(S.backend.token?'<button type="button" class="ordrefresh"'
@@ -6698,11 +6841,11 @@ function viewBookings(){var he=S.lang==='he';
   +(r.status==='Pending'?'<p class="ordnote">'+(S.lang==='he'?'ממתינה לאישור העסק — זו עדיין לא הזמנה מאושרת.':'Awaiting business approval — not a confirmed booking yet.')+'</p>':'')
   +(r.status==='Confirmed'?'<p class="ordnote">✓ '+(S.lang==='he'?'ההזמנה אושרה על ידי העסק.':'Booking confirmed by the business.')+'</p>':'')
   +((r.deliveryMode||r.kind||r.location)?'<div class="small mut">'+esc(requestModeLabel(r))
-    +(r.location?' · 📍 '+esc(r.location):'')+(r.qty&&r.qty>1?' · × '+r.qty:'')+'</div>':'')
+    +(r.location?' · '+esc(r.location):'')+(r.qty&&r.qty>1?' · × '+r.qty:'')+'</div>':'')
   +reqDescHtml(r)
-  +(r.businessReply?'<div class="offerbox"><b>💬 '+(S.lang==='he'?'תשובת העסק':'Business reply')+'</b><div dir="auto">'+esc(r.businessReply)+'</div></div>':'')
+  +(r.businessReply?'<div class="offerbox"><b>'+(S.lang==='he'?'תשובת העסק':'Business reply')+'</b><div dir="auto">'+esc(r.businessReply)+'</div></div>':'')
   +(offerAwaiting(r)?(function(){var osl=slot(r.offer.slotId),he2=S.lang==='he';
-    return '<div class="offerbox"><b>🔔 '+(he2?'העסק שלח הצעה — ממתינה לאישורך':'The business sent an offer — awaiting your approval')+'</b>'
+    return '<div class="offerbox"><b>'+(he2?'העסק שלח הצעה — ממתינה לאישורך':'The business sent an offer — awaiting your approval')+'</b>'
     +'<div>'+(he2?'מחיר סופי':'Final price')+': <b>₪'+r.offer.price+'</b>'
     +(osl?' · '+esc(osl.date)+' · '+esc(osl.time):'')
     +(r.offer.note?'<br>'+esc(r.offer.note):'')
@@ -6848,7 +6991,7 @@ function viewProfile(){
   +(he?'הגדרות נוספות':'More settings')+'</button></div></div>'
   +(S.profileMore?'<div class="acctwrap"><div class="acctlist">'
     +acctLangRowHtml(he)
-    +acctRowHtml('more','⚙️',he?'הגדרות נוספות':'More settings',S.country)
+    +acctRowHtml('more','',he?'הגדרות נוספות':'More settings',S.country)
     +(S.acctOpen==='more'?acctMoreHtml(he):'')
     +'</div></div>':'');
  var b=S.backend;
@@ -6856,20 +6999,20 @@ function viewProfile(){
   ||((b.user&&b.user.phone)?'+'+b.user.phone:'');
  return '<div class="acctwrap"><h2 class="sec" style="margin-top:0">'
  +(he?'החשבון שלי':'My account')+'</h2><div class="acctlist">'
- +acctRowHtml('personal','👤',he?'פרטים אישיים':'Personal details',identity)
+ +acctRowHtml('personal','',he?'פרטים אישיים':'Personal details',identity)
  +(S.acctOpen==='personal'?'<div class="acctpanel">'+authCardHtml()+'</div>':'')
- +acctRowHtml('addresses','🏠',t('addresses'),
+ +acctRowHtml('addresses','',t('addresses'),
    S.addresses.length?S.addresses.length+' '+(he?'כתובות שמורות':'saved addresses')
     :(he?'הוסף כתובת לשימוש חוזר':'Add an address to reuse'))
  +(S.acctOpen==='addresses'?acctAddressesHtml(he):'')
  +acctLangRowHtml(he)
- +acctRowHtml('more','⚙️',he?'הגדרות נוספות':'More settings',S.country)
+ +acctRowHtml('more','',he?'הגדרות נוספות':'More settings',S.country)
  +(S.acctOpen==='more'?acctMoreHtml(he):'')
  +'</div>'
  /* clear sign-out at the bottom of My account (account switching):
     supabase logout + local session cleared + back to welcome screen */
  +'<button type="button" id="signout-btn" class="btn danger" '
- +'style="width:100%;margin-top:16px" onclick="signOutBackend()">🚪 '
+ +'style="width:100%;margin-top:16px" onclick="signOutBackend()">'
  +(he?'התנתקות':'Sign out')+'</button></div>';
 }
 function exportData(){
@@ -6987,10 +7130,10 @@ function setBizSection(view,tab){S.bizView=view;
  if(tab)S.reqTab=tab;closeModal();render()}
 function bizMenuSheetHtml(){var he=S.lang==='he';
  var pending=myBiz()?bizReqCounts(myBiz()).pending+urgentBizCount(myBiz()):0;
- var rows=[['req','pending','📥',he?'בקשות חדשות':'New requests',pending],
-  ['req','approved','📅',he?'הזמנות':'Orders',0],
-  ['svc','','🛠️',he?'השירותים שלי':'My services',0],
-  ['plans','','💎',he?'המנוי שלי':'My subscription',0],
+ var rows=[['req','pending','',he?'בקשות חדשות':'New requests',pending],
+  ['req','approved','',he?'הזמנות':'Orders',0],
+  ['svc','','',he?'השירותים שלי':'My services',0],
+  ['plans','','',he?'המנוי שלי':'My subscription',0],
   ['dash','','',t('bizDash'),0],['reg','','',t('bizReg'),0],
   ['avail','','',t('bizAvail'),0],['staff','','',t('bizStaff'),0],
   ['ads','','',t('bizAds'),0],['ai','','',t('bizAI'),0],
@@ -7019,22 +7162,20 @@ function bizNav(){
  var he=S.lang==='he',b=S.backend;
  var account=isBizAccount()
   ?'<div class="slimbar"><span><span class="badge">✓ '+(he?'חשבון עסק':'Business account')+'</span> '
-   +'<b dir="ltr">'+esc((b.user&&b.user.email)||'')+'</b></span>'
-   +'<button type="button" class="btn soft" onclick="S.mode=\'app\';S.view=\'profile\';render();var el=document.getElementById(\'authcard\');if(el)el.scrollIntoView({behavior:\'smooth\'})">'
-   +(he?'החשבון שלי':'My account')+'</button></div>'
+   +'<b dir="ltr">'+esc((b.user&&b.user.email)||'')+'</b></span></div>' /* v88: account entry is bottom-nav only */
   :b.token
   ?'<div class="card bizaccount" style="margin-bottom:14px">'
    +'<b>'+(he?'מחובר כלקוח':'Signed in as a customer')+':</b> <b dir="ltr">'
    +esc((b.user&&b.user.email)||'')+'</b>'
    +'<p class="small mut" style="margin:4px 0 12px">'
-   +(he?'לקוח ועסק הם חשבונות נפרדים. כדי לנהל את העסק, עבור לחשבון העסק (הלקוח יתנתק).'
-     :'Customer and business are separate accounts. To manage the business, switch to the business account (the customer will be signed out.')+'</p>'
-   +'<div class="row"><button type="button" class="btn" onclick="switchToBizAccount()">🔐 '
+   +(he?'לקוח ועסק הם חשבונות נפרדים.'
+     :'Customer and business are separate accounts.')+'</p>'
+   +'<div class="row"><button type="button" class="btn" onclick="switchToBizAccount()">'
    +(he?'מעבר לחשבון העסק':'Switch to business account')+'</button></div></div>'
   :'<div class="card bizaccount" style="margin-bottom:14px">'
    +'<b>'+(he?'חשבון עסקי':'Business account')+'</b>'
-   +'<p class="small mut" style="margin:4px 0 12px">'+(he?'כבר יש לך עסק? התחבר כדי לנהל שירותים, זמינות ובקשות. עסק חדש? פתח חשבון.'
-     :'Already have a business? Sign in to manage services, availability and requests. New business? Open an account.')+'</p>'
+   +'<p class="small mut" style="margin:4px 0 12px">'+(he?'התחבר לניהול העסק, או פתח חשבון חדש.'
+     :'Sign in to manage your business, or open a new account.')+'</p>'
    +'<div class="row"><button type="button" class="btn" onclick="goBizAuth(\'signin\')">🔐 '
    +(he?'התחבר לחשבון העסק':'Sign in to business account')+'</button>'
    +'<button type="button" class="btn soft" onclick="goBizAuth(\'signup\')">🏢 '
@@ -7083,7 +7224,7 @@ function bizDash(){
  var totalCap=S.slots.filter(function(s){return s.providerId===p.id}).reduce(function(a,s){return a+s.capacity},0);
  var used=totalCap-free,pct=totalCap?Math.round(used/totalCap*100):0;
  return subStatusSlim(p)+'<div class="grid grid4">'
- +[['📥',reqs.length,'kReq'],['⏳',pend,'kPending'],['🪑',free,'kCap'],['₪',rev,'kRev']].map(function(k){
+ +[['',reqs.length,'kReq'],['⏳',pend,'kPending'],['🪑',free,'kCap'],['₪',rev,'kRev']].map(function(k){
    return '<section class="card"><div style="font-size:24px">'+k[0]+'</div><div class="kpi">'+k[1]+'</div><div class="mut">'+t(k[2])+'</div></section>'}).join('')
  +'</div><p class="small mut">'+t('kRevNote')+'</p>'
  +'<section class="card"><div class="row spread"><b>'+esc(p.name)+'</b>'+provBadge(p)+'</div>'
@@ -7259,7 +7400,7 @@ function simpleAuthHtml(he){
  var signup=S.authMode!=='signin',b=S.backend,sms=S.authMethod==='sms';
  return (sms?authMethodChoicesHtml(he,true)+smsLoginHtml(he,true)
   :(b.status==='confirmation_pending'
-   ?'<p><span class="badge demo">✉️ '+(he?'אשר את המייל שנשלח אליך, ואז התחבר כאן.':'Confirm the email we sent you, then sign in here.')+'</span></p>':'')
+   ?'<p><span class="badge demo">'+(he?'אשר את המייל שנשלח אליך, ואז התחבר כאן.':'Confirm the email we sent you, then sign in here.')+'</span></p>':'')
  +'<form onsubmit="return simpleAuthSubmit(event)">'
  +(signup?'<label for="au-name">'+(he?'שם מלא':'Full name')+'</label>'
    +'<input type="text" id="au-name" required autocomplete="name">':'')
@@ -8465,7 +8606,7 @@ function openUrgent(){if(!requireAuth({type:'urgent',id:''}))return;
   urgentDraft.proHe=cat(wantedCat).he;urgentDraft.proEn=cat(wantedCat).en}
  var descVal=urgentDescPrefill();
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet urgsheet">'
- +'<div class="row spread"><h2>'+(he?'אני צריך בעל מקצוע עכשיו 🚨':'I need a pro now 🚨')+'</h2>'
+ +'<div class="row spread"><h2>'+(he?'אני צריך בעל מקצוע עכשיו':'I need a pro now')+'</h2>'
  +'<button class="iconbtn" onclick="closeModal()" aria-label="'+(he?'סגור':'Close')+'">✕</button></div>'
  +'<div id="urg-err"></div>'
  +'<form onsubmit="return submitUrgent(event)">'
@@ -8496,7 +8637,7 @@ function openUrgent(){if(!requireAuth({type:'urgent',id:''}))return;
  +' oninput="descCount(\'urg-desc\')" placeholder="'
  +(he?'תיאור קצר — מה קרה?':'Short description — what happened?')+'">'
  +esc(descVal)+'</textarea>'
- +'<label class="filelabel urgattach attach-in">📎 '+(he?'צרף תמונה':'Attach photo')
+ +'<label class="filelabel urgattach attach-in">'+dsIcon('clip')+(he?'צרף תמונה':'Attach photo')
  +'<input type="file" id="urg-photo" accept="image/*,video/*" onchange="urgentPhoto(this)"></label></div>'
  +'<div id="urg-photo-prev"></div></div>'
  +'<div class="urgsec"><div class="urglocrow">'
@@ -8726,12 +8867,12 @@ function urgentCustomerCard(u){var he=S.lang==='he';
  return html}
 function urgentCustomerHtml(){if(!S.urgent.length)return'';
  var he=S.lang==='he';
- return '<h2 class="sec" style="margin-top:0">🚨 '+(he?'בקשות דחופות שלי':'My urgent requests')+'</h2>'
+ return '<h2 class="sec" style="margin-top:0">'+(he?'בקשות דחופות שלי':'My urgent requests')+'</h2>'
   +S.urgent.map(urgentCustomerCard).join('')}
 function urgentHomeHtml(){var active=S.urgent.filter(function(u){
   return['open','confirmed','on_the_way','arrived'].indexOf(u.status)>-1});
  if(!active.length)return'';
- return '<h2 class="sec">🚨 '+(S.lang==='he'?'בקשה דחופה פעילה':'Active urgent request')+'</h2>'
+ return '<h2 class="sec">'+(S.lang==='he'?'בקשה דחופה פעילה':'Active urgent request')+'</h2>'
   +active.map(urgentCustomerCard).join('')}
 function urgentRespond(uid2,offerId,accept){var u=urgentById(uid2);if(!u)return;
  var o=null;u.offers.forEach(function(x){if(x.id===offerId)o=x});
@@ -9815,19 +9956,17 @@ function goSignIn(){ /* existing account after explicit sign-out / expired
  else goAuth('customer','signin')}
 function gateCheckingHtml(){var he=S.lang==='he';
  if(S.gate==='checkfail')return '<div class="checking"><section class="card">'
-  +'<div style="font-size:38px" aria-hidden="true">📡</div>'
   +'<h2>'+(he?'אין חיבור לשרת כרגע':'No server connection right now')+'</h2>'
-  +'<p class="mut">'+(he?'ההתחברות שלך שמורה — לא התנתקת. בדוק אינטרנט ונסה שוב.'
-    :'Your sign-in is saved — you are not signed out. Check your internet and retry.')+'</p>'
+  +'<p class="mut">'+(he?'ההתחברות שמורה. בדוק אינטרנט ונסה שוב.'
+    :'Your sign-in is saved. Check your internet and retry.')+'</p>'
   +(S.gateError?'<p class="small mono" dir="ltr">'+esc(S.gateError)+'</p>':'')
   +'<div class="row" style="justify-content:center;margin-top:14px">'
-  +'<button type="button" class="btn" onclick="bootSession()">↻ '+(he?'נסה שוב':'Retry')+'</button>'
+  +'<button type="button" class="btn" onclick="bootSession()">'+(he?'נסה שוב':'Retry')+'</button>'
   +'<button type="button" class="btn soft" onclick="goWelcome()">'+(he?'למסך הכניסה':'Entry screen')+'</button>'
   +'</div></section></div>';
  return '<div class="checking"><section class="card" aria-live="polite">'
- +'<div style="font-size:38px" aria-hidden="true">⏳</div>'
  +'<h2>'+(he?'בודק התחברות…':'Checking sign-in…')+'</h2>'
- +'<p class="mut">'+(he?'רגע אחד — בודקים אם כבר מחוברים לחשבון.':'One moment — checking whether you are already signed in.')+'</p>'
+
  +'</section></div>'}
 function goWelcome(){if(S.backend.token){routeAfterAuth();return}
  checkSmsProvider(); /* refresh Apple/Google/SMS status for the pills */
@@ -9981,20 +10120,19 @@ function authMethodChoicesHtml(he,bizFixed){
  +(he?'דוא״ל וסיסמה':'Email and password')+'</span></button></div>'}
 function authCardHtml(){
  var he=S.lang==='he',b=S.backend,signup=S.authMode!=='signin';
- if(b.token)return '<section class="card" id="authcard"><h3>👤 '+(he?'החשבון שלי':'My account')+'</h3>'
+ if(b.token)return '<section class="card" id="authcard"><h3>'+(he?'החשבון שלי':'My account')+'</h3>'
   +'<p class="mut">'+esc(b.profileName||'')+(b.profileName?' · ':'')+esc((b.user&&b.user.email)||((b.user&&b.user.phone)?'+'+b.user.phone:''))
   +(b.profilePhone?' · '+esc(b.profilePhone):'')+' · '+esc(b.role)+'</p>'
   +(S.recovery?'<form onsubmit="return submitNewPassword(event)"><label>'
     +(he?'סיסמה חדשה':'New password')+'</label>'
     +'<input type="password" id="au-newpass" required dir="ltr" minlength="6" autocomplete="new-password">'
     +'<button class="btn" style="margin-top:10px">'+(he?'שמור סיסמה חדשה':'Save new password')+'</button></form>':'')
-  +(ownBusinesses().length?'<p><span class="badge">🏢 '+esc(ownBusinesses()[0].name)+'</span> '+bizStatusBadge(ownBusinesses()[0])+'</p>'
+  +(ownBusinesses().length?'<p><span class="badge">'+esc(ownBusinesses()[0].name)+'</span> '+bizStatusBadge(ownBusinesses()[0])+'</p>'
     +'<button class="btn" onclick="S.mode=\'biz\';S.bizView=\'dash\';render()">'+(he?'כניסה ל־OPEN NOW BUSINESS':'Open OPEN NOW BUSINESS')+'</button> '
-   :'<button class="btn" onclick="S.authIntent=\'business\';S.mode=\'biz\';S.bizView=\'reg\';render()">🏢 '+(he?'רישום עסק חדש':'Register a new business')+'</button> ')
+   :'<button class="btn" onclick="S.authIntent=\'business\';S.mode=\'biz\';S.bizView=\'reg\';render()">'+(he?'רישום עסק חדש':'Register a new business')+'</button> ')
   +'<button class="btn soft" onclick="signOutBackend()">'+(he?'התנתק':'Sign out')+'</button>'
   +linkPhoneHtml(he,b)
-  +'<p class="small mut">'+(he?'לקוח ועסק חייבים חשבונות נפרדים (מספרים/מיילים שונים) כדי לבדוק את שני הצדדים.'
-    :'Customer and business need separate accounts (different numbers/emails) to test both sides.')+'</p></section>';
+  +'</section>';
  var sms=S.authMethod==='sms';
  var biz=S.authIntent==='business';
  var title=sms?(signup?(biz?(he?'הרשמה כעסק באמצעות SMS':'Register as a business with SMS')
@@ -10019,7 +10157,7 @@ function authCardHtml(){
      +(he?'עוד אפשרויות כניסה':'More sign-in options')+'</summary>'
      +oauthButtonsHtml(he)+'</details>')
   :(b.status==='confirmation_pending'
-   ?'<p><span class="badge demo">✉️ '+(he?'אשר את המייל שנשלח אליך, ואז התחבר כאן.':'Confirm the email we sent you, then sign in here.')+'</span></p>':'')
+   ?'<p><span class="badge demo">'+(he?'אשר את המייל שנשלח אליך, ואז התחבר כאן.':'Confirm the email we sent you, then sign in here.')+'</span></p>':'')
  +'<form onsubmit="return submitAuth(event)">'
  +(signup?'<label for="au-name">'+(he?'שם מלא':'Full name')+'</label>'
    +'<input type="text" id="au-name" required autocomplete="name">':'')
@@ -10033,7 +10171,7 @@ function authCardHtml(){
  +'<button class="btn bigbtn" id="au-submit" '+(S.authBusy?'disabled':'')+'>'
  +(S.authBusy?(he?'רגע…':'One moment…')
    :signup?(biz?(he?'יצירת חשבון עסקי':'Create business account'):(he?'יצירת חשבון':'Create account'))
-          :(biz?(he?'🔐 התחבר כעסק':'🔐 Sign in as a business'):(he?'התחברות':'Sign in')))
+          :(biz?(he?'התחבר כעסק':'Sign in as a business'):(he?'התחברות':'Sign in')))
  +'</button></form>'
  +(signup?'<p class="small mut" style="text-align:center">'
    +(biz?(he?'יישלח מייל אימות. אחר כך פרטי העסק.':'A verification email will be sent. Then the business details.')
@@ -10050,8 +10188,7 @@ function authCardHtml(){
     +(he?'כבר רשום? התחברות':'Already registered? Sign in')+'</button>'
   :'<button type="button" onclick="goWelcome()">'
     +(he?'עדיין לא רשום? הרשמה':'Not registered yet? Register')+'</button>')
- +'<button type="button" onclick="goWelcome()">'
- +(he?'← חזרה למסך הכניסה':'← Back to sign-in screen')+'</button></div>'
++'</div>' /* v88: one link per action — no duplicate back link */
  +'</section></div>';
 }
 function submitAuth(ev){ev.preventDefault();
@@ -12776,7 +12913,7 @@ function runSelfTests(){
   check('v37 הרשמה: זמינה מהחיפוש (מסך כניסה) וחזרה לאורח',
    v37welcome&&S.gate==='guest'&&S.view==='home');
   check('v37/v57 אורח: כפתור הצג במפה נעול עד הרשמה, אין הרשאת ניהול עסק',
-   bizMapBtnHtml("requireAuth({type:'biz',id:'x'})",31.25,34.79).indexOf('🔒')>-1
+   bizMapBtnHtml("requireAuth({type:'biz',id:'x'})",31.25,34.79).indexOf('<svg')>-1
    &&bizMapBtnHtml("openBizMap('x')",null,null)===''
    &&!can('manage_business')&&can('search')&&!can('request'));
   setMode('biz');
@@ -13011,7 +13148,7 @@ function runSelfTests(){
  urgentDraft.notes='קומה 2';urgentDraft.radiusKm=5;
  var v48vals=urgentFormValues();
  check('v48 טופס דחוף פשוט: כותרת + 4 אזורים בלבד, כפתור שלח בקשה עכשיו',
-  v41urg.indexOf('אני צריך בעל מקצוע עכשיו 🚨')>-1
+  v41urg.indexOf('אני צריך בעל מקצוע עכשיו')>-1&&v41urg.indexOf('🚨')<0
   &&(v41urg.match(/class="urgsec"/g)||[]).length===3
   &&v41urg.indexOf('urg-pro')<v41urg.indexOf('urg-desc')
   &&v41urg.indexOf('urg-desc')<v41urg.indexOf('urg-address')
@@ -14063,9 +14200,30 @@ function runSelfTests(){
   &&v82top.indexOf('openNotifications()')>-1
   &&v82top.indexOf("setView('profile')")<0
   &&v82seg.indexOf('>חיפוש<')<0
-  &&v82seg.indexOf('אזור עסק')>-1&&v82seg.indexOf('מערכת')>-1
+  &&(v82seg.match(/<button/g)||[]).length===1
+  &&v82seg.indexOf('openModeMenu()')>-1
+  &&openModeMenu()===undefined
+  &&document.getElementById('modal').innerHTML.indexOf('אזור עסק')>-1
+  &&document.getElementById('modal').innerHTML.indexOf('מערכת')>-1
+  &&(closeModal(),true)
   &&customerAreaHtml('orders').indexOf('החשבון שלי')<0
   &&acctMoreHtml(true).indexOf("setMode('biz')")<0);
+ /* v88 premium simple: one search, secondary mic/file, 3 rows,
+    compact MATCH, one mode button, no colorful emojis on home */
+ S.backend.token='';S.gate='guest';S.mode='app';S.view='home';
+ S.query='';S.queryNote='';runSearch('',true);render();
+ var v88hero=document.getElementById('hero').innerHTML;
+ var v88main=document.getElementById('main').innerHTML;
+ check('v88 פרימיום פשוט: חיפוש אחד, מיקרופון/קובץ משניים, 3 שורות, MATCH קומפקטי, בלי אימוג׳ים צבעוניים בבית',
+  (v88hero.match(/id="q"/g)||[]).length===1
+  &&v88hero.indexOf('voiceSearch()')>-1
+  &&v88hero.indexOf('attach-in')>-1
+  &&v88hero.indexOf('לדוגמה')<0
+  &&noteHintText()===''
+  &&(v88main.match(/cat3row/g)||[]).length===3
+  &&v88main.indexOf('matchentry')>v88main.indexOf('cat3scroll')
+  &&!/[\u{1F300}-\u{1FAFF}]/u.test(v88hero+v88main)
+  &&document.getElementById('bottomnav').innerHTML.indexOf('החשבון שלי')>-1);
  S.backend.token='';S.gate='guest';S.mode='app';S.view='home';render();
  }catch(e){results.push({name:'שגיאה בבדיקה: '+(e&&e.message),ok:false})}
  S=JSON.parse(snap);pendingReq=null;ON_BACKEND.connected=S.backend.status==='connected'&&ON_BACKEND.connected;
@@ -14099,16 +14257,16 @@ function runSelfTests(){
    demo ads are labeled DEMO and their stats count only real interactions
    in this session. Advertiser never receives user details without the
    user's own submitted lead/request. */
-var AD_CTAS=[['buy','🛒','קנה עכשיו','Buy now'],['order','📅','הזמן שירות','Order service'],
- ['quote','🧾','בקש הצעת מחיר','Request a quote'],['visit','🏢','הזמן הגעה','Book a visit'],
- ['details','ℹ️','קבל פרטים נוספים','Get more details'],['contact','📞','צור קשר','Contact']];
+var AD_CTAS=[['buy','','קנה עכשיו','Buy now'],['order','','הזמן שירות','Order service'],
+ ['quote','','בקש הצעת מחיר','Request a quote'],['visit','','הזמן הגעה','Book a visit'],
+ ['details','','קבל פרטים נוספים','Get more details'],['contact','','צור קשר','Contact']];
 var AD_AUDIENCES=[['all','כל משתמשי OPEN NOW','All OPEN NOW users'],
  ['nearby','משתמשים באזור','Users in the area'],
  ['interests','מתעניינים בתחום','Interested in this field']];
 var pendingAdFiles=[];
 function adById(id){for(var i=0;i<(S.ads||[]).length;i++)if(S.ads[i].id===id)return S.ads[i];return null}
 function adCtaLabel(cta){for(var i=0;i<AD_CTAS.length;i++)
-  if(AD_CTAS[i][0]===cta)return AD_CTAS[i][1]+' '+(S.lang==='he'?AD_CTAS[i][2]:AD_CTAS[i][3]);
+  if(AD_CTAS[i][0]===cta)return S.lang==='he'?AD_CTAS[i][2]:AD_CTAS[i][3];
  return S.lang==='he'?'צור קשר':'Contact'}
 function adStatus(ad){if(!ad)return 'expired';
  var today=localDate(0);
@@ -14555,7 +14713,7 @@ function adFormHtml(p,ad){var he=S.lang==='he';ad=ad||{};
  +'<div class="grid grid2"><div><label>'+(he?'סוג פרסום':'Ad type')+'</label>'
  +sel('ad-kind',[['service',he?'שירות':'Service'],['product',he?'מוצר':'Product']],ad.kind||'service')+'</div>'
  +'<div><label>'+(he?'כפתור פעולה':'Call to action')+'</label>'
- +sel('ad-cta',AD_CTAS.map(function(c){return[c[0],c[1]+' '+(he?c[2]:c[3])]}),ad.cta||'order')+'</div></div>'
+ +sel('ad-cta',AD_CTAS.map(function(c){return[c[0],he?c[2]:c[3]]}),ad.cta||'order')+'</div></div>'
  +'<label>'+(he?'כותרת קצרה':'Short title')+'</label>'
  +'<input type="text" id="ad-title" required maxlength="90" value="'+esc(ad.title||'')+'">'
  +'<label>'+(he?'תיאור קצר':'Short description')+'</label>'
@@ -15219,19 +15377,19 @@ function viewMatch(){var he=matchHe(),tab=S.match.tab||'seeker';
  +(unread?' · '+unread+' '+(he?'הודעות חדשות':'new messages'):'')
  +'</b></span><span class="ofchev" aria-hidden="true">▾</span></button></div>';
  if(S.match.server.state==='pending')
-  html+='<div class="slimbar"><b>⏳ '+(he
-   ?'MATCH ממתין להפעלה בשרת (ADDENDUM 19). עד אז פרופילים, משרות והודעות לא נשמרים ולא נשלחים.'
-   :'MATCH is pending server activation (ADDENDUM 19). Until then profiles, posts and messages are not saved or sent.')
+  html+='<div class="slimbar"><b>'+(he
+   ?'MATCH ממתין להפעלה בשרת — עדיין לא נשמר ולא נשלח.'
+   :'MATCH is pending server activation — nothing is saved or sent yet.')
    +'</b></div>';
  else if(S.match.server.state==='error')
-  html+='<div class="slimbar"><b>⚠️ '+esc(S.match.server.error)+'</b>'
-   +'<button type="button" class="btn soft" onclick="matchLoad()">↻ '
+  html+='<div class="slimbar"><b>'+esc(S.match.server.error)+'</b>'
+   +'<button type="button" class="btn soft" onclick="matchLoad()">'
    +(he?'נסה שוב':'Retry')+'</button></div>';
  else if(!S.match.loaded)
-  html+='<div class="slimbar"><b>⏳ '+(he?'טוען…':'Loading…')+'</b></div>';
+  html+='<div class="slimbar"><b>'+(he?'טוען…':'Loading…')+'</b></div>';
  function findBtn(kind,label){
   return '<button type="button" class="matchfindlink"'
-   +' onclick="matchFind(\''+kind+'\')">🔍 '+label+'</button>'}
+   +' onclick="matchFind(\''+kind+'\')">'+label+'</button>'}
  if(tab==='seeker'){
   html+=matchProfileForm('seeker');
   if(matchProfile('seeker'))
@@ -15257,7 +15415,7 @@ function viewMatch(){var he=matchHe(),tab=S.match.tab||'seeker';
    html+=findBtn('collab',he?'מצא התאמות':'Find matches');
   var cposts=matchPosts('collab');
   html+='<details class="matchmore" style="background:var(--card)">'
-   +'<summary>➕ '
+   +'<summary>'
    +(cposts.length?(he?'פרסום הזדמנות נוספת':'Post another opportunity')
      :(he?'פרסום הזדמנות (לא חובה)':'Post an opportunity (optional)'))
    +'</summary><div class="matchmorebody">'+matchPostForm('collab')
@@ -15296,6 +15454,20 @@ function setView(v){if(S.ac)S.ac.open=false;
   else requireAuth({type:'view',id:v});
   return}
  if(S.gate!=='open')return;S.view=v;render();window.scrollTo(0,0)}
+function openModeMenu(){var he=S.lang==='he';
+ var rows=[['biz',he?'אזור עסק':'Business area'],['sys',he?'מערכת':'System']];
+ document.getElementById('modal').innerHTML=
+ '<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">'
+ +'<div class="row spread"><h2 style="margin:0">'+(he?'אזור עסק':'Business area')+'</h2>'
+ +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')+'">✕</button></div>'
+ +'<div class="statlist">'+rows.map(function(r){
+   var on=S.mode===r[0];
+   return '<button type="button" class="statrow'+(on?' on':'')+'"'
+   +(on?' aria-current="page"':'')
+   +' onclick="closeModal();setMode(\''+r[0]+'\')">'
+   +'<span class="stname">'+r[1]+'</span>'
+   +'<span class="stcheck">'+(on?'✓':'')+'</span></button>'}).join('')
+ +'</div></div></div>'}
 function render(){
  try{renderInner()}catch(e){
   var m=document.getElementById('main');
@@ -15306,6 +15478,17 @@ function render(){
     ?'שגיאת תצוגה — המסך הקודם נשמר. רענן אם זה חוזר.'
     :'Display error — previous screen kept. Reload if it repeats.')+'</div>'}
   if(window.console&&console.error)console.error(e)}}
+var __splashT0=Date.now(),__splashDone=false;
+function maybeHideSplash(){
+ if(__splashDone)return;
+ var el=document.getElementById('splash');if(!el){__splashDone=true;return}
+ if(!window.__onBooted||S.gate==='checking')return; /* stay until ready */
+ var wait=Math.max(0,500-(Date.now()-__splashT0));
+ setTimeout(function(){
+  if(__splashDone||S.gate==='checking')return;
+  __splashDone=true;el.classList.add('hide');
+  setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},400);
+ },wait)}
 function renderInner(){
  syncCurrencyFromLocation(); /* v50: currency auto by country */
  document.body.classList.toggle('gate-welcome',S.gate==='welcome'&&!S.backend.token);
@@ -15319,15 +15502,18 @@ function renderInner(){
   S.mode='app';S.view='home'} /* guest: search + map only, nothing else */
  if(S.ac&&(S.mode!=='app'||S.view!=='home'))S.ac.open=false;
  var nb=document.getElementById('netbar');
- if(nb)nb.innerHTML=!S.online?'<div class="netbar off">⚠ '+t('offline')+'</div>':'';
+ if(nb)nb.innerHTML=!S.online?'<div class="netbar off">'+t('offline')+'</div>':'';
  /* v82 duplicate-navigation audit: no two entries to the same
     action. The top segment keeps only business/system — the old
     "חיפוש" segment duplicated the bottom "בית" (same search page).
     Account lives only in the bottom nav ("החשבון שלי"); there is
     no top user icon. The notifications bell is unchanged. */
+ /* v88: one top button carries business + system (one sheet),
+    instead of two segment buttons on every screen */
  document.getElementById('modeseg').innerHTML=gateOpen
-  ?[['biz','biz'],['sys','sys']].map(function(m){
-   return '<button class="'+(S.mode===m[0]?'on':'')+'" onclick="setMode(\''+m[0]+'\')">'+t(m[1])+'</button>'}).join('')
+  ?'<button type="button" class="modebtn'+(S.mode!=='app'?' on':'')+'"'
+   +' onclick="openModeMenu()" aria-haspopup="dialog">'
+   +(S.mode==='sys'?t('sys'):t('biz'))+' <span aria-hidden="true">▾</span></button>'
   :'';
  var pend=S.requests.filter(function(r){return offerAwaiting(r)}).length
   ||S.requests.filter(function(r){return r.status==='Pending'}).length;
@@ -15371,6 +15557,7 @@ function renderInner(){
  else if(S.view==='profile')html=viewProfile();
  else html=viewHome();
  document.getElementById('main').innerHTML=html;
+ maybeHideSplash();
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
 window.addEventListener('online',function(){S.online=true;audit('system','Back online','');render();refreshCatalog()});
