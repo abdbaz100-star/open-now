@@ -2442,7 +2442,41 @@ var ON_SYNC={busy:false,
    return{done:done,failed:failed,
     pending:S.outbox.filter(function(o){return o.status!=='synced'}).length}},
   function(e){self.busy=false;throw e})}};
-function notify(msg){S.notifications.unshift({time:nowStr(),msg:msg})}
+function notify(msg){S.notifications.unshift({time:nowStr(),msg:msg,read:false});
+ refreshBellBadge()}
+/* v101 bell counter (owner: "אבל הן נקראו — אם לא נקרא יהיה סימן
+   של מספר ההודעות שלא נקראו"): the badge counts ONLY truly unread
+   notifications — unread local updates + unread MATCH notifications.
+   Read ones never count, and pending requests/offers do not count
+   here either (they already show on ההזמנות שלי and inside the bell
+   sheet as waiting). Opening the bell sheet or opening a chat marks
+   what was seen read at once, so the number drops immediately. */
+function bellUnreadCount(){
+ return (S.notifications||[]).filter(function(n){return !n.read}).length
+  +((S.match&&S.match.notifications)||[])
+   .filter(function(n){return !n.is_read}).length}
+function matchNotifKey(n){return n.id||((n.match_id||'')+'|'
+ +(n.kind||'')+'|'+(n.created_at||'')+'|'+(n.title||''))}
+/* Session watermark: notifications the user already opened/read.
+   The server mark can lag behind a background refresh, and without
+   this an in-flight matchLoad would resurrect the count. */
+var matchReadKeys={};
+function markMatchNotifsRead(filterFn){var changed=0;
+ ((S.match&&S.match.notifications)||[]).forEach(function(n){
+  if(!n.is_read&&(!filterFn||filterFn(n))){n.is_read=true;
+   matchReadKeys[matchNotifKey(n)]=1;changed++}});
+ return changed}
+function applyMatchReadKeys(){
+ ((S.match&&S.match.notifications)||[]).forEach(function(n){
+  if(matchReadKeys[matchNotifKey(n)])n.is_read=true})}
+function refreshBellBadge(){
+ var btn=document.querySelector('#topactions .topicon');if(!btn)return;
+ var c=bellUnreadCount(),b=btn.querySelector('.nbadge');
+ if(c){if(!b){b=document.createElement('span');b.className='nbadge';
+   btn.appendChild(b)}b.textContent=c}
+ else if(b)b.parentNode.removeChild(b);
+ btn.setAttribute('aria-label',(S.lang==='he'?'התראות':'Notifications')
+  +(c?' ('+c+')':''))}
 function t(k){return T[S.lang][k]||k}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function uid(p){S.seq++;return p+'-'+S.seq}
@@ -6713,7 +6747,6 @@ function openNotifications(){var he=S.lang==='he';
  /* v99: MATCH notifications live here, behind the top bell —
     not as a list on the MATCH page */
  var mlist=(S.match&&S.match.notifications)||[];
- var munread=mlist.filter(function(n){return !n.is_read}).length;
  document.getElementById('modal').innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()">'
  +'<div class="sheet" role="dialog" aria-modal="true" aria-label="'+(he?'התראות':'Notifications')+'">'
  +'<div class="row spread"><h2 style="margin:0">'+(he?'התראות':'Notifications')+'</h2>'
@@ -6722,18 +6755,22 @@ function openNotifications(){var he=S.lang==='he';
    +'onclick="closeModal();S.mode=\'app\';setView(\'bookings\')">'
    +(he?'יש '+pend+' בקשות שממתינות — להזמנות שלי':'You have '+pend+' waiting requests — My orders')
    +'</button>':'')
- +(mlist.length?(munread?'<button type="button" class="btn soft sm"'
-     +' style="margin-top:12px" onclick="matchMarkRead()">'
-     +(he?'סמן כנקרא':'Mark read')+'</button>':'')
-   +mlist.slice(0,10).map(function(n){
+ +(mlist.length?mlist.slice(0,30).map(function(n){
      return '<div class="notifrow"'+(n.is_read?' style="opacity:.6"':'')+'>'
       +'<div dir="auto">'+(n.is_read?'':'● ')+'<b>'+esc(n.title||'')+'</b> '
       +esc(n.body||'')+'</div></div>'}).join(''):'')
- +(S.notifications.length?S.notifications.slice(0,12).map(function(n){
-   return '<div class="notifrow"><div dir="auto">'+esc(n.msg)+'</div>'
+ +(S.notifications.length?S.notifications.slice(0,30).map(function(n){
+   return '<div class="notifrow"'+(n.read?' style="opacity:.6"':'')+'><div dir="auto">'
+   +(n.read?'':'● ')+esc(n.msg)+'</div>'
    +'<div class="small mut">'+esc(n.time)+'</div></div>'}).join('')
   :(mlist.length?'':'<p class="mut" style="margin:16px 0 4px">'+(he?'אין התראות עדיין.':'No notifications yet.')+'</p>'))
- +'</div></div>'}
+ +'</div></div>';
+ /* v101: the sheet above rendered the unread ones highlighted;
+    opening it IS reading them — mark read now (local + server),
+    so the bell number drops immediately, not on some later tap. */
+ S.notifications.forEach(function(n){n.read=true});
+ matchMarkRead(); /* MATCH: local + server, silent */
+ refreshBellBadge()}
 function homeBannerHtml(){var he=S.lang==='he';
  var feed=adFeed(),ad=feed[0];
  if(!ad)return '<h2 class="homesec">'+(he?'מבצעים ופרסומים':'Deals & ads')+'</h2>'
@@ -14624,7 +14661,8 @@ function runSelfTests(){
   &&page99.indexOf('התאמה חדשה ב-MATCH')<0 /* no notif list */
   &&page99.indexOf('🔔')<0
   &&bell99.indexOf('התאמה חדשה ב-MATCH')>-1
-  &&bell99.indexOf('סמן כנקרא')>-1);
+  &&bell99.indexOf('סמן כנקרא')<0 /* v101: opening reads, no button */
+  &&S.match.notifications[0].is_read===true); /* v101 */
  /* v100: flag color in every chat rectangle — red = unread,
     blue = read (CSS on .mcr-ic, state class on the row) */
  S.match.notifications=[{match_id:'c100a',kind:'new_message',
@@ -14639,6 +14677,93 @@ function runSelfTests(){
   &&row100r.indexOf('matchchatrow read')>-1
   &&row100r.indexOf('נקראה')>-1
   &&row100u.indexOf('mcr-ic')>-1&&row100r.indexOf('mcr-ic')>-1);
+ /* v102: employer page order — ההודעות שלי on top, פרסום משרה
+    חדשה + המשרות שלי below, no מצא התאמות link on this page */
+ var posts102=S.match.posts;
+ S.match.posts=[{kind:'job',title:'נהג',profession:'נהג'}];
+ S.match.tab='employer';S.match.chatId=null;
+ var page102=viewMatch();
+ S.match.posts=posts102;
+ check('v102 הודעות למעלה, פרסום משרה והמשרות שלי למטה, בלי מצא התאמות',
+  page102.indexOf('ההודעות שלי')>-1
+  &&page102.indexOf('ההודעות שלי')<page102.indexOf('פרסום משרה חדשה')
+  &&page102.indexOf('פרסום משרה חדשה')<page102.indexOf('המשרות שלי')
+  &&page102.indexOf('מצא התאמות')<0
+  &&page102.indexOf('matchfindlink')<0);
+ /* v101 bell counter: only truly unread count; read ones and
+    pending requests never count; opening the bell or a chat
+    drops the number immediately (local + server mark) */
+ var rpc101=ON_BACKEND.rpc,calls101=[];
+ ON_BACKEND.rpc=function(fn){calls101.push(fn);
+  return Promise.resolve([])};
+ var url101=S.backend.url,anon101=S.backend.anon,tok101=S.backend.token;
+ S.backend.url='https://test101.supabase.co';
+ S.backend.anon='anon-key-for-self-test-101';
+ S.backend.token='t101';S.gate='open';
+ S.mode='app';S.view='home';
+ S.notifications=[{time:'',msg:'עדכון חדש',read:false},
+  {time:'',msg:'עדכון שנקרא',read:true}];
+ S.requests=[{status:'Pending'}]; /* waiting, not unread */
+ S.match.matches=[
+  {id:'a101',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:50,
+   profile_title:'נהג',profession:'נהג',reasons:[],
+   created_at:'2026-12-31T12:00:00'},
+  {id:'b101',role:'post',post_kind:'job',status:'accepted',
+   my_decision:'accepted',other_decision:'accepted',score:50,
+   profile_title:'חשמלאי',profession:'חשמלאי',reasons:[],
+   created_at:'2026-12-31T12:00:00'}];
+ S.match.notifications=[
+  {id:'n101a',match_id:'a101',kind:'new_message',title:'הודעה חדשה',
+   body:'שלום',is_read:false,created_at:'2026-12-31T12:00:00'},
+  {id:'n101b',match_id:'a101',kind:'match_accepted',
+   title:'ההתאמה אושרה',body:'נהג',is_read:false,
+   created_at:'2026-12-31T11:00:00'},
+  {id:'n101c',match_id:'b101',kind:'new_message',title:'הודעה חדשה',
+   body:'מתי?',is_read:false,created_at:'2026-12-31T10:00:00'},
+  {id:'n101d',match_id:'b101',kind:'new_message',title:'הודעה חדשה',
+   body:'ישנה',is_read:true,created_at:'2026-12-31T09:00:00'}];
+ render();
+ var badge101=document.querySelector('#topactions .nbadge');
+ var v101ok=bellUnreadCount()===4 /* 1 local + 3 MATCH, pend excluded */
+  &&!!badge101&&badge101.textContent==='4';
+ matchOpenChat('a101'); /* synchronous: drops before any server reply */
+ v101ok=v101ok&&bellUnreadCount()===2 /* a101 msg+accepted read */
+  &&matchChatUnread(S.match.matches[0])===0
+  &&matchChatUnread(S.match.matches[1])===1 /* other chat untouched */
+  &&calls101.indexOf('on_match_mark_notifications_read')<0;
+ /* mark-all would clear b101 unseen — must not fire yet */
+ S.view='home';render();
+ badge101=document.querySelector('#topactions .nbadge');
+ v101ok=v101ok&&!!badge101&&badge101.textContent==='2';
+ openNotifications(); /* opening the bell reads the rest */
+ var sheet101=document.getElementById('modal').innerHTML;
+ badge101=document.querySelector('#topactions .nbadge');
+ v101ok=v101ok&&bellUnreadCount()===0&&!badge101
+  &&sheet101.indexOf('מתי?')>-1 /* history still listed */
+  &&calls101.indexOf('on_match_mark_notifications_read')>-1;
+ closeModal();
+ /* a background refresh returning the old unread rows must not
+    resurrect the count for what was already read this session */
+ S.match.notifications=[
+  {id:'n101c',match_id:'b101',kind:'new_message',title:'הודעה חדשה',
+   body:'מתי?',is_read:false,created_at:'2026-12-31T10:00:00'}];
+ applyMatchReadKeys();
+ v101ok=v101ok&&bellUnreadCount()===0;
+ /* chat holding the ONLY unread notices: opening it persists via
+    the deployed mark-all RPC (exact in that case) */
+ calls101=[];S.notifications=[];
+ S.match.notifications=[
+  {id:'n101e',match_id:'a101',kind:'match_accepted',
+   title:'ההתאמה אושרה',body:'נהג',is_read:false,
+   created_at:'2026-12-31T12:30:00'}];
+ matchOpenChat('a101');
+ v101ok=v101ok&&bellUnreadCount()===0
+  &&calls101.indexOf('on_match_mark_notifications_read')>-1;
+ check('v101 פעמון: רק לא נקראו באמת, פתיחת שיחה/פעמון מורידה מיד',v101ok);
+ ON_BACKEND.rpc=rpc101;
+ S.backend.url=url101;S.backend.anon=anon101;S.backend.token=tok101;
+ S.notifications=[];S.requests=[];
  S.backend.role=role99;S.backend.accountType=type99;
  S.match.matches=[];S.match.notifications=notif92;
  S.view='home';S.query='';S.searchEditing=true;runSearch('',true);
@@ -15677,6 +15802,7 @@ function matchLoad(){if(isGuest()||S.match.busy)return Promise.resolve();
   S.match.server={state:'ok',error:''};
   d=d||{};S.match.profiles=d.profiles||[];S.match.posts=d.posts||[];
   S.match.matches=d.matches||[];S.match.notifications=d.notifications||[];
+  applyMatchReadKeys(); /* v101: read stays read across refresh */
   if(S.view==='match')render();
   else if(S.mode==='app'&&S.view==='home'&&!isResultsPage()){
    var ae=document.activeElement; /* v93: show/hide unread rows */
@@ -16017,8 +16143,22 @@ function matchHomeRefresh(){
  if(S.match.homeAt&&now-S.match.homeAt<15000)return;
  S.match.homeAt=now;matchLoad()}
 function matchMarkChatRead(id){
- (S.match.notifications||[]).forEach(function(n){
-  if(n.match_id===id&&n.kind==='new_message')n.is_read=true})}
+ /* v101: opening the chat reads everything about THIS match —
+    its messages and its match-accepted/approval notices alike.
+    Other matches stay unread. Server: ADDENDUM 25 widens
+    on_match_messages_list the same way (22 marked messages only).
+    Until it runs, persist through the already-deployed mark-all
+    RPC only when it is exact — i.e. no unread MATCH notification
+    outside this chat remains, so mark-all == mark-this-chat and
+    nothing unread elsewhere is cleared unseen. */
+ var changed=markMatchNotifsRead(function(n){return n.match_id===id});
+ var left=((S.match&&S.match.notifications)||[])
+  .filter(function(n){return !n.is_read}).length;
+ if(changed&&!left&&S.backend.token&&ON_BACKEND.configured())
+  ON_BACKEND.rpc('on_match_mark_notifications_read',{})
+   .catch(function(e){audit('system',
+    'Mark notifications read failed: '+e.message,'')});
+ refreshBellBadge()}
 function matchListHtml(filterFn,emptyHe,emptyEn,head){var he=matchHe();
  var list=(S.match.matches||[]).filter(filterFn);
  if(!list.length)return '<section class="card empty"><div class="big">🤝</div>'
@@ -16067,10 +16207,11 @@ function matchOpenChat(id){
  S.mode='app';S.view='match'; /* v93: direct from home too */
  S.match.tab=matchAreaOf(m);S.match.chatId=id; /* v99 */
  if(switching)S.match.chatLoading=id;
+ matchMarkChatRead(id); /* v101: opened = read, badge drops now */
  render();window.scrollTo(0,0);
  ON_BACKEND.rpc('on_match_messages_list',{p_match_id:id}).then(function(rows){
   S.match.messages[id]=matchOwnMessages(rows,id);
-  matchMarkChatRead(id); /* v93: opened = read (server: ADDENDUM 22) */
+  matchMarkChatRead(id); /* v93/v101: opened = read (server: ADDENDUM 25) */
   if(S.match.chatLoading===id)S.match.chatLoading=null;
   if(S.view==='match'&&S.match.chatId===id)render()})
  .catch(function(e){
@@ -16125,10 +16266,19 @@ function matchBlock(id){S.match.chatId=null;
 function matchReport(id){matchCall('on_match_report',{p_match_id:id,p_reason:''},
  matchHe()?'הדיווח נשמר בשרת לבדיקה.':'Report saved on the server for review.')}
 /* v99: no notifications list on the MATCH page — MATCH
-   notifications show only behind the top bell (openNotifications),
-   where they can also be marked read. */
-function matchMarkRead(){matchCall('on_match_mark_notifications_read',{},null)
- .then(function(){openNotifications()})}
+   notifications show only behind the top bell (openNotifications).
+   v101: opening that sheet marks them read — locally at once so
+   the badge drops immediately, and on the server in the background
+   (existing on_match_mark_notifications_read) so they stay read
+   after a reload. A failed server mark is not faked: the next
+   server load brings the true unread state back. */
+function matchMarkRead(){
+ var changed=markMatchNotifsRead(null);
+ if(changed&&S.backend.token&&ON_BACKEND.configured())
+  ON_BACKEND.rpc('on_match_mark_notifications_read',{})
+   .catch(function(e){audit('system',
+    'Mark notifications read failed: '+e.message,'')});
+ refreshBellBadge()}
 /* v98: the MATCH menu is a dropdown window under the MATCH bar,
    not a bottom sheet. Tap the arrow -> it drops down; tap outside
    it (or the arrow again) -> it closes. S.match.menuOpen carries
@@ -16226,9 +16376,13 @@ function viewMatch(){var he=matchHe();
   +matchListHtml(function(m){return m.role==='profile'&&m.post_kind==='job'},
    'אין התאמות עדיין.','No matches yet.');
  }else if(tab==='employer'){
-  /* v96: no open form on this page — publish button, המשרות שלי,
-     then all the messages (chats newest first + candidates). */
-  html+='<button type="button" class="btn matchbig matchnewjob"'
+  /* v102: ההודעות שלי on top; פרסום משרה + המשרות שלי below.
+     No מצא התאמות link on this page (user request). */
+  html+=matchListHtml(function(m){return m.role==='post'&&m.post_kind==='job'},
+   'אין הודעות או מועמדים עדיין.','No messages or candidates yet.',
+   he?'ההודעות שלי':'My messages');
+  html+='<div style="height:14px"></div>'
+  +'<button type="button" class="btn matchbig matchnewjob"'
    +' onclick="openMatchPostForm(\'job\')">＋ '
    +(he?'פרסום משרה חדשה':'Post a new job')+'</button>';
   var posts=matchPosts('job');
@@ -16240,12 +16394,6 @@ function viewMatch(){var he=matchHe();
      :'<p class="small mut" style="margin:6px 0">'
        +(he?'עדיין לא פורסמו משרות.':'No job posts yet.')+'</p>')
    +'</section>';
-  if(posts.length)
-   html+=findBtn('employer',he?'מצא התאמות':'Find matches');
-  html+='<div style="height:14px"></div>'
-  +matchListHtml(function(m){return m.role==='post'&&m.post_kind==='job'},
-   'אין הודעות או מועמדים עדיין.','No messages or candidates yet.',
-   he?'ההודעות שלי':'My messages');
  }else if(tab==='collab'){
   html+=matchProfileForm('partner');
   if(matchProfile('partner'))
@@ -16395,9 +16543,7 @@ function renderInner(){
   &&u.offers.some(function(o){return o.status==='pending'})}).length;
  /* v43 top bar: OPEN NOW once (logo) + notifications + profile */
  var ta=document.getElementById('topactions');
- if(ta){var heT=S.lang==='he',nCount=S.notifications.length+pend
-  +((S.match&&S.match.notifications)||[])
-   .filter(function(n){return !n.is_read}).length; /* v99 bell count */
+ if(ta){var heT=S.lang==='he',nCount=bellUnreadCount(); /* v101 */
   /* v80: Settings is permanent and clear in the top bar, every screen */
   ta.innerHTML='<button type="button" class="settingsbtn" onclick="openSettings()"'
    +' aria-label="'+(heT?'הגדרות':'Settings')+'">'+dsIcon('gear')
