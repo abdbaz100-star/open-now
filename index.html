@@ -763,6 +763,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .matchform input[type=text],.matchform input[type=number],.matchform select,
 .matchform textarea{min-height:56px;font-size:17px;padding:13px 14px;border-radius:14px}
 .matchbig{width:100%;min-height:64px;font-size:20px;font-weight:900;border-radius:16px;margin-top:16px}
+.matchnewjob{margin-top:2px}
+.matchpostsheet .matchform label:first-of-type{margin-top:6px}
 .matchfind{width:100%;min-height:54px;font-size:17px;border-radius:16px;margin-top:12px}
 details.matchmore{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;
  padding:0 14px;background:var(--chip)}
@@ -15620,10 +15622,10 @@ function matchSaveProfile(ev,kind){ev.preventDefault();var he=matchHe();
   p_seeking:v('mp-'+kind+'-seeking')},
   he?'הפרופיל נשמר בשרת ✓':'Profile saved on the server ✓');
  return false}
-function matchPostForm(kind){var he=matchHe(),job=kind==='job';
- return '<form class="card matchform" onsubmit="return matchSavePost(event,\''+kind+'\')">'
- +'<h3>'+(job?(he?'פרסום משרה':'Post a job')
-   :(he?'פרסום הזדמנות':'Post an opportunity'))+'</h3>'
+function matchPostForm(kind,inSheet){var he=matchHe(),job=kind==='job';
+ return '<form class="'+(inSheet?'':'card ')+'matchform" onsubmit="return matchSavePost(event,\''+kind+'\')">'
+ +(inSheet?'':'<h3>'+(job?(he?'פרסום משרה':'Post a job')
+   :(he?'פרסום הזדמנות':'Post an opportunity'))+'</h3>')
  +matchField('mo-'+kind+'-title',he?'כותרת':'Title','',
    job?(he?'לדוגמה: דרוש נהג גרר':'e.g. Tow driver wanted')
       :(he?'לדוגמה: מחפש שותף למסעדה':'e.g. Partner wanted for a restaurant'),true)
@@ -15646,19 +15648,51 @@ function matchPostForm(kind){var he=matchHe(),job=kind==='job';
  +'</div></details>'
  +'<button class="btn matchbig'+(job?'':' soft')+'"'
  +(S.match.busy?' disabled':'')+'>'+(he?'פרסום':'Publish')+'</button></form>'}
+/* v96 owner request: the job form is NOT open on the employer
+   page. The page shows a "פרסום משרה חדשה" button, המשרות שלי
+   and all the messages; tapping the button opens this sheet to
+   fill in, and publishing adds the job to המשרות שלי and the
+   sheet disappears. On a server error the sheet stays open with
+   the typed details so nothing is lost. */
+function openMatchPostForm(kind){var he=matchHe(),job=kind==='job';
+ if(job&&!matchIsBiz()){matchRoleBlocked();return}
+ document.getElementById('modal').innerHTML=
+ '<div class="modal" onclick="if(event.target===this)closeModal()">'
+ +'<div class="sheet matchpostsheet" role="dialog" aria-modal="true"'
+ +' aria-label="'+(job?(he?'פרסום משרה חדשה':'Post a new job')
+   :(he?'פרסום הזדמנות':'Post an opportunity'))+'">'
+ +'<div class="row spread"><h2 style="margin:0">'
+ +(job?(he?'פרסום משרה חדשה':'Post a new job')
+   :(he?'פרסום הזדמנות':'Post an opportunity'))+'</h2>'
+ +'<button class="iconbtn" onclick="closeModal()" aria-label="'+t('close')
+ +'">✕</button></div>'
+ +matchPostForm(kind,true)
+ +'<button type="button" class="btn soft matchbig" style="margin-top:10px"'
+ +' onclick="closeModal()">'+(he?'ביטול':'Cancel')+'</button>'
+ +'</div></div>';
+ var first=document.getElementById('mo-'+kind+'-title');
+ if(first)first.focus()}
 function matchSavePost(ev,kind){ev.preventDefault();var he=matchHe();
+ if(S.match.busy)return false;
  if(kind==='job'&&!matchIsBiz()){matchRoleBlocked();return false}
  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
  var title=v('mo-'+kind+'-title'),prof=v('mo-'+kind+'-profession');
  if(!title||!prof){toast(he?'צריך כותרת ומקצוע.':'Title and profession are required.');
   return false}
+ var btn=ev.target.querySelector('.matchbig');
+ if(btn)btn.disabled=true;
  matchCall('on_match_upsert_post',{p_id:null,p_kind:kind,p_title:title,
   p_profession:prof,p_skills:matchSkillsParse(v('mo-'+kind+'-skills')),
   p_experience_min:parseInt(v('mo-'+kind+'-exp'),10)||0,
   p_area:v('mo-'+kind+'-area'),p_work_mode:v('mo-'+kind+'-mode')||'any',
   p_salary_text:v('mo-'+kind+'-salary'),p_conditions:v('mo-'+kind+'-cond'),
   p_description:v('mo-'+kind+'-desc'),p_partner_type:v('mo-'+kind+'-ptype')},
-  he?'פורסם בשרת ✓':'Published on the server ✓');
+  he?'פורסם בשרת ✓':'Published on the server ✓')
+ .then(function(d){
+  if(d!==false){closeModal(); /* v96: form page disappears */
+   var el=document.getElementById('matchmyjobs');
+   if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(btn)btn.disabled=false});
  return false}
 function matchFind(kind){var he=matchHe();
  if((kind==='seeker'&&!matchIsCustomer())
@@ -15829,7 +15863,7 @@ function matchHomeRefresh(){
 function matchMarkChatRead(id){
  (S.match.notifications||[]).forEach(function(n){
   if(n.match_id===id&&n.kind==='new_message')n.is_read=true})}
-function matchListHtml(filterFn,emptyHe,emptyEn){var he=matchHe();
+function matchListHtml(filterFn,emptyHe,emptyEn,head){var he=matchHe();
  var list=(S.match.matches||[]).filter(filterFn);
  if(!list.length)return '<section class="card empty"><div class="big">🤝</div>'
   +(he?emptyHe:emptyEn)+'</section>';
@@ -15840,10 +15874,11 @@ function matchListHtml(filterFn,emptyHe,emptyEn){var he=matchHe();
  var cards=list.filter(function(m){return !matchCanChat(m)})
   .sort(function(a,b){return b.score-a.score});
  var html='';
+ if(head)html+='<h3 class="matchchatshead" style="margin-top:0">'+head+'</h3>';
  if(cards.length)
   html+='<div class="grid">'+cards.map(matchCard).join('')+'</div>';
  if(chats.length){
-  if(cards.length)html+='<h3 class="matchchatshead">'
+  if(cards.length&&!head)html+='<h3 class="matchchatshead">'
    +(he?'השיחות שלי':'My chats')+'</h3>';
   html+=matchChatListHtml(chats)}
  return html}
@@ -15855,10 +15890,14 @@ function matchListHtml(filterFn,emptyHe,emptyEn){var he=matchHe();
    (Server side: ADDENDUM 20 snapshots profession on the match so
    changing profession creates a new match + new chat instead of
    reusing the old conversation.)
-   v94: the pre-ADDENDUM-20 חשמלאי conversation was backfilled
-   with the then-current נהג label, so its old messages showed
-   under נהג — ADDENDUM 23 repairs that existing data (old
-   messages move to the חשמלאי match, נהג stays clean). Client
+   v94/v95: the pre-ADDENDUM-20 חשמלאי conversation was
+   backfilled with the then-current נהג label, so its old
+   messages showed under נהג. ADDENDUM 23 tried to move them
+   into a חשמלאי match that does not exist (live data: 3 נהג
+   rows, 4 and 2 messages, no חשמלאי row), so it changed
+   nothing; ADDENDUM 24 repairs the data by relabeling that one
+   row חשמלאי/electrician — messages stay in place, none moved
+   or deleted, the other נהג chats stay separate. Client
    side, a row that cannot prove it belongs to this match (no
    match_id, or another match's id) is now dropped too: the
    server always returns match_id, so nothing legit is lost. */
@@ -16003,17 +16042,26 @@ function viewMatch(){var he=matchHe();
   +matchListHtml(function(m){return m.role==='profile'&&m.post_kind==='job'},
    'אין התאמות עדיין.','No matches yet.');
  }else if(tab==='employer'){
-  html+=matchPostForm('job');
+  /* v96: no open form on this page — publish button, המשרות שלי,
+     then all the messages (chats newest first + candidates). */
+  html+='<button type="button" class="btn matchbig matchnewjob"'
+   +' onclick="openMatchPostForm(\'job\')">＋ '
+   +(he?'פרסום משרה חדשה':'Post a new job')+'</button>';
   var posts=matchPosts('job');
-  if(posts.length){
-   html+='<section class="card" style="margin-top:14px"><h3>'
-    +(he?'המשרות שלי':'My job posts')+'</h3>'
-    +posts.map(function(p){return '<p class="small" dir="auto" style="margin:6px 0">• <b>'
-      +esc(p.title)+'</b> · '+esc(p.profession||'')+'</p>'}).join('')+'</section>'
-    +findBtn('employer',he?'מצא התאמות':'Find matches')}
+  html+='<section class="card" id="matchmyjobs" style="margin-top:14px"><h3>'
+   +(he?'המשרות שלי':'My job posts')+'</h3>'
+   +(posts.length
+     ?posts.map(function(p){return '<p class="small" dir="auto" style="margin:6px 0">• <b>'
+       +esc(p.title)+'</b> · '+esc(p.profession||'')+'</p>'}).join('')
+     :'<p class="small mut" style="margin:6px 0">'
+       +(he?'עדיין לא פורסמו משרות.':'No job posts yet.')+'</p>')
+   +'</section>';
+  if(posts.length)
+   html+=findBtn('employer',he?'מצא התאמות':'Find matches');
   html+='<div style="height:14px"></div>'
   +matchListHtml(function(m){return m.role==='post'&&m.post_kind==='job'},
-   'אין מועמדים עדיין.','No candidates yet.');
+   'אין הודעות או מועמדים עדיין.','No messages or candidates yet.',
+   he?'ההודעות שלי':'My messages');
  }else if(tab==='collab'){
   html+=matchProfileForm('partner');
   if(matchProfile('partner'))
