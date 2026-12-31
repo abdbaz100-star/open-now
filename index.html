@@ -1575,6 +1575,55 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 .sheet.prosheet .prohead{padding-top:4px}
 .sheet.sheetdragging{cursor:grabbing;
  -webkit-user-select:none;user-select:none}
+/* v118 luxurious page transitions, v120 owner direction rule:
+   moving to the NEXT page glides in FROM THE LEFT toward the
+   right (מעבר לדף הבא משמאל לימין); going BACK to the previous
+   page glides in FROM THE RIGHT toward the left (חזרה לדף קודם
+   מימין לשמאל). Both use the same long, soft expo curve with a
+   gentle fade and a hint of depth. Only a real page change
+   animates (pageTransition() in renderInner compares the page
+   key; markPageBack() flags a back navigation): typing,
+   autocomplete, background refresh and same-page updates render
+   instantly with no motion, and the top bar / bottom nav stay
+   put like a native app. The class is removed when the glide
+   ends so no transform lingers (sticky Back bar, fixed
+   children). */
+html,body{overflow-x:clip}
+@keyframes pagein{
+ from{opacity:0;transform:translateX(clamp(-124px,-16vw,-52px)) scale(.99)}
+ 45%{opacity:1}
+ to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes pageback{
+ from{opacity:0;transform:translateX(clamp(52px,16vw,124px)) scale(.99)}
+ 45%{opacity:1}
+ to{opacity:1;transform:translateX(0) scale(1)}}
+#main.pagein,#hero.pagein{
+ animation:pagein .64s cubic-bezier(.22,1,.36,1) both;
+ transform-origin:50% 0;will-change:transform,opacity}
+#main.pageback,#hero.pageback{
+ animation:pageback .64s cubic-bezier(.22,1,.36,1) both;
+ transform-origin:50% 0;will-change:transform,opacity}
+/* v119 owner request: bottom navigation in light green, NOT
+   solid/full green (ירוק קל לא מלא) — a pale green wash on the
+   bar, a fainter wash on each button, and the active button a
+   slightly deeper light green with deep-green text. Nothing
+   is filled with full-strength green. */
+.bottomnav{background:#eaf6ef;border-top:1px solid #cfe8d8}
+.bottomnav button{background:rgba(18,183,106,.07);color:#4d6b5c;
+ transition:background-color .35s ease,color .35s ease,
+ border-color .35s ease}
+.bottomnav button.on{background:rgba(18,183,106,.16);
+ color:#07663f;border-color:rgba(10,122,75,.28);
+ box-shadow:inset 0 2px 0 rgba(10,122,75,.35)}
+@media(prefers-color-scheme:dark){
+ .bottomnav{background:#12241b;border-top-color:#1e3a2b}
+ .bottomnav button{background:rgba(94,234,160,.06);color:#9db3a9}
+ .bottomnav button.on{background:rgba(94,234,160,.15);
+  color:#7cebb0;border-color:rgba(94,234,160,.3);
+  box-shadow:inset 0 2px 0 rgba(94,234,160,.4)}}
+@media(prefers-reduced-motion:reduce){
+ #main.pagein,#hero.pagein,#main.pageback,#hero.pageback{animation:none}
+ .bottomnav button{transition:none}}
 </style>
 </head>
 <body>
@@ -3970,6 +4019,7 @@ function hasSearch(){
    searched word, the count, and (v56) one "Back" button. */
 function isResultsPage(){return hasSearch()&&!S.searchEditing}
 function changeSearch(){
+ markPageBack(); /* v120: back to the search page — glide from the right */
  S.searchEditing=true;S.mode='app';S.view='home';
  acSetSearchQuery(S.query||''); /* previous word stays in the field */
  render();window.scrollTo(0,0)}
@@ -11474,6 +11524,7 @@ function selfTestHtml(){
   +'<button class="btn" style="margin-top:12px" onclick="runSelfTests()">▶ '+t('runTests')+'</button></section>';
 }
 function runSelfTests(){
+ window.__onSelfTest=true; /* v118: no page glide while tests measure */
  var snap=JSON.stringify(S),results=[];
  function check(name,cond){results.push({name:name,ok:!!cond})}
  function set(id,v){var e=document.getElementById(id);if(e)e.value=v}
@@ -15540,6 +15591,27 @@ function runSelfTests(){
  closeModal();
  S.providers=S.providers.filter(function(x){return x.id!=='v117-p'});
  S.services=S.services.filter(function(x){return x.id!=='v117-s'});
+ /* v120 owner direction rule: next page glides in from the left
+    (pagein), back to the previous page from the right
+    (pageback). Motion is re-enabled just for this check, then
+    the classes/timer are cleared so later measurements stay
+    exact. */
+ S.mode='app';S.view='home';S.query='';S.searchEditing=true;render();
+ window.__onSelfTest=false;
+ S.view='profile';S.acctOpen='';render();
+ var main120=document.getElementById('main');
+ var v120fwd=main120.classList.contains('pagein')
+  &&!main120.classList.contains('pageback');
+ goBackPage();
+ var v120back=main120.classList.contains('pageback')
+  &&!main120.classList.contains('pagein')&&S.view==='home';
+ window.__onSelfTest=true;
+ if(__pageAnimT){clearTimeout(__pageAnimT);__pageAnimT=null}
+ ['hero','main'].forEach(function(id120){
+  var el120=document.getElementById(id120);
+  if(el120)el120.classList.remove('pagein','pageback')});
+ check('v120 מעבר לדף הבא משמאל לימין, חזרה לדף קודם מימין לשמאל',
+  v120fwd&&v120back);
  S.notifications=[];
  ON_BACKEND.rpc=rpc101;
  S.backend.url=url101;S.backend.anon=anon101;S.backend.token=tok101;
@@ -15686,6 +15758,7 @@ function runSelfTests(){
  var passed=results.filter(function(r){return r.ok}).length;
  S.selfTest={time:nowStr(),results:results,passed:passed,total:results.length};
  audit('system','Interactive self-tests: '+passed+'/'+results.length+' passed','');
+ window.__onSelfTest=false; /* v118 */
  render();
  var el=document.getElementById('selftest');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth'});
  toast('🧪 '+passed+'/'+results.length+' PASS');
@@ -17471,6 +17544,7 @@ function backBarHtml(){var he=S.lang==='he';
 function goBackPage(){
  var modal=document.getElementById('modal');
  if(modal&&modal.innerHTML){closeModal();return}
+ markPageBack(); /* v120: back — previous page glides in from the right */
  if(S.mode==='app'&&S.view==='match'&&S.match&&S.match.chatId){
   S.match.chatId=null;render();window.scrollTo(0,0);return}
  if(S.mode==='app'&&S.view==='home'&&isResultsPage()){
@@ -17524,6 +17598,52 @@ function maybeHideSplash(){
   __splashDone=true;el.classList.add('hide');
   setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},400);
  },wait)}
+/* v118 page transitions (see the v120 CSS): the page key names
+   which page is on screen — gate, mode, view and the sub-page
+   state that swaps the whole screen (search/results, business
+   section, orders tab, MATCH tab/chat, account section, auth
+   step, language). render() runs for every keystroke and
+   background refresh too, so the glide fires only when the key
+   actually changes; the first render never animates (splash),
+   and the self-tests run without motion so their on-screen
+   measurements stay exact. v120 direction: a forward move to
+   the next page glides in from the left (pagein); a back move
+   (goBackPage/changeSearch call markPageBack first) glides in
+   from the right (pageback). The mark expires quickly so a
+   stale flag can never flip a later forward move. */
+var __pageKey=null,__pageAnimT=null;
+function markPageBack(){window.__onPageBackAt=Date.now()}
+function pageTransition(){
+ var key=[S.gate,S.mode,S.view,S.lang,
+  S.mode==='app'&&S.view==='home'
+   ?(isResultsPage()?'results':'search'):'',
+  S.mode==='biz'?S.bizView
+   +(S.bizView==='req'?':'+S.reqTab:'')
+   +(S.simpleRegNew?':new':''):'',
+  S.mode==='app'&&S.view==='bookings'?S.custTab:'',
+  S.mode==='app'&&S.view==='match'&&S.match
+   ?S.match.tab+':'+(S.match.chatId||''):'',
+  S.mode==='app'&&S.view==='profile'?(S.acctOpen||''):'',
+  S.gate==='auth'?S.authIntent+':'+S.authMode+':'
+   +S.authMethod+':'+(S.sms?S.sms.step:''):''
+ ].join('|');
+ var changed=__pageKey!==null&&__pageKey!==key;
+ __pageKey=key;
+ var back=!!window.__onPageBackAt
+  &&Date.now()-window.__onPageBackAt<1500;
+ window.__onPageBackAt=0; /* consumed either way, never leaks */
+ if(!changed||window.__onSelfTest)return;
+ var cls=back?'pageback':'pagein'; /* v120: back from the right */
+ var els=[document.getElementById('hero'),
+  document.getElementById('main')];
+ els.forEach(function(el){if(!el)return;
+  el.classList.remove('pagein','pageback');void el.offsetWidth;
+  el.classList.add(cls)});
+ if(__pageAnimT)clearTimeout(__pageAnimT);
+ __pageAnimT=setTimeout(function(){
+  els.forEach(function(el){
+   if(el)el.classList.remove('pagein','pageback')});
+  __pageAnimT=null},780)}
 function renderInner(){
  syncCurrencyFromLocation(); /* v50: currency auto by country */
  document.body.classList.toggle('gate-welcome',S.gate==='welcome'&&!S.backend.token);
@@ -17596,6 +17716,7 @@ function renderInner(){
  else html=viewHome();
  if(showBackBar())html=backBarHtml()+html; /* v90 */
  document.getElementById('main').innerHTML=html;
+ pageTransition(); /* v120: next page from the left, back from the right */
  /* v103: a background refresh re-rendering mid-flash must not
     cut the bell jump highlight short */
  if(bellLastFlashId&&Date.now()<bellFlashUntil){
