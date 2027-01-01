@@ -1554,6 +1554,29 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);
 .matchreqedit svg{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){
  .matchblink{animation:none}}
+/* v156 simple MATCH page (owner: "דף מסורבל, כפליות, מסובך,
+   המילים חוזרות על עצמן"): one short heading says the status
+   once, rows carry only their title. A full card only where a
+   decision is needed; waiting/closed matches are one slim row;
+   the pencil sits inside the request row, not in its own box. */
+.matchwrap .matchchatshead,.matchwrap .matchreqhead{
+ font-size:16px;margin:20px 0 8px}
+.matchwrap h2.sec{margin:2px 0 4px}
+.matchcard{padding:14px}
+.matchcard .matchmeta{margin:6px 0 0}
+.matchcard .matchwhy{margin:4px 0 0;color:var(--mut)}
+.matchwaitlist{display:flex;flex-direction:column;gap:8px}
+.matchwaitrow{display:flex;align-items:center;gap:10px;
+ min-height:52px;padding:10px 14px;background:var(--card);
+ border:1px solid var(--line);border-radius:14px}
+.matchwaitrow b{flex:1;min-width:0;font-size:16px;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.matchwaitrow .mwscore{flex:none;color:var(--mut);
+ font-size:13px;font-weight:800}
+.matchwaitrow.closed{opacity:.65}
+.matchreqedit{border:0;background:transparent;box-shadow:none;
+ width:44px}
+.matchreqmain{min-height:60px}
 /* v112 owner request: EVERY window pulls down with the finger
    until it closes. Every bottom sheet gets a grab strip with a
    pill at its top (sticky, so it stays reachable while the sheet
@@ -1901,7 +1924,7 @@ table th{color:var(--mut);font-size:12.5px;letter-spacing:.03em;font-weight:800}
 <div id="netbar"></div><div id="hero"></div>
 <main class="wrap" id="main"><section class="card" id="bootcard" style="margin-top:22px;text-align:center;padding:34px 18px">
 <h2 style="margin:10px 0 6px">בודק התחברות…</h2>
-<p class="mut small" style="margin:8px 0 0">גרסה v155</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v156</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1919,7 +1942,7 @@ window.__onBooted=false;window.__onBootError='';
    carrying an old ?v=vNNN build param self-corrects to the current
    build (fresh fetch, auth hash preserved) instead of silently
    running stale code. No param / timestamp param = no redirect. */
-window.ON_BUILD='v155';
+window.ON_BUILD='v156';
 function onStaleBuildParam(search,build){
  var m=/[?&]v=(v\d+)(?:&|$)/.exec(search||'');
  return !!m&&m[1]!==build}
@@ -1935,7 +1958,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v155</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v156</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -16106,7 +16129,7 @@ function runSelfTests(){
  var v91ok=S.match.chatId==='drv91'&&S.match.tab==='employer' /* v99 */
   &&drvHtml91.indexOf('הודעת נהג')>-1
   &&drvHtml91.indexOf('הודעת חשמלאי')<0
-  &&drvHtml91.indexOf('· נהג')>-1
+  &&drvHtml91.indexOf('>נהג</h3>')>-1
   &&matchOwnMessages([{match_id:'elec91'},{match_id:'drv91'}],
      'drv91').length===1;
  matchOpenChat('elec91');
@@ -16114,7 +16137,7 @@ function runSelfTests(){
  v91ok=v91ok&&S.match.chatId==='elec91'
   &&elecHtml91.indexOf('הודעת חשמלאי')>-1
   &&elecHtml91.indexOf('הודעת נהג')<0
-  &&elecHtml91.indexOf('· חשמלאי')>-1;
+  &&elecHtml91.indexOf('>חשמלאי</h3>')>-1;
  ON_BACKEND.rpc=rpc91;
  S.backend.role=mRole0;S.backend.accountType=mType0;
  S.match.matches=[];S.match.messages={};S.match.chatId=null;
@@ -16150,7 +16173,7 @@ function runSelfTests(){
   &&chats92.indexOf('מתי מתחילים?')>-1
   &&chats92.indexOf('mcr-unread')>-1
   &&chats92.indexOf("matchOpenChat('drv92')")>-1
-  &&all92.indexOf('מאשר קשר')>-1
+  &&all92.indexOf('>אישור</button>')>-1
   &&all92.indexOf('השיחות שלי')>-1
   &&all92.indexOf('אינסטלטור')<all92.indexOf('נהג משאית');
  S.match.matches=[];S.match.notifications=notif92;
@@ -16271,7 +16294,7 @@ function runSelfTests(){
  S.match.chatLoading=null;
  var elecHtml94=matchChatHtml();
  v94ok=v94ok&&S.match.chatId==='elec94'
-  &&elecHtml94.indexOf('· חשמלאי')>-1
+  &&elecHtml94.indexOf('>חשמלאי</h3>')>-1
   &&elecHtml94.indexOf('הודעה ישנה של חשמלאי')>-1;
  ON_BACKEND.rpc=rpc94;
  S.match.matches=[];S.match.messages={};S.match.notifications=notif92;
@@ -16546,7 +16569,8 @@ function runSelfTests(){
  S.match.matches[0].other_decision='accepted';
  var page111c=viewMatch();
  var calm111=count111(page111c,'matchblink')===0
-  &&page111c.indexOf('התאמה ✓')>-1;
+  &&page111c.indexOf('matchreqcount')>-1
+  &&page111c.indexOf('התאמה ✓')<0; /* v156: quiet chip is just ✓ */
  S.match.profiles=prof111;S.match.posts=posts111;
  S.match.matches=match111;S.match.notifications=notif111;
  S.match.tab='employer';S.match.chatId=null;
@@ -16891,6 +16915,82 @@ function runSelfTests(){
   &&page155c.indexOf('מחפש עבודה בתור:')>-1
   &&page155b.indexOf('ההודעות שלי')>-1
   &&page155b.indexOf('מחפש עובדים:')>-1);
+ /* v156 regression (owner: "דף מסורבל, כפליות, מסובך, המילים
+    חוזרות על עצמן"): simple MATCH page in both accounts —
+    ממתין לאישורך card first, ההודעות שלי chats, ממתין לתשובה
+    slim row, request bars last; no technical last-search line,
+    no repeated status/profession words, bare % score. */
+ var role156=S.backend.role,type156=S.backend.accountType,
+  tab156=S.match.tab,chat156=S.match.chatId,
+  srv156=S.match.server,loaded156=S.match.loaded,
+  opp156=S.match.lastOpp,prof156=S.match.profiles,
+  posts156=S.match.posts,match156=S.match.matches,
+  notif156=S.match.notifications;
+ S.match.server={state:'ok',error:''};S.match.loaded=true;
+ S.match.lastOpp={count:3,at:'15:58'};S.match.chatId=null;
+ S.match.notifications=[];
+ S.backend.role='customer';S.backend.accountType='customer';
+ S.match.tab='seeker';
+ S.match.profiles=[{id:'r156',kind:'seeker',title:'נהג',
+  profession:'נהג',skills:[]}];
+ S.match.matches=[
+  {id:'d156',role:'profile',post_kind:'job',profile_id:'r156',
+   status:'pending',my_decision:'pending',
+   other_decision:'accepted',score:80,post_title:'אינסטלטור',
+   profession:'אינסטלטור',reasons:['profession','work_mode'],
+   created_at:'2027-01-01T10:00:00'},
+  {id:'c156',role:'profile',post_kind:'job',profile_id:'r156',
+   status:'accepted',my_decision:'accepted',
+   other_decision:'accepted',score:60,post_title:'חשמלאי',
+   profession:'חשמלאי',reasons:[],last_message_body:'שלום',
+   created_at:'2027-01-01T11:00:00'},
+  {id:'w156',role:'profile',post_kind:'job',profile_id:'r156',
+   status:'pending',my_decision:'accepted',
+   other_decision:'pending',score:50,post_title:'נהג משאית',
+   profession:'נהג',reasons:['profession','work_mode','experience'],
+   created_at:'2027-01-01T09:00:00'}];
+ var page156=viewMatch();
+ var cnt156=function(hay,needle){return hay.split(needle).length-1};
+ var seek156=page156.indexOf('ממתין לאישורך')>-1
+  &&page156.indexOf('ממתין לאישורך')<page156.indexOf('ההודעות שלי')
+  &&page156.indexOf('ההודעות שלי')<page156.indexOf('ממתין לתשובה')
+  &&page156.indexOf('ממתין לתשובה')<page156.indexOf('מחפש עבודה בתור:')
+  &&page156.indexOf('>אישור</button>')>-1
+  &&page156.indexOf('>דחייה</button>')>-1
+  &&page156.indexOf('>80%<')>-1
+  &&cnt156(page156,'אינסטלטור')===1 /* profession not repeated */
+  &&cnt156(page156,'נהג משאית')===1 /* waiting = one slim row */
+  &&page156.indexOf('matchwaitrow')>-1
+  &&page156.indexOf('חיפוש התאמות אחרון')<0
+  &&page156.indexOf('אישרת — ממתין')<0
+  &&page156.indexOf('אותו מקצוע/תחום')<0
+  &&page156.indexOf('מאשר קשר')<0
+  &&page156.indexOf('התאמה ✓')<0
+  &&page156.indexOf('🤖')<0;
+ S.backend.role='business_owner';S.backend.accountType='business';
+ S.match.tab='employer';
+ S.match.posts=[{id:'j156',kind:'job',title:'דרוש נהג',
+  profession:'נהג',skills:[]}];
+ S.match.matches=[
+  {id:'d156b',role:'post',post_kind:'job',post_id:'j156',
+   status:'pending',my_decision:'pending',
+   other_decision:'pending',score:70,profile_title:'נהג',
+   profession:'נהג',reasons:['profession'],
+   created_at:'2027-01-01T10:00:00'}];
+ var page156b=viewMatch();
+ var biz156=page156b.indexOf('ממתין לאישורך')>-1
+  &&page156b.indexOf('ממתין לאישורך')<page156b.indexOf('מחפש עובדים:')
+  &&page156b.indexOf('מחפש עבודה')<0
+  &&page156b.indexOf('חיפוש התאמות אחרון')<0
+  &&cnt156(page156b,'>נהג</b>')===1;
+ S.backend.role=role156;S.backend.accountType=type156;
+ S.match.tab=tab156;S.match.chatId=chat156;
+ S.match.server=srv156;S.match.loaded=loaded156;
+ S.match.lastOpp=opp156;S.match.profiles=prof156;
+ S.match.posts=posts156;S.match.matches=match156;
+ S.match.notifications=notif156;
+ check('v156 דף MATCH פשוט: אישורך, הודעות, ממתין לתשובה, בלי כפליות',
+  seek156&&biz156);
  /* v117 owner (marked screenshot): message button inside the result
     card under the thumbnail, also with NO free slots; the form
     sends with no slot picked (server: ADDENDUM 27 / v4 RPC). */
@@ -18663,13 +18763,13 @@ function matchScoreLocal(post,profile){
  if((profile.experience_years||0)>=need){score+=5;reasons.push('experience')}
  return{score:Math.min(100,score),reasons:reasons}}
 function matchExplain(reasons){var he=matchHe();
- var map={profession:he?'אותו מקצוע/תחום':'Same profession/field',
+ var map={profession:he?'אותו מקצוע':'Same profession',
   area:he?'אותו אזור':'Same area',
-  remote:he?'עבודה מרחוק אפשרית':'Remote work possible',
+  remote:he?'מרחוק':'Remote',
   work_mode:he?'אופן עבודה מתאים':'Work mode fits',
-  experience:he?'ניסיון מספיק לדרישה':'Experience meets the requirement'};
+  experience:he?'ניסיון מתאים':'Experience fits'};
  var out=(reasons||[]).map(function(r){
-  if(r.indexOf('skills:')===0)return (he?'כישורים משותפים ':'Shared skills ')+r.slice(7);
+  if(r.indexOf('skills:')===0)return (he?'כישורים ':'Skills ')+r.slice(7);
   return map[r]||r});
  return out.join(' · ')}
 /* Mutual-consent state machine (mirrors SQL): chat only when both
@@ -19125,17 +19225,20 @@ function matchReqAlert(role,reqId){
 function matchReqRow(role,req){var he=matchHe();
  var a=matchReqAlert(role,req.id);
  var title=req.title||req.profession||'';
- var sub=[req.profession&&req.profession!==title?req.profession:'',
-   req.area||'',role==='post'?(req.salary_text||'')
-   :(req.availability||'')]
-  .filter(function(x){return x}).join(' · ');
+ /* v156: drop any part that repeats the title or another part */
+ var seenSub={};seenSub[matchNorm(title)]=1;
+ var sub=[req.profession||'',req.area||'',
+   role==='post'?(req.salary_text||''):(req.availability||'')]
+  .filter(function(x){var k=matchNorm(x);
+   if(!x||seenSub[k]||(k&&matchNorm(title).indexOf(k)>-1))return false;
+   seenSub[k]=1;return true}).join(' · ');
  var badge=a.alerts.length
   ?'<span class="matchblink"><i></i>'
    +(he?'התאמה חדשה':'New match')
    +(a.alerts.length>1?' · '+a.alerts.length:'')+'</span>'
-  :(a.total?'<span class="matchreqcount">'
-    +(he?'התאמה ✓':'Matched ✓')
-    +(a.total>1?' · '+a.total:'')+'</span>':'');
+  :(a.total?'<span class="matchreqcount" aria-label="'
+    +(he?'יש התאמות':'Has matches')+'">✓'
+    +(a.total>1?' '+a.total:'')+'</span>':'');
  var editFn=role==='profile'
   ?"openMatchProfileForm('seeker','"+req.id+"')"
   :"openMatchPostForm('job','"+req.id+"')";
@@ -19167,48 +19270,69 @@ function matchReqTap(role,reqId){
     bellFlashEl(els[i]);return}}
  if(role==='profile')openMatchProfileForm('seeker',reqId);
  else openMatchPostForm('job',reqId)}
+/* v156 simple card: shown only where MY decision is needed.
+   Title once, score as a bare %, one facts line and one short
+   why line, both de-duplicated against the title and each
+   other (נהג משאית / נהג / אותו מקצוע no longer repeats).
+   The section heading already says it waits for me, so no
+   status line unless the other side already approved. */
+function matchDedupeParts(title,parts){
+ var seen={},t=matchNorm(title);seen[t]=1;
+ return (parts||[]).filter(function(x){
+  var k=matchNorm(x);
+  if(!x||seen[k]||(k&&t&&t.indexOf(k)>-1))return false;
+  seen[k]=1;return true})}
 function matchCard(m){var he=matchHe();
- var title=m.role==='post'?(m.profile_title||m.profession||'')
-   :(m.post_title||m.profession||'');
- var meta=[m.profession,m.area,
+ var title=matchTitle(m);
+ var meta=matchDedupeParts(title,[m.profession,m.area,
    m.work_mode==='remote'?(he?'מרחוק':'Remote'):'',
    m.salary_text||'',m.availability||'',
-   (m.experience_years!=null&&m.role==='post')
+   (m.experience_years!=null&&m.role==='post'&&m.experience_years)
      ?(he?'ניסיון: ':'Experience: ')+m.experience_years+(he?' שנים':' yrs'):'',
-   m.education||'',m.conditions||''].filter(function(x){return x}).join(' · ');
- var status=m.status==='accepted'?(he?'אושר הדדית — אפשר לשוחח':'Mutually approved — chat open')
-  :m.status==='declined'?(he?'נדחה':'Declined')
-  :m.status==='ended'?(he?'הקשר הסתיים':'Connection ended')
-  :m.status==='blocked'?(he?'חסום':'Blocked')
-  :m.my_decision==='accepted'?(he?'אישרת — ממתין לצד השני':'You approved — waiting for the other side')
-  :m.other_decision==='accepted'?(he?'הצד השני אישר — ממתין לך':'The other side approved — waiting for you')
-  :(he?'ממתין לאישור שני הצדדים':'Waiting for both sides');
+   m.education||'',m.conditions||'']
+   .concat(m.skills||[])).join(' · ');
+ var why=matchDedupeParts(title,
+   matchExplain(m.reasons).split(' · ')
+   .filter(function(x){return x
+     &&meta.indexOf(x)<0})).join(' · ');
  var actions='';
  if(m.status==='pending'&&m.my_decision!=='accepted')
   actions+='<button class="btn" onclick="matchDecide(\''+m.id+'\',\'accepted\')">'
-   +(he?'✓ מאשר קשר':'✓ Approve contact')+'</button>'
+   +(he?'אישור':'Approve')+'</button>'
    +'<button class="btn soft" onclick="matchDecide(\''+m.id+'\',\'declined\')">'
-   +(he?'דחה':'Decline')+'</button>';
+   +(he?'דחייה':'Decline')+'</button>';
  if(matchCanChat(m))
-  actions+='<button class="btn matchchatbtn" onclick="matchOpenChat(\''+m.id+'\')">💬 '
-   +(he?'שיחה פרטית':'Private chat')+'</button>';
+  actions+='<button class="btn matchchatbtn" onclick="matchOpenChat(\''+m.id+'\')">'
+   +(he?'שיחה':'Chat')+'</button>';
  return '<article class="card matchcard" data-match-id="'+esc(m.id)
   +'" tabindex="-1"><div class="row spread">'
  +'<b dir="auto">'+esc(title)+'</b>'
- +'<span class="badge">'+(he?'התאמה ':'Match ')+m.score+'%</span></div>'
- +(meta?'<p class="small mut" dir="auto" style="margin:6px 0">'+esc(meta)+'</p>':'')
- +((m.skills&&m.skills.length)?'<p class="small" dir="auto" style="margin:4px 0">'
-   +esc(m.skills.join(' · '))+'</p>':'')
- +'<p class="small" style="margin:6px 0">🤖 '
- +esc(matchExplain(m.reasons)||(he?'התאמה כללית':'General fit'))+'</p>'
- +'<p class="small mut" style="margin:4px 0">'+status+'</p>'
+ +(m.score!=null?'<span class="badge" aria-label="'
+   +(he?'התאמה ':'Match ')+m.score+'%">'+m.score+'%</span>':'')
+ +'</div>'
+ +(meta?'<p class="small mut matchmeta" dir="auto">'+esc(meta)+'</p>':'')
+ +(why?'<p class="small matchwhy">'+esc(why)+'</p>':'')
+ +(m.status==='pending'&&m.other_decision==='accepted'
+   &&m.my_decision!=='accepted'
+   ?'<p class="small matchwhy">'
+    +(he?'הצד השני כבר אישר':'The other side already approved')
+    +'</p>':'')
  +(actions?'<div class="matchactions">'+actions+'</div>':'')
  +'</article>'}
+/* v156: a match with nothing for me to do (I approved and wait,
+   or it closed) is one slim row — title and %, the heading
+   above it carries the status word once for the whole group. */
+function matchWaitRow(m,closed){
+ return '<div class="matchwaitrow'+(closed?' closed':'')
+  +'" data-match-id="'+esc(m.id)+'" tabindex="-1">'
+  +'<b dir="auto">'+esc(matchTitle(m))+'</b>'
+  +(m.score!=null?'<span class="mwscore">'+m.score+'%</span>':'')
+  +'</div>'}
 function matchDecide(id,decision){var he=matchHe();
  matchCall('on_match_decide',{p_match_id:id,p_decision:decision},
   decision==='accepted'
-   ?(he?'אושר. שיחה תיפתח רק אם גם הצד השני יאשר.':'Approved. Chat opens only if the other side also approves.')
-   :(he?'נדחה.':'Declined.'))}
+   ?(he?'אושר — ממתין לתשובה':'Approved — waiting for a reply')
+   :(he?'נדחה':'Declined'))}
 /* v92 conversations as compact rectangles (owner request): each
    open chat is one rectangle titled by the request title; tapping
    it opens that chat to read/write. Sorted newest activity first,
@@ -19242,8 +19366,7 @@ function matchChatPreview(m){var he=matchHe();
  if(best)return best.body;
  var title=matchTitle(m);
  if(m.profession&&m.profession!==title)return m.profession;
- return he?'אושר הדדית — לחץ כדי לשוחח'
-  :'Mutually approved — tap to chat'}
+ return he?'לחץ לשיחה':'Tap to chat'}
 function matchChatUnread(m){return (S.match.notifications||[])
  .filter(function(n){return n.match_id===m.id&&!n.is_read
   &&n.kind==='new_message'}).length}
@@ -19255,7 +19378,7 @@ function matchChatWhen(ms){if(!ms)return'';
  return pad(d.getDate())+'/'+pad(d.getMonth()+1)
   +(d.getFullYear()!==n.getFullYear()?'/'+d.getFullYear():'')}
 function matchChatRow(m){var he=matchHe();
- var title=matchTitle(m)||(he?'שיחה פרטית':'Private chat');
+ var title=matchTitle(m)||(he?'שיחה':'Chat');
  var unread=matchChatUnread(m),when=matchChatWhen(matchChatTime(m));
  return '<button type="button" class="matchchatrow'
   +(unread?' unread':' read')+'" data-match-id="'+esc(m.id)+'"'
@@ -19340,24 +19463,51 @@ function matchMarkChatRead(id){
    .catch(function(e){audit('system',
     'Mark notifications read failed: '+e.message,'')});
  refreshBellBadge()}
+/* v156 simple page order, by what needs me: first matches
+   waiting for MY approval (full card, אישור/דחייה), then open
+   chats under ההודעות שלי, then matches I approved and wait
+   for a reply (slim rows), then closed ones (slim, muted).
+   A group with nothing in it shows no heading at all, so the
+   page never repeats a status word row after row. */
 function matchListHtml(filterFn,emptyHe,emptyEn,head){var he=matchHe();
  var list=(S.match.matches||[]).filter(filterFn);
- if(!list.length)return '<section class="card empty"><div class="big">🤝</div>'
-  +(he?emptyHe:emptyEn)+'</section>';
- /* v92: decision cards (not yet chat-open) keep full details,
-    sorted by score; open chats become compact rectangles,
-    newest first, right on the area page (v99: no messages tab). */
+ if(!list.length)
+  return (head?'<h3 class="matchchatshead" style="margin-top:0">'
+    +head+'</h3>':'')
+   +'<p class="small mut" style="margin:0">'+(he?emptyHe:emptyEn)+'</p>';
+ var byScore=function(a,b){return (b.score||0)-(a.score||0)};
+ var decide=list.filter(function(m){return m.status==='pending'
+   &&m.my_decision!=='accepted'&&m.my_decision!=='declined'})
+  .sort(byScore);
  var chats=list.filter(matchCanChat);
- var cards=list.filter(function(m){return !matchCanChat(m)})
-  .sort(function(a,b){return b.score-a.score});
+ var waiting=list.filter(function(m){return !matchCanChat(m)
+   &&(m.status==='pending'&&m.my_decision==='accepted')})
+  .sort(byScore);
+ var closed=list.filter(function(m){
+   return decide.indexOf(m)<0&&chats.indexOf(m)<0
+    &&waiting.indexOf(m)<0}).sort(byScore);
  var html='';
- if(head)html+='<h3 class="matchchatshead" style="margin-top:0">'+head+'</h3>';
- if(cards.length)
-  html+='<div class="grid">'+cards.map(matchCard).join('')+'</div>';
+ if(decide.length)
+  html+='<h3 class="matchchatshead" style="margin-top:0">'
+   +(he?'ממתין לאישורך':'Waiting for your approval')+'</h3>'
+   +'<div class="grid">'+decide.map(matchCard).join('')+'</div>';
  if(chats.length){
-  if(cards.length&&!head)html+='<h3 class="matchchatshead">'
-   +(he?'השיחות שלי':'My chats')+'</h3>';
+  if(head||decide.length||waiting.length||closed.length)
+   html+='<h3 class="matchchatshead"'
+    +(decide.length?'':' style="margin-top:0"')+'>'
+    +(head||(he?'השיחות שלי':'My chats'))+'</h3>';
   html+=matchChatListHtml(chats)}
+ if(waiting.length)
+  html+='<h3 class="matchchatshead">'
+   +(he?'ממתין לתשובה':'Waiting for a reply')+'</h3>'
+   +'<div class="matchwaitlist">'
+   +waiting.map(function(m){return matchWaitRow(m,false)}).join('')
+   +'</div>';
+ if(closed.length)
+  html+='<h3 class="matchchatshead">'+(he?'נסגרו':'Closed')+'</h3>'
+   +'<div class="matchwaitlist">'
+   +closed.map(function(m){return matchWaitRow(m,true)}).join('')
+   +'</div>';
  return html}
 /* v91 chat isolation: a match opens ONLY its own conversation.
    Messages are fetched by that match id, rows belonging to another
@@ -19416,14 +19566,16 @@ function matchChatHtml(){var he=matchHe(),id=S.match.chatId;
  var chatTitle=m.role==='post'?(m.profile_title||m.profession||'')
    :(m.post_title||m.profession||'');
  return '<section class="card"><div class="row spread">'
- +'<h3 style="margin:0" dir="auto">💬 '
- +(he?'שיחה פרטית':'Private chat')
- +(chatTitle?' · '+esc(chatTitle):'')+'</h3></div>'
+ +'<h3 style="margin:0" dir="auto">'
+ +esc(chatTitle||(he?'שיחה':'Chat'))+'</h3></div>'
  /* v91 header names this match; v90 global Back closes the chat */
  +'<div class="matchchat">'+(msgs.length?msgs.map(function(x){
+   var when=matchChatWhen(matchTs(x.created_at));
+   var hhmm=String(x.created_at||'').slice(11,16);
    return '<div class="matchmsg'+(x.sender_id===myId?' mine':'')+'">'
     +'<span dir="auto">'+esc(x.body)+'</span>'
-    +'<small>'+esc(String(x.created_at||'').slice(0,16).replace('T',' '))+'</small></div>'
+    +'<small>'+esc(when&&when.indexOf(':')<0
+      ?when+' '+hhmm:(when||hhmm))+'</small></div>'
   }).join(''):'<p class="mut">'+(S.match.chatLoading===id
     ?(he?'טוען את השיחה…':'Loading this chat…')
     :(he?'אין הודעות עדיין.':'No messages yet.'))+'</p>')+'</div>'
@@ -19437,9 +19589,9 @@ function matchChatHtml(){var he=matchHe(),id=S.match.chatId;
  +'<div class="row" style="margin-top:12px">'
  +'<button class="btn soft sm" onclick="matchEnd(\''+id+'\')">'
  +(he?'סיום קשר':'End connection')+'</button>'
- +'<button class="btn soft sm" onclick="matchBlock(\''+id+'\')">🚫 '
+ +'<button class="btn soft sm" onclick="matchBlock(\''+id+'\')">'
  +(he?'חסימה':'Block')+'</button>'
- +'<button class="btn soft sm" onclick="matchReport(\''+id+'\')">⚑ '
+ +'<button class="btn soft sm" onclick="matchReport(\''+id+'\')">'
  +(he?'דיווח':'Report')+'</button></div></section>'}
 function matchEnd(id){matchCall('on_match_end',{p_match_id:id},
  matchHe()?'הקשר הסתיים.':'Connection ended.')}
@@ -19506,10 +19658,11 @@ function viewMatch(){var he=matchHe();
     with the action below and no "מצא התאמות".
     v110: שיתופי פעולה deleted from both accounts — exactly one
     area per account.
-    v155 (owner, marked screenshot: "למחוק"): the static
-    "MATCH / מחפש עבודה" bar under the heading is deleted in
-    both accounts — the heading, ההודעות שלי and the request
-    bars below stay exactly as they were. */
+    v155: the static "MATCH / מחפש עבודה" bar is deleted.
+    v156 (owner: "דף מסורבל, כפליות, מסובך, המילים חוזרות על
+    עצמן"): simple page — ממתין לאישורך cards first, then
+    ההודעות שלי chats, ממתין לתשובה slim rows, then the
+    request bars. Same actions, far fewer repeated words. */
  var html='<div class="matchwrap"><h2 class="sec">OPEN NOW MATCH</h2>';
  if(S.match.server.state==='pending')
   html+='<div class="slimbar"><b>'+(he
@@ -19522,14 +19675,9 @@ function viewMatch(){var he=matchHe();
    +(he?'נסה שוב':'Retry')+'</button></div>';
  else if(!S.match.loaded)
   html+='<div class="slimbar"><b>'+(he?'טוען…':'Loading…')+'</b></div>';
- if(S.match.lastOpp)
-  html+='<p class="small mut" style="margin:6px 2px 0">'
-   +(he?'חיפוש התאמות אחרון ':'Last match search ')
-   +esc(S.match.lastOpp.at)
-   +(S.match.lastOpp.count!=null
-     ?(he?' · נוצרו/עודכנו ':' · created/updated ')
-      +S.match.lastOpp.count:'')
-   +' · '+esc(window.ON_BUILD||'')+'</p>';
+ /* v156: no technical last-search/version line on the page —
+    it was clutter the owner asked to remove; lastOpp is still
+    recorded for diagnostics, just not shown. */
  /* v99: an open chat replaces the area page; Back returns to the
     area page where the messages already are. No notifications
     list here — the top bell carries them. */
@@ -19539,7 +19687,7 @@ function viewMatch(){var he=matchHe();
   /* v107: like the employer page (v102) — ההודעות שלי on top,
      the profile below behind a button, no מצא התאמות here. */
   html+=matchListHtml(function(m){return m.role==='profile'&&m.post_kind==='job'},
-   'אין הודעות או התאמות עדיין.','No messages or matches yet.',
+   'אין הודעות עדיין.','No messages yet.',
    he?'ההודעות שלי':'My messages');
   /* v111: "מחפש עבודה בתור:" — one bar per request, blinking
      when a business match waits on that bar */
@@ -19550,8 +19698,8 @@ function viewMatch(){var he=matchHe();
      ?'<div class="matchreqlist">'+reqs.map(function(p){
        return matchReqRow('profile',p)}).join('')+'</div>'
      :'<p class="small mut" style="margin:0">'
-      +(he?'עדיין לא פרסמת בקשה. אפשר לפרסם כמה בקשות — נהג, פועל, מפעיל רמפה…'
-        :'No requests yet. You can publish several — driver, worker, ramp operator…')
+      +(he?'עדיין לא פרסמת בקשה.'
+        :'No requests yet.')
       +'</p>')
    +'<button type="button" class="btn matchbig matchprofilebtn"'
    +' onclick="openMatchProfileForm(\'seeker\')">＋ '
@@ -19561,7 +19709,7 @@ function viewMatch(){var he=matchHe();
   /* v102: ההודעות שלי on top; פרסום משרה + המשרות שלי below.
      No מצא התאמות link on this page (user request). */
   html+=matchListHtml(function(m){return m.role==='post'&&m.post_kind==='job'},
-   'אין הודעות או מועמדים עדיין.','No messages or candidates yet.',
+   'אין הודעות עדיין.','No messages yet.',
    he?'ההודעות שלי':'My messages');
   html+='<div style="height:14px"></div>'
   +'<button type="button" class="btn matchbig matchnewjob"'
