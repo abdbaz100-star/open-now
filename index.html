@@ -1901,7 +1901,7 @@ table th{color:var(--mut);font-size:12.5px;letter-spacing:.03em;font-weight:800}
 <div id="netbar"></div><div id="hero"></div>
 <main class="wrap" id="main"><section class="card" id="bootcard" style="margin-top:22px;text-align:center;padding:34px 18px">
 <h2 style="margin:10px 0 6px">בודק התחברות…</h2>
-<p class="mut small" style="margin:8px 0 0">גרסה v43 · e2e-validation</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v153</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1911,6 +1911,22 @@ table th{color:var(--mut);font-size:12.5px;letter-spacing:.03em;font-weight:800}
    fails to parse/run on this browser, or first render throws, show a
    recovery card with a cache-busting reload instead of an empty screen. */
 window.__onBooted=false;window.__onBootError='';
+/* v153: visible build marker + stale-link guard. The live seeker
+   test ran a CACHED v120 client (?v=v120): it called only
+   on_match_my, on_match_opportunities never fired, and nothing on
+   screen showed which build was running (the boot card still said
+   v43). Now the build is named on screen, and a github.io link
+   carrying an old ?v=vNNN build param self-corrects to the current
+   build (fresh fetch, auth hash preserved) instead of silently
+   running stale code. No param / timestamp param = no redirect. */
+window.ON_BUILD='v153';
+function onStaleBuildParam(search,build){
+ var m=/[?&]v=(v\d+)(?:&|$)/.exec(search||'');
+ return !!m&&m[1]!==build}
+try{if(/github\.io$/.test(location.hostname)
+ &&onStaleBuildParam(location.search,window.ON_BUILD))
+ location.replace(location.pathname+'?v='+window.ON_BUILD
+  +location.hash)}catch(e){}
 function onRecoveryHtml(msg){
  return '<section class="card" style="margin-top:22px;text-align:center;padding:30px 18px">'
  +'<h2 style="margin:10px 0 6px">המסך לא נטען</h2>'
@@ -1919,7 +1935,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v43 · e2e-validation</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v153</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -16805,6 +16821,19 @@ function runSelfTests(){
   return new Promise(function(){})}); /* never settles */
  check('v152 טעינת MATCH: חיפוש התאמות לפני קריאת הנתונים',
   seq152.length===1&&seq152[0]==='on_match_opportunities');
+ /* v153 regression: a stale ?v=vNNN link is detected (the live
+    seeker session ran cached v120 and never called opportunities),
+    the current build and timestamp cache-busts are not, and the
+    load sequence carries the opportunities count back for display. */
+ var seq153=[];
+ var seq153p=matchLoadSequence(function(fn){seq153.push(fn);
+  return Promise.resolve(fn==='on_match_opportunities'?4:{})});
+ check('v153 קישור גרסה ישן מזוהה, גרסה נוכחית לא',
+  onStaleBuildParam('?v=v120',window.ON_BUILD)===true
+  &&onStaleBuildParam('?v='+window.ON_BUILD,window.ON_BUILD)===false
+  &&onStaleBuildParam('?v=1798808422174',window.ON_BUILD)===false
+  &&onStaleBuildParam('',window.ON_BUILD)===false
+  &&seq153.length===1&&seq153[0]==='on_match_opportunities');
  /* v117 owner (marked screenshot): message button inside the result
     card under the thumbnail, also with NO free slots; the form
     sends with no slot picked (server: ADDENDUM 27 / v4 RPC). */
@@ -18516,7 +18545,7 @@ function applyAds(rows,actionRows){ /* server rows -> local DISCOVER state */
    no message is faked. */
 if(!S.match)S.match={tab:'seeker',server:{state:'unknown',error:''},
  profiles:[],posts:[],matches:[],notifications:[],messages:{},
- chatId:null,chatLoading:null,busy:false,loaded:false,homeAt:0};
+ chatId:null,chatLoading:null,busy:false,loaded:false,homeAt:0,lastOpp:null};
 function matchHe(){return S.lang==='he'}
 /* v90 role separation (owner rule): a business account never sees
    "מחפש עבודה" and a customer account never sees "מחפש עובדים" —
@@ -18626,11 +18655,13 @@ function matchMissing(e){return /PGRST202|Could not find the function|on_match_/
    swallowed) and shown, while on_match_my still loads whatever
    already exists — a matching failure must not hide open chats. */
 function matchLoadSequence(rpc){
- var oppError=null;
+ var oppError=null,oppCount=null;
  return rpc('on_match_opportunities',{})
+  .then(function(n){oppCount=(typeof n==='number')?n:null})
   .catch(function(e){oppError=e;return null})
   .then(function(){return rpc('on_match_my',{})})
-  .then(function(d){return{data:d,oppError:oppError}})}
+  .then(function(d){return{data:d,oppError:oppError,
+   oppCount:oppCount}})}
 function matchLoad(){if(isGuest())return Promise.resolve();
  /* v115: a refresh asked for during a load (or during a matchCall)
     is queued as ONE trailing load instead of being dropped, so a
@@ -18651,6 +18682,11 @@ function matchLoad(){if(isGuest())return Promise.resolve();
       ?'חיפוש ההתאמות נכשל: ':'Match search failed: ')
      +res.oppError.message}
    :{state:'ok',error:''};
+  /* v153: proof on screen that the create-matches call ran, and
+     what it did — a silent no-call can no longer look like "empty" */
+  if(!res.oppError)S.match.lastOpp={count:res.oppCount,
+   at:new Date().toLocaleTimeString(matchHe()?'he-IL':'en-GB',
+    {hour:'2-digit',minute:'2-digit'})};
   var d=res.data||{};
   /* v110: שיתופי פעולה deleted from both accounts — partner
      profiles, collab posts/matches and their notices are
@@ -19439,6 +19475,14 @@ function viewMatch(){var he=matchHe();
    +(he?'נסה שוב':'Retry')+'</button></div>';
  else if(!S.match.loaded)
   html+='<div class="slimbar"><b>'+(he?'טוען…':'Loading…')+'</b></div>';
+ if(S.match.lastOpp)
+  html+='<p class="small mut" style="margin:6px 2px 0">'
+   +(he?'חיפוש התאמות אחרון ':'Last match search ')
+   +esc(S.match.lastOpp.at)
+   +(S.match.lastOpp.count!=null
+     ?(he?' · נוצרו/עודכנו ':' · created/updated ')
+      +S.match.lastOpp.count:'')
+   +' · '+esc(window.ON_BUILD||'')+'</p>';
  /* v99: an open chat replaces the area page; Back returns to the
     area page where the messages already are. No notifications
     list here — the top bell carries them. */
