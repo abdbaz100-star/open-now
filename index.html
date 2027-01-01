@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1512">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#06231a">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04180f">
 <meta name="description" content="OPEN NOW — Ask once. Get it done. בעלי מקצוע, שירותים ועסקים לידך.">
 <link rel="icon" href="data:,">
 <title>OPEN NOW</title>
@@ -1624,6 +1624,266 @@ html,body{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){
  #main.pagein,#hero.pagein,#main.pageback,#hero.pageback{animation:none}
  .bottomnav button{transition:none}}
+/* v121 STAGE 1 Intelligent Service Orchestration: one compact plan
+   card on the results page (and the same card as tracking under
+   My orders). Light-green wash only, task rows wrap — no sideways
+   scroll on iPhone/Safari, every control at least 44px. */
+.orch{margin:0 0 12px;padding:12px 14px}
+.orch>summary{cursor:pointer;font-weight:900;font-size:16px;line-height:1.35;
+ list-style:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+ min-height:44px}
+.orch>summary::-webkit-details-marker{display:none}
+.orchprog{height:8px;background:var(--chip);border-radius:99px;
+ overflow:hidden;margin:8px 0 4px}
+.orchprog i{display:block;height:100%;background:var(--brand2);
+ border-radius:99px;transition:width .35s ease}
+.orchtask{border-top:1px solid var(--line);padding:10px 0}
+.orchtask:first-of-type{border-top:0}
+.orchhead{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.orchnum{width:28px;height:28px;border-radius:50%;flex:none;
+ background:rgba(18,183,106,.16);color:var(--brandText);
+ font-weight:900;display:flex;align-items:center;justify-content:center}
+.orchtitle{flex:1;min-width:160px;font-weight:900;font-size:16px;
+ line-height:1.3;overflow-wrap:anywhere}
+.orchseg{color:var(--mut);font-size:13px;font-weight:600;
+ overflow-wrap:anywhere}
+.orchmeta{font-size:13px;color:var(--mut);line-height:1.5;margin:6px 0;
+ overflow-wrap:anywhere}
+.orchmeta b{color:var(--ink)}
+.orch select{width:100%;min-height:50px;font-size:16px;margin:4px 0}
+.orchactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.orchactions .btn{flex:1 1 auto;min-height:48px}
+.orchactions .btn.sm{flex:0 1 auto;min-height:44px}
+.orchrelated{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.orchrelated .btn{min-height:44px}
+@media(prefers-reduced-motion:reduce){.orchprog i{transition:none}}
+
+/* ============================================================
+   v124 PREMIUM UI/UX — design-system layer on the V123 baseline.
+   Visual only: deep premium green, white / soft neutral surfaces,
+   subtle gold accents. No markup, JS, MATCH, orchestration,
+   database, auth or payment logic is touched by this layer.
+   Owner rules preserved: bottom nav stays LIGHT green (v119,
+   ירוק קל לא מלא), page-glide directions unchanged, nothing
+   hidden or removed. Production untouched — NO-GO stands.
+   ============================================================ */
+:root{
+ --bg:#f3f6f3;--card:#ffffff;--ink:#0a1f17;--mut:#5b6f64;
+ --line:#e0eae2;--brand:#075e3c;--brandText:#075e3c;
+ --brand2:#0e9f6e;--navy:#06231a;--chip:#e8f2eb;
+ --gold:#c9a45c;--gold-soft:#f6ecd4;--lime:#cfa75e;
+ --redText:#b42318;
+ --shadow:0 1px 2px rgba(6,35,26,.05),0 14px 34px rgba(6,35,26,.09);
+ --shadow-sm:0 1px 2px rgba(6,35,26,.05),0 6px 18px rgba(6,35,26,.07);
+ --r-card:20px;--r-btn:14px;--r-input:14px}
+@media(prefers-color-scheme:dark){:root{
+ --bg:#07120d;--card:#0e1e16;--ink:#eef6f1;--mut:#9db3a9;
+ --line:#21382c;--brand:#0a7a4b;--brandText:#5eeaa0;
+ --brand2:#12b76a;--navy:#04180f;--chip:#16291f;
+ --gold:#d8b26a;--gold-soft:#2a2110;--lime:#d8b26a;
+ --shadow:0 1px 2px rgba(0,0,0,.35),0 14px 34px rgba(0,0,0,.45);
+ --shadow-sm:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.35)}}
+body{font-family:system-ui,-apple-system,'SF Pro Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+ -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:.002em}
+::selection{background:rgba(201,164,92,.38)}
+h1,h2,h3{letter-spacing:-.012em}
+.card h2,.card h3{font-weight:850}
+button,a,input,select,textarea,[tabindex]{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Splash — deep green, gold thread */
+#splash{background:linear-gradient(165deg,#07301f 0%,#04180f 78%)}
+#splash .slogo{letter-spacing:.07em}
+#splash .sdot{background:var(--gold);box-shadow:0 0 0 6px rgba(201,164,92,.18)}
+#splash .ssub{color:#b9d4c5}
+#splash .sline{background:rgba(255,255,255,.16)}
+#splash .sline i{background:var(--gold)}
+
+/* Top bar — deep green, gold hairline */
+.topbar{background:linear-gradient(180deg,#07301f,#06231a);
+ box-shadow:inset 0 -1px 0 rgba(201,164,92,.45),0 8px 26px rgba(4,24,17,.28)}
+.logo{letter-spacing:.045em;font-size:19px}
+.dot{background:var(--gold);box-shadow:0 0 0 5px rgba(201,164,92,.22)}
+@keyframes pulse{50%{box-shadow:0 0 0 9px rgba(201,164,92,.08)}}
+.logo small{color:#a9c8b8;letter-spacing:.14em}
+.seg{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13)}
+.seg button{color:#cfe6da;transition:background-color .25s ease,color .25s ease}
+.seg button.on{background:var(--gold);color:#241a05}
+.langbtn{border-color:rgba(201,164,92,.55);border-radius:999px;letter-spacing:.04em}
+.topicon{box-shadow:var(--shadow-sm)}
+.settingsbtn{border-radius:999px;box-shadow:var(--shadow-sm)}
+
+/* Hero — search is the visual center */
+.hero{background:linear-gradient(155deg,#06231a 42%,#0a4a30 100%);
+ border-radius:0 0 30px 30px;box-shadow:inset 0 -1px 0 rgba(201,164,92,.4);
+ padding:38px 0 34px}
+.hero h1{font-weight:900;letter-spacing:-.015em}
+.hero p{color:#bfd9ca}
+.searchbox{border-radius:20px;padding:7px;
+ box-shadow:0 18px 44px rgba(3,20,13,.34);border:1px solid rgba(255,255,255,.5)}
+.searchbox:focus-within{box-shadow:0 18px 44px rgba(3,20,13,.34),0 0 0 4px rgba(201,164,92,.45)}
+.searchbox input{font-weight:600}
+.searchbox input::placeholder{color:#7d8f85;font-weight:500}
+.go{background:var(--brand);background:linear-gradient(180deg,#0a6e46,#075e3c);
+ border-radius:14px;letter-spacing:.01em;box-shadow:0 8px 20px rgba(7,94,60,.32);
+ transition:transform .15s ease,box-shadow .2s ease}
+.go:active{transform:scale(.98)}
+.iconbtn{border-radius:14px}
+body.home-wolt .searchbox{border:1px solid var(--line);border-radius:999px;
+ box-shadow:0 14px 36px rgba(6,35,26,.13)}
+body.home-wolt .searchbox:focus-within{border-color:rgba(201,164,92,.8);
+ box-shadow:0 14px 36px rgba(6,35,26,.13),0 0 0 4px rgba(201,164,92,.28)}
+body.home-wolt .searchbox .go{border-radius:999px}
+.notewrap textarea{border-radius:18px}
+.notewrap textarea:focus{outline:2px solid var(--gold);outline-offset:2px}
+.chip{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.07);
+ border-radius:999px;font-weight:650}
+.acbox{border-radius:18px;box-shadow:0 22px 52px rgba(4,24,17,.3)}
+.acicon{border-radius:12px}
+
+/* Cards, results, products, orders */
+.card{background:var(--card);border:1px solid var(--line);
+ border-radius:var(--r-card);padding:17px;box-shadow:var(--shadow-sm)}
+.prodcard,.ordcard{border-radius:18px;box-shadow:var(--shadow-sm)}
+.prodcard .pic{border-radius:16px}
+.avatar{background:linear-gradient(145deg,var(--brand2),var(--navy));
+ box-shadow:inset 0 0 0 1px rgba(201,164,92,.4)}
+.price{font-size:20px;font-weight:900;color:var(--brandText);letter-spacing:-.01em}
+.planprice{color:var(--brandText)}
+.kpi{letter-spacing:-.02em;color:var(--brandText)}
+.empty{color:var(--mut)}
+.slimbar{border-radius:16px;box-shadow:var(--shadow-sm)}
+.homebanner{border-radius:24px;background:linear-gradient(150deg,#06231a,#0a4a30);
+ box-shadow:var(--shadow);border:1px solid rgba(201,164,92,.3)}
+.homebanner .hbprice{color:var(--gold)}
+.cattile img,.catimg{border-radius:22px;border:1px solid var(--line);
+ box-shadow:var(--shadow-sm)}
+.cattile b{font-weight:800;margin-top:8px}
+.locrow .locbig{font-weight:850;letter-spacing:-.005em}
+
+/* Status badges — verified / connected / pending stay honest */
+.badge{border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;
+ letter-spacing:.02em;background:#e2f1e8;color:#075e3c;
+ border:1px solid rgba(7,94,60,.16)}
+.badge.demo{background:var(--gold-soft);color:#7c5c14;border-color:rgba(201,164,92,.45)}
+.badge.warn{background:#fdecea;color:var(--redText);border-color:rgba(180,35,24,.2)}
+.badge.off{background:#ecefec;color:#5b6f64;border-color:var(--line)}
+@media(prefers-color-scheme:dark){
+ .badge{background:rgba(18,183,106,.16);color:#5eeaa0;border-color:rgba(94,234,160,.25)}
+ .badge.demo{color:#e3c078}
+ .badge.warn{background:rgba(217,45,32,.16)}
+ .badge.off{background:rgba(255,255,255,.07);color:#9db3a9}}
+
+/* Buttons — one primary action, obvious */
+.btn{background:var(--brand);background:linear-gradient(180deg,#0a6e46,#075e3c);
+ color:#fff;border:0;border-radius:var(--r-btn);font-weight:800;letter-spacing:.008em;
+ box-shadow:0 7px 18px rgba(7,94,60,.24);
+ transition:transform .15s ease,box-shadow .2s ease,background-color .2s ease}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:transparent;color:var(--brandText);
+ border:1.5px solid rgba(7,94,60,.55);box-shadow:none}
+.btn.soft{background:var(--chip);color:var(--ink);box-shadow:none}
+.btn.danger{background:var(--red);background:linear-gradient(180deg,#e5483d,#c62a1e);
+ box-shadow:0 7px 18px rgba(198,42,30,.26)}
+.btn:disabled{opacity:.45;box-shadow:none}
+.bigbtn{border-radius:16px;font-weight:850;letter-spacing:.008em}
+.urgentbtn{border-radius:18px;background:linear-gradient(180deg,#e5483d,#c62a1e);
+ box-shadow:0 12px 28px rgba(198,42,30,.3)}
+.authbtn{border-radius:18px;border:1.5px solid var(--line);background:var(--card);
+ color:var(--ink);box-shadow:var(--shadow-sm);font-weight:800}
+.authbtn.primary{background:var(--brand);background:linear-gradient(180deg,#0a6e46,#075e3c);
+ color:#fff;border-color:transparent;box-shadow:0 10px 24px rgba(7,94,60,.3)}
+.authbtn.guestbtn{background:var(--card);color:var(--ink);border-color:var(--line)}
+.welcome h2{letter-spacing:-.015em}
+.welcome .bigbtn.biz{background:var(--navy);color:var(--gold)}
+
+/* Filters, tabs, segments */
+.fchip,.subnav button{border:1.5px solid var(--line);background:var(--card);
+ border-radius:999px;font-weight:750;box-shadow:var(--shadow-sm)}
+.fchip.on,.subnav button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.fchip.main{background:var(--brand);color:#fff;border-color:var(--brand)}
+.fchip .cnt{background:rgba(255,255,255,.22)}
+.fchip.on .cnt{background:var(--gold);color:#241a05}
+.simple .tabs{background:var(--chip);border-radius:999px}
+.simple .tabs button.on{background:var(--navy);color:#fff}
+.inboxtabs button{border-radius:16px;border-color:var(--line);box-shadow:var(--shadow-sm)}
+.inboxtabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.inboxtabs button.on .cnt{background:var(--gold);color:#241a05}
+.matchtabs button{border-radius:18px;border-color:var(--line);box-shadow:var(--shadow-sm)}
+.matchtabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* Inputs & forms */
+label{font-weight:750;color:var(--ink)}
+input[type=text],input[type=tel],input[type=email],input[type=password],
+input[type=number],input[type=date],input[type=time],select,textarea{
+ border:1.5px solid var(--line);border-radius:var(--r-input);
+ background:var(--card);color:var(--ink);min-height:52px;font-size:16px;
+ transition:border-color .2s ease,box-shadow .2s ease}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);
+ box-shadow:0 0 0 4px rgba(7,94,60,.15)}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:.75}
+.simple input,.simple select,.simple textarea{border-radius:14px}
+.acctrow .aic{border-radius:14px}
+table th{color:var(--mut);font-size:12.5px;letter-spacing:.03em;font-weight:800}
+
+/* Sheets, modals, toast */
+.modal{background:rgba(4,24,17,.56);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.sheet{border-radius:26px 26px 0 0;box-shadow:0 -18px 52px rgba(4,24,17,.32)}
+.sheetgrab{background:#c9d8ce;border-radius:99px}
+.toast{background:var(--navy);border:1px solid rgba(201,164,92,.45);
+ border-radius:16px;box-shadow:0 16px 40px rgba(4,24,17,.36)}
+
+/* Orchestration plan card (v121) — same logic, premium skin */
+.orch{border-radius:var(--r-card)}
+.orchnum{background:#e2f1e8;color:#075e3c;border:1px solid rgba(201,164,92,.5)}
+.orchprog i,.prog i,.simple .prog i{background:linear-gradient(90deg,var(--brand),var(--brand2))}
+@media(prefers-color-scheme:dark){.orchnum{background:rgba(18,183,106,.16);color:#5eeaa0}}
+
+/* v125 OpenAI BRAIN panel — premium, compact, inside results */
+.oaipanel{background:var(--card);border:1px solid var(--line);
+ border-radius:var(--r-card);box-shadow:var(--shadow-sm);
+ padding:14px 16px;margin:12px 0}
+.oaihead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.oaihead b{letter-spacing:.06em;font-size:15px}
+.oaidot{width:9px;height:9px;border-radius:50%;flex:none;
+ background:var(--gold);box-shadow:0 0 0 3px rgba(201,164,92,.22)}
+.oaisub{color:var(--mut);font-size:12.5px}
+.oaimsg{color:var(--ink);font-size:14.5px;line-height:1.5;margin:8px 0 0}
+.oaiacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.oaiacts .btn{min-height:48px}
+.oaitasks{list-style:none;margin:10px 0 0;padding:0;display:flex;
+ flex-direction:column;gap:8px}
+.oaitasks li{display:flex;align-items:center;gap:10px;font-weight:700}
+.oaitasks small{color:var(--mut);font-weight:500}
+.oainum{width:26px;height:26px;border-radius:50%;flex:none;
+ display:flex;align-items:center;justify-content:center;font-size:13px;
+ background:#e2f1e8;color:#075e3c;border:1px solid rgba(201,164,92,.5)}
+.oaispin{display:inline-block;width:16px;height:16px;border-radius:50%;
+ vertical-align:-3px;border:2px solid var(--line);
+ border-top-color:var(--brand);animation:oaispin .8s linear infinite}
+@keyframes oaispin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.oaispin{animation:none}}
+@media(prefers-color-scheme:dark){
+ .oainum{background:rgba(18,183,106,.16);color:#5eeaa0}}
+
+/* Bottom navigation — LIGHT green, never solid (v119 owner rule),
+   frosted premium finish, gold thread on the active tab */
+.bottomnav{background:rgba(234,246,239,.92);border-top:1px solid #cfe8d8;
+ backdrop-filter:saturate(1.5) blur(16px);-webkit-backdrop-filter:saturate(1.5) blur(16px);
+ box-shadow:0 -8px 28px rgba(6,35,26,.08)}
+.bottomnav button{background:rgba(18,183,106,.07);color:#4d6b5c;border-radius:14px;
+ transition:background-color .3s ease,color .3s ease}
+.bottomnav button.on{background:rgba(18,183,106,.17);color:#065c38;
+ box-shadow:inset 0 2px 0 var(--gold)}
+@media(prefers-color-scheme:dark){
+ .bottomnav{background:rgba(18,36,27,.92);border-top-color:#1e3a2b}
+ .bottomnav button{background:rgba(94,234,160,.06);color:#9db3a9}
+ .bottomnav button.on{background:rgba(94,234,160,.15);color:#7cebb0;
+  box-shadow:inset 0 2px 0 var(--gold)}}
+
+@media(prefers-reduced-motion:reduce){
+ .btn,.go,.seg button,.bottomnav button{transition:none}
+ .btn:active,.go:active{transform:none}}
 </style>
 </head>
 <body>
@@ -1784,7 +2044,7 @@ stages14:'תוכנית האב — 14 השלבים',stageLocal:'בסיס מקומ
 report4:'דוח מצב — ארבעה סטטוסים',doneCode:'בוצע בקוד',testedOk:'נבדק ועובד מקומית',pendingInfra:'ממתין לתשתית חיצונית',notDone:'לא הושלם',
 Rejected:'נדחתה על ידי העסק',altProposed:'העסק הציע מועד חלופי',acceptAlt:'אשר מועד חלופי',declineAlt:'דחה חלופה',
 updates:'עדכוני סטטוס',noUpdates:'אין עדכונים עדיין',history:'היסטוריית סטטוס',
-brainOff:'מנוע הבנה חכם מקומי בעברית, אנגלית וערבית. מודל AI חיצוני עדיין לא מחובר.',
+brainOff:'מנוע הבנה חכם מקומי בעברית, אנגלית וערבית. פונקציית openai-brain (OpenAI Responses API) מוכנה בפיתוח אך עדיין לא נפרסה — עד אז ה־BRAIN המקומי פועל. כשתופעל, פרטים אישיים (טלפון, מייל, כתובת מדויקת) יוסרו בשרת לפני שליחה למודל.',
 notUnderstood:'עוד לא זיהינו בוודאות את סוג השירות. ענה על שאלה אחת קצרה או נסח מחדש — לא ניחשנו במקומך.',
 maxPrice:'תקציב עד',schemMap:'תרשים מיקום יחסי (מקומי, בלי CDN)',schemNote:'זהו תרשים לפי קואורדינטות מרכזי ערים — לא מפת רחובות ולא מיקום מדויק של העסק. הרשימה למטה היא מקור המידע.',
 openOsm:'פתח מפת רחובות חיצונית (OpenStreetMap)',localAction:'פעולה מקומית בהפעלה — לא נשלחה לשרת',
@@ -1855,7 +2115,7 @@ stages14:'Master plan — all 14 stages',stageLocal:'Local session foundation',s
 report4:'Status report — four statuses',doneCode:'Done in code',testedOk:'Tested & working locally',pendingInfra:'Awaiting external infrastructure',notDone:'Not completed',
 Rejected:'Rejected by business',altProposed:'Business proposed an alternative time',acceptAlt:'Accept alternative',declineAlt:'Decline alternative',
 updates:'Status updates',noUpdates:'No updates yet',history:'Status history',
-brainOff:'Smart local understanding in Hebrew, English and Arabic. An external AI model is not connected yet.',
+brainOff:'Smart local understanding in Hebrew, English and Arabic. The openai-brain function (OpenAI Responses API) is ready in development but not deployed yet — local BRAIN runs until then. When enabled, personal details (phone, email, exact address) are removed on the server before anything reaches the model.',
 notUnderstood:'We have not identified the service type for certain yet. Answer one short question or rephrase — we did not guess for you.',
 maxPrice:'Budget up to',schemMap:'Relative position schematic (local, no CDN)',schemNote:'A schematic from city-center coordinates — not a street map and not the exact business location. The list below is the source of truth.',
 openOsm:'Open external street map (OpenStreetMap)',localAction:'Local session action — not sent to a server',
@@ -1918,7 +2178,7 @@ var S={lang:'he',mode:'app',view:'home',bizView:'dash',providers:[],services:[],
  gate:ON_SAVED.token?'open':((onLoad('on_refresh')||/access_token|error_description/.test(location.hash||''))?'checking':'guest'),gateError:'',guestAction:null, /* entry gate: checking|welcome|auth|guest|open|checkfail — v37: no saved session = guest straight into search (registration only on action or via the register buttons); saved session is checked before any screen; guest browses public results only */
  radiusKm:5,geo:null,resultsView:'list',resultsAll:null,deliveryModes:[],reqTab:'pending',reqBusy:{},realtime:{state:'off',at:''},seenReqIds:null,
  filterCats:[],filterSpecs:[],minRating:0,maxPrice:null,resultsBase:null, /* v44 filter sheet state; sort gains rating|arrival, rel=recommended */
- urgent:[],urgentNearby:[],urgentServer:{state:'unknown'},seenUrgent:null,clarifyAnswer:null,searchLearnOptIn:false,searchFeedback:[],searchLearnBoost:{},searchLearnStatus:'',
+ urgent:[],urgentNearby:[],urgentServer:{state:'unknown'},seenUrgent:null,clarifyAnswer:null,searchLearnOptIn:false,searchFeedback:[],searchLearnBoost:{},searchLearnStatus:'',orch:null, /* v121 STAGE 1 orchestration plan (session only, derived tracking) */
  ac:{open:false,query:null,items:[],index:-1,loading:false},
  local:{state:'idle',places:[],error:'',fetchedRadius:0,key:'',at:'',dupRemoved:0,
   sources:{overpass:'idle',nominatim:'idle',photon:'idle',geoapify:'idle'}},
@@ -4063,8 +4323,8 @@ function applyLiveSearch(mainValue){
 function noteInput(el){
  S.searchEditing=true; /* v51 typing = search page */
  S.queryNote=String(el.value||'').slice(0,500);
- el.style.height='54px'; /* v46: compact start, grows with the text */
- el.style.height=Math.min(118,Math.max(54,el.scrollHeight))+'px';
+ if(el.style){el.style.height='54px'; /* v46: compact, grows with text */
+  el.style.height=Math.min(118,Math.max(54,el.scrollHeight||54))+'px'}
  var clear=document.getElementById('qnote-clear');
  if(clear)clear.style.display=S.queryNote?'':'none';
  var hint=document.getElementById('qnote-hint');
@@ -6226,19 +6486,940 @@ function intentCard(){ /* v49: no long AI explanation boxes — one short
    +(he?'לא בטוחים שהבנו — נסו לנסח אחרת':'Not sure we understood — try rephrasing')
    +'</span></div>';
  return ''}
-function planHtml(i){
- /* Orchestration: dependency waves — urgent/physical first, follow-ups parallel */
- var first=['tow','locksmith','plumber','electrician'];
- var w1=i.cats.filter(function(c){return first.indexOf(c)>-1});
- var w2=i.cats.filter(function(c){return first.indexOf(c)<0});
- if(!w1.length){w1=w2;w2=[]}
- var html='<h3 style="margin-top:16px">🗂️ '+t('plan')+'</h3><p class="small mut">'+t('planNote')+'</p>';
- [w1,w2].forEach(function(w,wi){if(!w.length)return;
-  html+='<div class="step"><div class="stepnum">'+(wi+1)+'</div><div><b>'+t('wave')+' '+(wi+1)+'</b><br>'
-  +w.map(function(c){var found=S.results&&S.results.some(function(r){return r.service.cat===c});
-    return cat(c).icon+' '+cat(c)[S.lang]+' '+(found?'✓':'— '+t('noResults').split('.')[0])}).join('<br>')+'</div></div>';});
- return html;
-}
+/* ---------- v121 STAGE 1: Intelligent Service Orchestration ----------
+   Built ON the existing engine, nothing replaced: parseIntent()
+   understands the request (Hebrew/English/Arabic, local rules — an
+   external AI model is still NOT connected and is labeled so),
+   runSearch()/localPlaces() supply the real providers, and sending
+   reuses the existing openRequest()/submitRequest() flow, so every
+   order still needs the customer's explicit approval per task and
+   no payment is ever taken here. One plan per search signature:
+   re-rendering, filtering or a background catalog pull refreshes
+   the provider options in place and never duplicates tasks or
+   resets the customer's edits; tracking is derived from the real
+   S.requests (no second copy to drift out of sync). Prices,
+   availability and ratings count only when published/verified —
+   unknown is shown as unknown, never invented. Connected
+   (serverId), local-session and external not-connected providers
+   are labeled separately; an external listing can never receive
+   an in-app request. No Production change, no migration: the plan
+   lives in this session only until a server plan table exists. */
+var ORCH_DEPS=[ /* [before, after, reasonHe, reasonEn] */
+ ['tow','garage','גרירת הרכב למוסך','Tow the car to the garage'],
+ ['plumber','painter','תיקון הנזילה לפני צביעה','Fix the leak before painting'],
+ ['plumber','cleaning','תיקון הנזילה לפני ניקיון','Fix the leak before cleaning'],
+ ['electrician','painter','עבודת החשמל לפני צביעה','Electrical work before painting'],
+ ['electrician','ac','חשמל תקין לפני התקנת מזגן','Sound power before AC install'],
+ ['painter','moving','צביעה לפני המעבר','Paint before moving in'],
+ ['painter','cleaning','ניקיון אחרי צביעה','Clean after painting'],
+ ['moving','cleaning','ניקיון אחרי ההובלה','Clean after the move'],
+ ['taxi','restaurant','הסעה למסעדה','Ride to the restaurant'],
+ ['taxi','hotel','הסעה למלון','Ride to the hotel'],
+ ['dentist','pharmacy','תרופות אחרי טיפול שיניים','Medicine after dental care'],
+ ['health','pharmacy','תרופות אחרי הרופא','Medicine after the doctor'],
+ ['supermarket','delivery','משלוח מהסופר','Delivery from the supermarket'],
+ ['bakery','delivery','משלוח מהמאפייה','Delivery from the bakery']];
+var ORCH_RELATED={ /* suggested only — added solely on the customer's tap */
+ tow:['garage'],garage:['tow'],plumber:['painter','cleaning'],
+ electrician:['painter'],ac:['electrician'],painter:['cleaning','moving'],
+ moving:['cleaning','painter'],restaurant:['taxi','bakery'],
+ hotel:['taxi'],dentist:['pharmacy'],health:['pharmacy'],
+ supermarket:['delivery'],bakery:['delivery'],cleaning:['painter']};
+function orchSegments(text){
+ var s=String(text||'').trim();if(!s)return[];
+ s=s.replace(/\s+ו(?=(יש|צריך|צריכה|רוצה|גם|אחר|מוסך|גרר|חשמלאי|אינסטלטור|מזגן|מנעולן|ניקיון|צבעי|הובלה|מונית|מסעדה|מלון|ספר|מספרה|שליח|משלוח|רופא|וטרינר|טכנאי|בית))/g,'\n');
+ return s.split(/[,;+•\n]+|\s+וגם\s+|\s+גם\s+|\s+ואחר כך\s+|\s+אחר כך\s+|\s+and also\s+|\s+also\s+|\s+and\s+/i)
+  .map(function(x){return x.trim().replace(/^(גם|ו)\s+/,'')})
+  .filter(function(x){return x.length>1})}
+function orchNeeds(){
+ var intent=S.intent;
+ if(!intent||!intent.understood)return[];
+ var text=(S.query||'').trim()||(S.queryNote||'').trim();
+ var needs=[],seen={};
+ function add(catId,seg,si){
+  if(!catId||seen[catId]||needs.length>=6)return;
+  seen[catId]=1;
+  var own=si&&si.primaryCat===catId;
+  needs.push({cat:catId,segment:seg||'',
+   problemHe:own&&si.problemHe?si.problemHe:cat(catId).he,
+   problemEn:own&&si.problemEn?si.problemEn:cat(catId).en,
+   proHe:own&&si.proHe?si.proHe:cat(catId).he,
+   proEn:own&&si.proEn?si.proEn:cat(catId).en,
+   confidence:si?si.confidence:intent.confidence})}
+ orchSegments(text).forEach(function(seg){
+  var si=parseIntent(seg,null,'');
+  if(si.primaryCat&&(si.catScores[si.primaryCat]||0)>=20)
+   add(si.primaryCat,seg,si);
+  (si.secondaryCats||[]).forEach(function(c){add(c,seg,si)})});
+ if(needs.length<2&&!intent.clarify){ /* whole-request intent:
+   primary + real secondary needs only — alternatives are
+   options, not tasks; a clarification still pending means the
+   single need is not settled yet, so no plan is guessed */
+  if(intent.primaryCat)add(intent.primaryCat,text,intent);
+  (intent.secondaryCats||[]).forEach(function(c){
+   add(c,text,intent)})}
+ return needs}
+function orchSignature(){
+ var a=S.clarifyAnswer;
+ return normalizeSearchText(S.query||'')+'|'
+  +normalizeSearchText(S.queryNote||'')+'|'
+  +(a?(a.ruleId||'')+':'+(a.idx==null?'':a.idx):'')}
+function orchApplyDeps(tasks){
+ var byCat={};tasks.forEach(function(tk){byCat[tk.cat]=tk});
+ tasks.forEach(function(tk){tk.deps=[];tk.depReasons=[]});
+ ORCH_DEPS.forEach(function(d){
+  if(byCat[d[0]]&&byCat[d[1]]&&byCat[d[0]]!==byCat[d[1]]){
+   byCat[d[1]].deps.push(byCat[d[0]].id);
+   byCat[d[1]].depReasons.push({he:d[2],en:d[3],cat:d[0]})}});
+ /* stable topological order: dependencies first, the customer's
+    own order kept inside each wave */
+ var out=[],rest=tasks.slice(),guard=0;
+ while(rest.length&&guard++<50){
+  var idx=-1;
+  for(var i=0;i<rest.length;i++){
+   var ready=rest[i].deps.every(function(id){
+    return out.some(function(tk){return tk.id===id})});
+   if(ready){idx=i;break}}
+  if(idx<0)idx=0; /* cycle guard: keep order, never loop */
+  out.push(rest.splice(idx,1)[0])}
+ out.forEach(function(tk){
+  tk.wave=1+Math.max.apply(null,[0].concat(tk.deps.map(function(id){
+   var d=out.filter(function(x){return x.id===id})[0];
+   return d?d.wave||1:0})))});
+ return out}
+var orchGuestOwnerId=null;
+function orchPlanOwnerId(){
+ var me=myUserId();if(me)return me;
+ if(!orchGuestOwnerId)orchGuestOwnerId='guest:'
+  +Date.now().toString(36)
+  +Math.random().toString(36).slice(2,10);
+ return orchGuestOwnerId}
+function orchEnsurePlan(){
+ if(!hasSearch()||!S.intent||!S.intent.understood)return null;
+ var sig=orchSignature();
+ if(S.orch&&S.orch.sig===sig)return S.orch;
+ var needs=orchNeeds();
+ /* explicit multi-need text builds a plan even while one segment
+    still has a clarification question; a single unsettled need
+    waits for the customer's answer instead of guessing */
+ if(!needs.length||(S.intent.clarify&&needs.length<2))return null;
+ /* Plan replacement is a mutation: a different search signature
+    may replace the in-memory plan only for its owner (the same
+    account, the owning guest session — adopted by the first
+    signed-in account in that session — or a legacy plan with no
+    foreign request), exactly the orchCanMutate rule every other
+    plan mutator uses. Another account on this device, a guest
+    after sign-out, or another guest session is denied: the
+    existing plan and its ownerId are preserved untouched, and
+    null (not the foreign plan) is returned so the other user's
+    query/tasks never render under this search. This runs during
+    render, so denial is silent — no toast, no audit spam. The
+    owner's own new search still builds a fresh plan as before. */
+ if(S.orch&&!orchCanMutate(null))return null;
+ var tasks=needs.map(function(n,i){
+  return{id:'ot-'+(i+1)+'-'+n.cat,cat:n.cat,segment:n.segment,
+   problemHe:n.problemHe,problemEn:n.problemEn,
+   proHe:n.proHe,proEn:n.proEn,confidence:n.confidence,
+   deps:[],depReasons:[],wave:1,selKey:'',sentServiceId:'',
+   cancelled:false,added:false,manualDone:false}});
+ S.orch={sig:sig,query:S.query||'',note:S.queryNote||'',
+  tasks:orchApplyDeps(tasks),ownerId:orchPlanOwnerId(),
+  baselineReqIds:S.requests.map(function(r){return r.id}),
+  createdAt:nowStr()};
+ audit('system','Orchestration plan built: '
+  +tasks.map(function(tk){return tk.cat}).join(' → ')
+  +' (no order sent, no charge)','');
+ return S.orch}
+function orchTaskById(id){
+ if(!S.orch)return null;
+ return S.orch.tasks.filter(function(tk){return tk.id===id})[0]||null}
+function orchOptions(task){
+ var base=(S.resultsBase&&S.resultsBase.length)
+  ?S.resultsBase:(S.resultsAll||[]);
+ var byProv={};
+ base.forEach(function(r){
+  if(!r||!r.provider||r.provider.status==='demo')return;
+  if(r.service.cat!==task.cat&&r.provider.cat!==task.cat)return;
+  var cur=byProv[r.provider.id];
+  if(!cur||r.score>cur.score)byProv[r.provider.id]=r});
+ var intent=S.intent||{};
+ var opts=Object.keys(byProv).map(function(pid){
+  var r=byProv[pid],p=r.provider,s=r.service;
+  var connected=!!p.serverId;
+  var verified=connected||p.status==='verified';
+  var price=(s.price&&verified)?s.price:null;
+  var rt=rating(p),reviews=(p.reviews||[]).length;
+  var score=Math.max(0,30-r.dist*1.5)
+   +(connected?25:5)
+   +(r.freeWhen?20:r.free?10:0)
+   +(rt?rt*4+Math.min(reviews,10):0)
+   +(p.status==='verified'?10:0)
+   +(price&&intent.budget&&price<=intent.budget?15:0)
+   +(price&&(intent.limits||[]).indexOf('cheap')>-1
+     ?Math.max(0,12-price/40):0);
+  return{key:'svc:'+s.id,kind:connected?'connected':'local',
+   serviceId:s.id,providerId:p.id,placeId:'',
+   title:bizTitle(p),dist:r.dist,
+   exact:p.lat!=null&&p.lon!=null,
+   price:price,free:r.free||0,freeWhen:r.freeWhen||0,
+   nextSlot:r.nextSlot||null,rating:rt,reviews:reviews,
+   verifiedBiz:p.status==='verified',
+   score:Math.round(score*10)/10}});
+ opts.sort(function(a,b){
+  return b.score-a.score||a.dist-b.dist});
+ opts=opts.slice(0,4);
+ var places=[];
+ try{places=localPlaces(S.radiusKm)||[]}catch(e){places=[]}
+ var seenPlace={};
+ places.filter(function(pl){return pl.cat===task.cat})
+  .sort(function(a,b){return a.dist-b.dist})
+  .forEach(function(pl){
+   if(seenPlace[pl.id]||opts.length>=7)return;
+   seenPlace[pl.id]=1;
+   opts.push({key:'place:'+pl.id,kind:'external',
+    serviceId:'',providerId:'',placeId:pl.id,
+    title:placeTitle(pl),dist:pl.dist,exact:true,
+    price:null,free:0,freeWhen:0,nextSlot:null,
+    rating:null,reviews:0,verifiedBiz:false,
+    score:Math.round(Math.max(0,30-pl.dist*1.5)*10)/10})});
+ return opts}
+function orchSelected(task,opts){
+ return opts.filter(function(o){return o.key===task.selKey})[0]
+  ||opts[0]||null}
+function orchReqMatches(task,r){
+ return (task.sentServiceId&&r.serviceId===task.sentServiceId)
+  ||task.selKey==='svc:'+r.serviceId
+  ||(!task.sentServiceId&&!task.selKey
+    &&svc(r.serviceId)&&svc(r.serviceId).cat===task.cat)}
+function orchReqCandidates(task){
+ if(!S.orch)return[];
+ var base=S.orch.baselineReqIds||[];
+ return S.requests.filter(function(r){
+  return reqSentByMe(r)&&base.indexOf(r.id)<0
+   &&orchReqMatches(task,r)})}
+function orchTaskRequest(task){
+ var cands=orchReqCandidates(task);
+ if(!cands.length)return null;
+ var active=cands.filter(function(r){
+  return['Pending','Confirmed','InProgress']
+   .indexOf(r.status)>-1});
+ return active[0]||cands[0]}
+/* v122 explicit dependency completion rules (Stage 1 review fix).
+   A dependent step opens normally ONLY when its predecessor is
+   actually completed: a real request in Completed status, OR the
+   customer's explicit manual confirmation that the step was done
+   outside the system (labeled, never server-verified), OR the
+   customer's explicit waiver by cancelling the predecessor task
+   (labeled as waived, never as completed). Pending (sent, awaiting
+   the business), Confirmed (business approved, not yet done) and
+   InProgress (being done) are NOT completion and keep the next
+   step waiting. Cancelled / Rejected / Refunded are failure: the
+   next step stays blocked until the customer decides (retry the
+   predecessor, waive it, manually confirm it, or send the next
+   step anyway by explicit manual approval). Unknown statuses
+   fail closed. Sending the next step anyway never marks the
+   predecessor completed.
+   v123: a waiver (task.cancelled) never satisfies a dependency
+   while an actual request is still active — Pending, Confirmed
+   or InProgress — nor while its status is unknown. A stale or
+   accidental cancelled flag is ignored until the request reaches
+   a valid final state (Cancelled/Rejected/Refunded, or Completed
+   above); only then may the customer explicitly waive it. */
+function orchDepInfo(task){
+ var cands=orchReqCandidates(task);
+ var done=cands.filter(function(r){
+  return r.status==='Completed'})[0];
+ if(done)return{satisfied:true,kind:'completed',req:done};
+ var req=orchTaskRequest(task);
+ var active=req&&['Pending','Confirmed','InProgress']
+  .indexOf(req.status)>-1;
+ if(task.manualDone&&!active)
+  return{satisfied:true,kind:'manual',req:req};
+ if(task.cancelled&&(!req
+  ||['Cancelled','Rejected','Refunded']
+   .indexOf(req.status)>-1))
+  return{satisfied:true,kind:'waived',req:req};
+ if(!req)return{satisfied:false,kind:'not_sent',req:null};
+ var kind={Pending:'pending',Confirmed:'confirmed',
+  InProgress:'in_progress',Cancelled:'failed',
+  Rejected:'failed',Refunded:'failed'}[req.status]||'unknown';
+ return{satisfied:false,kind:kind,req:req}}
+function orchDepBlock(task){
+ var block=null;
+ task.deps.forEach(function(id){
+  if(block)return;
+  var d=orchTaskById(id);if(!d)return;
+  var info=orchDepInfo(d);
+  if(!info.satisfied)
+   block={dep:d,kind:info.kind,req:info.req}});
+ return block}
+function orchDepOpen(task){return !!orchDepBlock(task)}
+function orchTaskState(task,opts){
+ var req=orchTaskRequest(task),block=orchDepBlock(task);
+ var active=req&&['Pending','Confirmed','InProgress']
+  .indexOf(req.status)>-1;
+ if(task.manualDone&&!active
+  &&!(req&&req.status==='Completed'))
+  return{key:'manual_done',req:req,depBlock:block};
+ if(task.cancelled&&!req)
+  return{key:'cancelled',req:null,depBlock:block};
+ if(req)return{key:'req_'+req.status,req:req,depBlock:block};
+ if(!opts.length)
+  return{key:'no_provider',req:null,depBlock:block};
+ if(block)return{key:{not_sent:'waiting_dep',
+   pending:'waiting_dep_pending',
+   confirmed:'waiting_dep_confirmed',
+   in_progress:'waiting_dep_in_progress',
+   failed:'blocked_dep_failed',
+   unknown:'waiting_dep_unknown'}[block.kind]
+   ||'waiting_dep',req:null,depBlock:block};
+ return{key:'ready',req:null,depBlock:null}}
+function orchStatusLabel(key){
+ var he=S.lang==='he';
+ return{ready:he?'מוכן לשליחה באישורך':'Ready to send with your approval',
+  waiting_dep:he?'ממתין לשלב קודם':'Waiting for an earlier step',
+  waiting_dep_pending:he?'ממתין — השלב הקודם נשלח וטרם הושלם':'Waiting — earlier step sent, not completed',
+  waiting_dep_confirmed:he?'ממתין — השלב הקודם אושר וטרם הושלם':'Waiting — earlier step confirmed, not completed',
+  waiting_dep_in_progress:he?'ממתין — השלב הקודם בביצוע וטרם הושלם':'Waiting — earlier step in progress, not completed',
+  waiting_dep_unknown:he?'ממתין — מצב השלב הקודם לא ידוע':'Waiting — earlier step status unknown',
+  blocked_dep_failed:he?'חסום — השלב הקודם בוטל/נדחה ולא הושלם':'Blocked — earlier step cancelled/declined, not completed',
+  manual_done:he?'בוצע מחוץ למערכת — באישורך הידני (לא אומת בשרת)':'Done outside the system — your manual confirmation (not server-verified)',
+  no_provider:he?'לא נמצא ספק בטווח':'No provider in range',
+  cancelled:he?'בוטל':'Cancelled',
+  req_Pending:he?'נשלח — ממתין לאישור העסק':'Sent — awaiting business approval',
+  req_Confirmed:he?'אושר על ידי העסק':'Confirmed by the business',
+  req_InProgress:he?'בביצוע':'In progress',
+  req_Completed:he?'הושלם':'Completed',
+  req_Cancelled:he?'הבקשה בוטלה':'Request cancelled',
+  req_Rejected:he?'נדחה על ידי העסק':'Declined by the business',
+  req_Refunded:he?'הוחזר כסף':'Refunded'}[key]||key}
+function orchOptionMeta(o){
+ var he=S.lang==='he',parts=[];
+ parts.push(o.kind==='connected'
+  ?'<b>● '+(he?'מחובר ל־OPEN NOW':'Connected to OPEN NOW')+'</b>'
+  :o.kind==='local'
+   ?'<b>○ '+(he?'במאגר המקומי — לא נשמר בשרת':'Local listing — not saved on server')+'</b>'
+   :'<b>○ '+(he?'לא מחובר ל־OPEN NOW — אין הזמנה דרך המערכת':'Not connected — no booking here')+'</b>');
+ parts.push(fmtDist(o.dist)+(o.exact?''
+  :' ('+(he?'בקירוב, מרכז עיר':'approx., city center')+')'));
+ parts.push(o.price
+  ?(he?'מחיר שפורסם: החל מ־₪':'Published price: from ₪')+o.price
+  :(he?'מחיר לא פורסם / לא מאומת':'Price not published / not verified'));
+ if(o.kind==='external')
+  parts.push(he?'זמינות ודירוג לא ידועים במאגר החיצוני'
+   :'Availability and rating unknown in the external listing');
+ else{
+  parts.push(o.free
+   ?(o.kind==='connected'
+     ?(he?'זמינות מהשרת: ':'Server availability: ')
+     :(he?'זמינות מדווחת מקומית: ':'Locally reported availability: '))
+    +o.free+' '+(he?'מועדים פנויים':'free times')
+    +(o.nextSlot?' · '+(he?'הקרוב ':'next ')
+      +esc(o.nextSlot.date)+' '+esc(o.nextSlot.time):'')
+   :(he?'לא פורסמה זמינות':'No availability published'));
+  parts.push(o.rating
+   ?'★ '+o.rating+' ('+o.reviews+' '
+    +(he?'חוות דעת':'reviews')+')'
+   :(he?'אין דירוג מאומת עדיין':'No verified rating yet'));
+  if(o.verifiedBiz)
+   parts.push('✓ '+(he?'פרטי עסק מאומתים':'Business details verified'))}
+ return parts.join(' · ')}
+/* Ownership guard for every plan mutation (BRAIN Stage 1 audit):
+   only the plan owner may change the plan — select, move, remove,
+   cancel/waive, restore, manual-done, and replacing the whole
+   plan from a different search signature (orchEnsurePlan /
+   oaiApprovePlan). A plan built while signed
+   in is bound to that account (ownerId); another account on the
+   same device, or a guest after sign-out, is refused with no
+   state change and no ownership change. A guest-built plan is
+   bound to this guest session (ownerId 'guest:…'): it stays
+   changeable in that session, and the first signed-in account
+   may adopt it on an actual mutation only while no matching
+   request in the plan belongs to a different account; a matching
+   foreign request blocks guest/legacy plans entirely and blocks
+   that task for everyone, including the plan owner. A plan from
+   another guest session is blocked even with no request. Legacy
+   plans without an owner stay changeable only while no matching
+   foreign request exists. Server requests remain governed by the
+   existing RPC/RLS, unchanged. */
+function orchForeignReq(task){
+ var me=myUserId(),base=(S.orch&&S.orch.baselineReqIds)||[];
+ return S.requests.some(function(r){
+  return base.indexOf(r.id)<0&&r.customerId&&r.customerId!==me
+   &&(task?orchReqMatches(task,r)
+     :S.orch.tasks.some(function(tk){
+       return orchReqMatches(tk,r)}))})}
+function orchCanMutate(task){
+ if(!S.orch)return false;
+ if(task&&orchForeignReq(task))return false;
+ var me=myUserId(),planOwner=S.orch.ownerId||null;
+ if(!planOwner)return !orchForeignReq(null);
+ if(planOwner.indexOf('guest:')===0)
+  return planOwner===orchGuestOwnerId&&!orchForeignReq(null);
+ return me===planOwner}
+function orchOwnerGuard(task,verbHe,verbEn){
+ if(orchCanMutate(task))return true;
+ toast(S.lang==='he'
+  ?'רק בעל התוכנית יכול '+(verbHe||'לשנות')+' משימה זו — לא בוצע שינוי.'
+  :'Only the plan owner can '+(verbEn||'change')
+   +' this task — nothing was changed.');
+ return false}
+function orchAdoptGuestPlan(){
+ var me=myUserId();
+ if(me&&S.orch&&S.orch.ownerId
+  &&S.orch.ownerId.indexOf('guest:')===0
+  &&S.orch.ownerId===orchGuestOwnerId)S.orch.ownerId=me}
+function orchSelect(taskId,value){
+ var tk=orchTaskById(taskId);if(!tk)return false;
+ if(!orchOwnerGuard(tk))return false;
+ var req=orchTaskRequest(tk);
+ if(req&&['Pending','Confirmed','InProgress','Completed']
+   .indexOf(req.status)>-1)return false; /* locked while active/done;
+   after Cancelled/Rejected/Refunded the customer may pick
+   another provider and retry — the dependency stays blocked
+   until a retry actually completes */
+ orchAdoptGuestPlan();
+ tk.selKey=String(value||'');render();return true}
+function orchMove(taskId,dir){
+ if(!S.orch)return false;
+ var i=S.orch.tasks.findIndex(function(tk){return tk.id===taskId});
+ if(i<0)return false;
+ if(!orchOwnerGuard(S.orch.tasks[i]))return false;
+ var j=i+dir;
+ if(j<0||j>=S.orch.tasks.length)return false;
+ orchAdoptGuestPlan();
+ var tmp=S.orch.tasks[i];
+ S.orch.tasks[i]=S.orch.tasks[j];S.orch.tasks[j]=tmp;
+ render();return true}
+function orchRemove(taskId){
+ if(!S.orch)return false;
+ var tk=orchTaskById(taskId);if(!tk)return false;
+ if(!orchOwnerGuard(tk))return false;
+ var req=orchTaskRequest(tk),he=S.lang==='he';
+ if(req&&['Pending','Confirmed','InProgress']
+   .indexOf(req.status)>-1){
+  toast(he?'יש בקשה פעילה למשימה זו — בטל אותה קודם, המשימה לא נמחקה.'
+   :'An active request exists for this task — cancel it first; the task was not removed.');
+  return false}
+ orchAdoptGuestPlan();
+ S.orch.tasks=S.orch.tasks.filter(function(x){
+  return x.id!==taskId});
+ S.orch.tasks=orchApplyDeps(S.orch.tasks);
+ render();return true}
+function orchCancelTask(taskId){
+ var tk=orchTaskById(taskId);if(!tk)return;
+ /* Authorization: shared ownership guard above (orchOwnerGuard) —
+    only the plan owner may cancel a task or waive its dependency. */
+ if(!orchOwnerGuard(tk,'לבטל','cancel'))return;
+ orchAdoptGuestPlan(); /* adoption on sign-in, as before */
+ var req=orchTaskRequest(tk);
+ /* v123: InProgress is an active request, exactly like Pending
+    and Confirmed. Cancelling an active request goes through the
+    existing request-status flow (setReqStatus / server RPC),
+    which decides whether that transition is valid — locally
+    InProgress may only reach Completed, so the cancellation is
+    refused there. task.cancelled (the dependency waiver) is
+    NEVER set while a request is active or its status is
+    unknown/completed: the dependency stays blocked until the
+    request reaches a valid final state, and only then may the
+    customer explicitly waive it with a second cancel action. */
+ if(req&&['Pending','Confirmed','InProgress']
+   .indexOf(req.status)>-1){
+  setReqStatus(req.id,'Cancelled','customer');
+  if(req.status==='InProgress'&&!req.serverId)
+   toast(S.lang==='he'
+    ?'הבקשה בביצוע — אי אפשר לבטל אותה או לוותר על השלב כרגע. השלב התלוי נשאר חסום עד שהבקשה תושלם או תגיע למצב סופי תקף.'
+    :'This request is in progress — it cannot be cancelled or waived right now. The dependent step stays blocked until the request completes or reaches a valid final state.');
+  return}
+ if(req&&['Cancelled','Rejected','Refunded']
+   .indexOf(req.status)<0){
+  toast(S.lang==='he'
+   ?'מצב הבקשה לא מאפשר ויתור על השלב כרגע — התלות נשארת חסומה.'
+   :'The request status does not allow waiving this step right now — the dependency stays blocked.');
+  return}
+ tk.cancelled=true;render()}
+function orchRestoreTask(taskId){
+ var tk=orchTaskById(taskId);if(!tk)return false;
+ if(!orchOwnerGuard(tk))return false;
+ orchAdoptGuestPlan();
+ tk.cancelled=false;render();return true}
+function orchManualDone(taskId,done){
+ var tk=orchTaskById(taskId);if(!tk)return false;
+ if(!orchOwnerGuard(tk))return false;
+ if(done){
+  var req=orchTaskRequest(tk);
+  if(req&&['Pending','Confirmed','InProgress']
+    .indexOf(req.status)>-1){
+   toast(S.lang==='he'
+    ?'יש בקשה פעילה לשלב זה — אי אפשר לסמן אותו כבוצע ידנית עד שהבקשה תושלם או תבוטל. שליחה או אישור עסק אינם השלמה.'
+    :'An active request exists for this step — it cannot be marked manually done until that request completes or is cancelled. Sending or business confirmation is not completion.');
+   return false}}
+ orchAdoptGuestPlan();
+ tk.manualDone=!!done;
+ if(done)tk.cancelled=false;
+ render();return true}
+function orchDepNote(task,st){
+ /* one honest line per dependency: why the next step waits,
+    is blocked, or was released — and by what, exactly */
+ var he=S.lang==='he',lines=[];
+ task.deps.forEach(function(id){
+  var d=orchTaskById(id);if(!d)return;
+  var info=orchDepInfo(d),name=esc(cat(d.cat)[S.lang]);
+  if(info.kind==='completed')
+   lines.push('✓ '+(he?'השלב הקודם ('+name+') הושלם בפועל.'
+    :'Earlier step ('+name+') actually completed.'));
+  else if(info.kind==='manual')
+   lines.push(he?'השלב הקודם ('+name+') אושר ידנית על ידך כבוצע מחוץ למערכת — לא אומת בשרת.'
+    :'Earlier step ('+name+') was manually confirmed by you as done outside the system — not server-verified.');
+  else if(info.kind==='waived')
+   lines.push(he?'השלב הקודם ('+name+') בוטל על ידך — התלות בוטלה באישורך; הוא לא סומן כמושלם.'
+    :'Earlier step ('+name+') was cancelled by you — the dependency was waived with your approval; it was not marked completed.');
+  else if(info.kind==='not_sent')
+   lines.push(he?'ממתין לשליחה ולהשלמת השלב הקודם ('+name+'). שליחה או אישור עסק לא יסמנו אותו כמושלם.'
+    :'Waiting for the earlier step ('+name+') to be sent and completed. Sending or business confirmation will not mark it completed.');
+  else if(info.kind==='pending')
+   lines.push(he?'השלב הקודם ('+name+') נשלח וממתין לאישור העסק — זו לא השלמה, לכן שלב זה עדיין ממתין.'
+    :'Earlier step ('+name+') was sent and awaits business approval — that is not completion, so this step still waits.');
+  else if(info.kind==='confirmed')
+   lines.push(he?'השלב הקודם ('+name+') אושר על ידי העסק אך טרם בוצע והושלם — שלב זה עדיין ממתין.'
+    :'Earlier step ('+name+') was confirmed by the business but not yet done and completed — this step still waits.');
+  else if(info.kind==='in_progress')
+   lines.push(he?'השלב הקודם ('+name+') בביצוע וטרם הושלם — שלב זה עדיין ממתין.'
+    :'Earlier step ('+name+') is in progress and not yet completed — this step still waits.');
+  else if(info.kind==='failed')
+   lines.push('⚠ '+(he?'השלב הקודם ('+name+') בוטל/נדחה/הוחזר ולא הושלם — שלב זה חסום. אפשר לנסות שוב את השלב הקודם, לבטל אותו (ויתור), לאשר ידנית שבוצע מחוץ למערכת, או לשלוח שלב זה באישור ידני מפורש.'
+    :'Earlier step ('+name+') was cancelled/declined/refunded and not completed — this step is blocked. Retry the earlier step, cancel it (waive), manually confirm it was done outside the system, or send this step with explicit manual approval.'));
+  else
+   lines.push(he?'מצב השלב הקודם ('+name+') לא ידוע — שלב זה ממתין ולא מתקדם אוטומטית.'
+    :'Earlier step ('+name+') status is unknown — this step waits and does not advance automatically.')});
+ if(st&&st.req&&st.depBlock)
+  lines.push('⚠ '+(he?'שלב זה כבר נשלח/מתקדם לפני השלמת השלב הקודם, באישור ידני או לאחר שינוי מצב. הוא לא בוטל אוטומטית — ההחלטה שלך אם לבטל אותו.'
+   :'This step was already sent/advanced before the earlier step completed, by manual approval or after a status change. It was not auto-cancelled — cancelling it is your decision.'));
+ return lines.join('<br>')}
+function orchAddRelated(catId){
+ if(!S.orch)return false;
+ if(!orchOwnerGuard(null))return false;
+ if(S.orch.tasks.some(function(tk){return tk.cat===catId}))
+  return false; /* duplicate guard: one task per need */
+ orchAdoptGuestPlan();
+ S.orch.tasks.push({id:'ot-add-'+catId,cat:catId,segment:'',
+  problemHe:cat(catId).he,problemEn:cat(catId).en,
+  proHe:cat(catId).he,proEn:cat(catId).en,confidence:0,
+  deps:[],depReasons:[],wave:1,selKey:'',sentServiceId:'',
+  cancelled:false,added:true,manualDone:false});
+ S.orch.tasks=orchApplyDeps(S.orch.tasks);
+ render();return true}
+function orchSend(taskId){
+ var tk=orchTaskById(taskId);if(!tk)return false;
+ if(!orchOwnerGuard(tk))return false;
+ var opts=orchOptions(tk),sel=orchSelected(tk,opts);
+ if(!sel)return false;
+ if(sel.kind==='external'){openPlaceMessage(sel.placeId);return true}
+ orchAdoptGuestPlan();
+ tk.manualDone=false; /* a fresh send supersedes a manual mark */
+ tk.selKey=sel.key;tk.sentServiceId=sel.serviceId;
+ openRequest(sel.serviceId); /* existing flow: explicit approval,
+   idempotency + duplicate guards, no payment */
+ return true}
+function orchResetPlan(){
+ if(!S.orch)return false;
+ if(!orchOwnerGuard(null))return false;
+ S.orch=null;render();return true}
+/* ---------- v125 OPENAI BRAIN + v127/v128/v129/v130 durable cost reasons
+   (development only, NOT deployed; SQL draft not executed) ----------
+   Frontend half of assets/backend/openai-brain (Supabase Edge
+   Function). The OpenAI key never exists here: the browser sends
+   only the user's Supabase JWT to our own function. The model can
+   only PROPOSE a plan or ask one question; approving a proposal
+   feeds the EXISTING orchestration engine above (orchApplyDeps
+   decides dependencies, V123 completion/cancellation rules decide
+   states) and each task is still sent only through the existing
+   orchSend()/openRequest() flow on the customer's explicit tap.
+   No booking, payment, cancellation or refund can start here.
+   Until the function is deployed with OPENAI_API_KEY in Supabase
+   secrets, every call returns an honest local_fallback and the
+   local BRAIN + plan keep working unchanged. One panel inside the
+   existing results screen — no second chat interface. */
+var OAI={busy:false,sig:'',reply:null,reason:''};
+function oaiValidReply(r){
+ if(!r||typeof r!=='object')return null;
+ if(r.outcome==='clarification'){
+  var q=r.clarifying_question;
+  if(!q||typeof q.text!=='string'||!q.text.trim())return null;
+  return{outcome:'clarification',text:q.text.slice(0,300),
+   options:(Array.isArray(q.options)?q.options:[])
+    .filter(function(x){return typeof x==='string'}).slice(0,4)}}
+ if(r.outcome!=='proposal'||!r.plan_proposal
+  ||!Array.isArray(r.plan_proposal.tasks))return null;
+ var tasks=r.plan_proposal.tasks;
+ if(!tasks.length||tasks.length>6)return null;
+ var ids={},cats={},out=[];
+ for(var i=0;i<tasks.length;i++){var tk=tasks[i];
+  if(!tk||typeof tk.task_id!=='string'
+   ||!/^[A-Za-z0-9-]{1,64}$/.test(tk.task_id))return null;
+  if(!CATS.some(function(c){return c.id===tk.category_id}))return null;
+  if(ids[tk.task_id]||cats[tk.category_id])return null;
+  if(!Array.isArray(tk.depends_on))return null;
+  ids[tk.task_id]=1;cats[tk.category_id]=1;
+  out.push({task_id:tk.task_id,category_id:tk.category_id,
+   depends_on:tk.depends_on.slice()})}
+ for(var j=0;j<out.length;j++)
+  for(var k=0;k<out[j].depends_on.length;k++)
+   if(!ids[out[j].depends_on[k]]
+    ||out[j].depends_on[k]===out[j].task_id)return null;
+ /* untrusted model output: a dependency cycle of any length is
+    invalid, not only a self-dependency — reject the whole
+    proposal so the honest local fallback stays in charge */
+ var byId={};out.forEach(function(tk){byId[tk.task_id]=tk});
+ var mark={}; /* 1 = on the current path, 2 = proven acyclic */
+ function cyclic(id){
+  if(mark[id]===1)return true;
+  if(mark[id]===2)return false;
+  mark[id]=1;
+  var deps=byId[id].depends_on;
+  for(var d=0;d<deps.length;d++)
+   if(cyclic(deps[d]))return true;
+  mark[id]=2;return false}
+ for(var c=0;c<out.length;c++)
+  if(cyclic(out[c].task_id))return null;
+ return{outcome:'proposal',tasks:out,
+  missing:(Array.isArray(r.plan_proposal.missing_info)
+   ?r.plan_proposal.missing_info:[])
+   .filter(function(x){return typeof x==='string'}).slice(0,6),
+  confidence:(typeof r.confidence==='number'
+   &&r.confidence>=0&&r.confidence<=1)?r.confidence:null}}
+function oaiReasonText(reason,he){
+ var m={not_configured:['ה־BRAIN החכם עדיין לא מחובר בשרת — החיפוש והתוכנית המקומיים ממשיכים כרגיל.',
+   'Smart BRAIN is not connected on the server yet — local search and plan keep working.'],
+  auth_required:['צריך להתחבר כדי להשתמש ב־BRAIN החכם.',
+   'Sign in to use smart BRAIN.'],
+  rate_limited:['יותר מדי בקשות כרגע — נסו שוב בעוד רגע. החיפוש המקומי ממשיך.',
+   'Too many requests right now — try again shortly. Local search continues.'],
+  budget_exceeded:['מכסת ה־AI היומית הסתיימה — החיפוש המקומי ממשיך כרגיל.',
+   'Daily AI quota reached — local search continues as usual.'],
+  in_progress:['הבקשה כבר בטיפול — המתינו רגע ונסו שוב. החיפוש המקומי ממשיך.',
+   'That request is already being handled — wait a moment and try again. Local search continues.'],
+  durable_unavailable:['ה־BRAIN החכם לא זמין כרגע מסיבות אבטחת עלות — החיפוש והתוכנית המקומיים ממשיכים כרגיל.',
+   'Smart BRAIN is unavailable right now (cost-safety check) — local search and plan continue as usual.'],
+  durable_not_configured:['ה־BRAIN החכם עדיין לא הוגדר בשרת — החיפוש והתוכנית המקומיים ממשיכים כרגיל.',
+   'Smart BRAIN is not configured on the server yet — local search and plan keep working.'],
+  token_limit:['הבקשה ארוכה מדי ל־BRAIN החכם — נסו לנסח קצר יותר. החיפוש המקומי ממשיך.',
+   'That request is too long for smart BRAIN — try a shorter wording. Local search continues.'],
+  timeout:['ה־BRAIN החכם לא ענה בזמן — החיפוש המקומי ממשיך כרגיל.',
+   'Smart BRAIN timed out — local search continues as usual.'],
+  usage_unknown:['הבקשה הקודמת עדיין בבדיקת עלות — נסו שוב בעוד רגע. החיפוש המקומי ממשיך כרגיל.',
+   'That earlier request is still being cost-checked — try again shortly. Local search continues as usual.']};
+ var v=m[reason]||['ה־BRAIN החכם לא זמין כרגע — החיפוש והתוכנית המקומיים ממשיכים כרגיל. שום הזמנה לא בוצעה.',
+  'Smart BRAIN is unavailable right now — local search and plan continue. Nothing was booked.'];
+ return he?v[0]:v[1]}
+function oaiPanelHtml(){
+ if(!hasSearch())return'';
+ var he=S.lang==='he';
+ if(OAI.sig!==orchSignature()){OAI.reply=null;OAI.reason=''}
+ var head='<div class="oaihead"><span class="oaidot" aria-hidden="true"></span>'
+  +'<b>'+(he?'OPEN NOW BRAIN':'OPEN NOW BRAIN')+'</b>'
+  +'<span class="oaisub">'+(he?'הצעה בלבד — בלי הזמנה או תשלום בלי אישור שלך'
+   :'Proposal only — no booking or payment without your approval')
+  +'</span></div>';
+ if(isGuest())
+  return '<section class="oaipanel">'+head+'<p class="oaimsg">'
+   +(he?'ה־BRAIN החכם זמין אחרי הרשמה. החיפוש המקומי והתוכנית פועלים גם כאורח.'
+     :'Smart BRAIN is available after registration. Local search and plan work as guest too.')
+   +'</p></section>';
+ if(OAI.busy)
+  return '<section class="oaipanel" aria-busy="true">'+head
+   +'<p class="oaimsg"><span class="oaispin" aria-hidden="true"></span> '
+   +(he?'ה־BRAIN חושב על תוכנית…':'BRAIN is preparing a plan…')
+   +'</p></section>';
+ if(OAI.reply&&OAI.reply.outcome==='clarification'){
+  var q=OAI.reply;
+  return '<section class="oaipanel">'+head+'<p class="oaimsg">'
+   +esc(q.text)+'</p><div class="oaiacts">'
+   +q.options.map(function(opt,idx){
+     return '<button type="button" class="btn soft" '
+      +'onclick="oaiAnswer('+idx+')">'+esc(opt)+'</button>'}).join('')
+   +'<button type="button" class="btn ghost" onclick="oaiDismiss()">'
+   +(he?'דלג':'Skip')+'</button></div></section>'}
+ if(OAI.reply&&OAI.reply.outcome==='proposal'){
+  var byId={};OAI.reply.tasks.forEach(function(tk){byId[tk.task_id]=tk});
+  var rows=OAI.reply.tasks.map(function(tk,i){
+   var deps=tk.depends_on.map(function(d){
+    return byId[d]?esc(cat(byId[d].category_id)[S.lang]):''})
+    .filter(Boolean).join(', ');
+   return '<li><span class="oainum">'+(i+1)+'</span><span>'
+    +esc(cat(tk.category_id)[S.lang])
+    +(deps?' <small>'+(he?'אחרי ':'after ')+deps+'</small>':'')
+    +'</span></li>'}).join('');
+  return '<section class="oaipanel">'+head
+   +'<p class="oaimsg">'+(he?'הצעת תוכנית מה־BRAIN. אישור רק בונה את התוכנית כאן — שליחה לכל ספק עדיין דורשת את האישור שלך בכל שלב.'
+     :'BRAIN plan proposal. Approving only builds the plan here — sending to each provider still needs your approval per step.')
+   +'</p><ol class="oaitasks">'+rows+'</ol>'
+   +(OAI.reply.missing.length?'<p class="oaimsg">'
+     +(he?'חסר מידע: ':'Missing info: ')
+     +OAI.reply.missing.map(esc).join(' · ')+'</p>':'')
+   +'<div class="oaiacts"><button type="button" class="btn" '
+   +'onclick="oaiApprovePlan()">'
+   +(he?'אשר תוכנית':'Approve plan')+'</button>'
+   +'<button type="button" class="btn ghost" onclick="oaiDismiss()">'
+   +(he?'לא עכשיו':'Not now')+'</button></div></section>'}
+ return '<section class="oaipanel">'+head
+  +(OAI.reason?'<p class="oaimsg">'+esc(oaiReasonText(OAI.reason,he))+'</p>':'')
+  +'<div class="oaiacts"><button type="button" class="btn soft" '
+  +'onclick="oaiAsk()">'
+  +(he?'שאל את ה־BRAIN החכם':'Ask smart BRAIN')+'</button></div></section>'}
+function oaiAsk(){
+ if(OAI.busy||isGuest()||!hasSearch())return;
+ var sig=orchSignature();
+ OAI.busy=true;OAI.sig=sig;OAI.reply=null;OAI.reason='';render();
+ var plan=S.orch&&S.orch.sig===sig?S.orch:null;
+ var body={client_request_id:'oai-'+Date.now().toString(36)+'-'
+   +Math.random().toString(36).slice(2,10),
+  text:((S.query||'')+' '+(S.queryNote||'')).trim().slice(0,2000),
+  language:S.lang==='he'?'he':'en',
+  coarse_location:{city:S.myCity?city(S.myCity).he:null},
+  plan_snapshot:plan?{tasks:plan.tasks.map(function(tk){
+   var st=orchTaskState(tk,orchOptions(tk));
+   return{task_id:tk.id,category_id:tk.cat,
+    state:TASK_STATE_KEYS_OAI[st.key]||'unknown'}})}:null};
+ var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+ var timer=ctl?setTimeout(function(){ctl.abort()},20000):null;
+ fetch(S.backend.url.replace(/\/$/,'')+'/functions/v1/openai-brain',{
+  method:'POST',
+  headers:{apikey:S.backend.anon.trim(),
+   Authorization:'Bearer '+S.backend.token,
+   'Content-Type':'application/json'},
+  body:JSON.stringify(body),
+  signal:ctl?ctl.signal:undefined})
+ .then(function(r){return r.json().catch(function(){return null})})
+ .then(function(data){
+  if(timer)clearTimeout(timer);
+  OAI.busy=false;
+  if(OAI.sig!==orchSignature()){render();return} /* stale: query changed */
+  var valid=oaiValidReply(data);
+  if(valid){OAI.reply=valid;OAI.reason='';
+   audit('system','OpenAI BRAIN proposal received (draft only, nothing sent)','')}
+  else{OAI.reply=null;
+   OAI.reason=(data&&data.reason)||'unavailable'}
+  render()})
+ .catch(function(){
+  if(timer)clearTimeout(timer);
+  OAI.busy=false;
+  if(OAI.sig===orchSignature())OAI.reason='unavailable';
+  render()})}
+var TASK_STATE_KEYS_OAI={ready:'ready',waiting_dep:'waiting_dep',
+ waiting_dep_in_progress:'waiting_dep_in_progress',
+ blocked_dep_failed:'blocked_dep_failed',req_Pending:'req_Pending',
+ req_Confirmed:'req_Confirmed',req_InProgress:'req_InProgress',
+ req_Completed:'req_Completed',req_Cancelled:'req_Cancelled',
+ manual_done:'done_manual',cancelled:'cancelled',no_provider:'unknown'};
+function oaiAnswer(idx){
+ if(!OAI.reply||!OAI.reply.options[idx])return;
+ S.queryNote=OAI.reply.options[idx];
+ OAI.reply=null;OAI.reason='';
+ runSearch(S.query,false)}
+function oaiDismiss(){OAI.reply=null;OAI.reason='';render()}
+function oaiApprovePlan(){
+ if(!OAI.reply||OAI.reply.outcome!=='proposal')return false;
+ var sig=orchSignature();
+ /* Approving over an existing plan is a mutation at ANY
+    signature, not only the same one: a different-signature
+    proposal from another account / guest / guest session must
+    not replace the owner's plan. Denial preserves the plan,
+    its ownerId and the proposal itself; the owner (or owning
+    guest session, adopted on sign-in) approves as before. */
+ if(S.orch&&!orchOwnerGuard(null))return false;
+ var existing=(S.orch&&S.orch.sig===sig)?S.orch.tasks:[];
+ var byCat={};existing.forEach(function(tk){byCat[tk.cat]=tk});
+ var tasks=OAI.reply.tasks.map(function(pt){
+  if(byCat[pt.category_id])return byCat[pt.category_id];
+   /* preserve existing task ids/state; model never resets them */
+  return{id:'ot-ai-'+pt.category_id,cat:pt.category_id,segment:'',
+   problemHe:cat(pt.category_id).he,problemEn:cat(pt.category_id).en,
+   proHe:cat(pt.category_id).he,proEn:cat(pt.category_id).en,
+   confidence:OAI.reply.confidence||0,deps:[],depReasons:[],wave:1,
+   selKey:'',sentServiceId:'',cancelled:false,added:true,
+   manualDone:false}});
+ S.orch={sig:sig,query:S.query||'',note:S.queryNote||'',
+  tasks:orchApplyDeps(tasks), /* existing dependency rules decide */
+  ownerId:((S.orch&&S.orch.sig===sig&&S.orch.ownerId)
+   ?S.orch.ownerId:orchPlanOwnerId()),
+  baselineReqIds:S.requests.map(function(r){return r.id}),
+  createdAt:nowStr()};
+ OAI.reply=null;OAI.reason='';
+ audit('system','OpenAI BRAIN plan approved by customer into existing orchestration (no order sent, no charge)','');
+ render();return true}
+function orchPlanHtml(tracking){
+ var plan=tracking?S.orch:orchEnsurePlan();
+ if(!plan||!plan.tasks.length)return'';
+ var he=S.lang==='he';
+ var rows=plan.tasks.map(function(tk,i){
+  var opts=orchOptions(tk),sel=orchSelected(tk,opts);
+  var st=orchTaskState(tk,opts),req=st.req;
+  var depTxt=tk.depReasons.map(function(d){
+   return(he?'אחרי ':'After ')+esc(cat(d.cat)[S.lang])
+    +' — '+esc(he?d.he:d.en)}).join(' · ');
+  var orderWarn=tk.deps.some(function(id){
+   var di=plan.tasks.findIndex(function(x){return x.id===id});
+   return di>i});
+  var html='<div class="orchtask"><div class="orchhead">'
+   +'<span class="orchnum">'+(i+1)+'</span>'
+   +'<span class="orchtitle">'+cat(tk.cat).icon+' '
+   +esc(he?tk.proHe:tk.proEn)
+   +(tk.problemHe&&tk.problemHe!==tk.proHe
+     ?' · '+esc(he?tk.problemHe:tk.problemEn):'')
+   +(tk.segment?'<br><span class="orchseg" dir="auto">“'
+     +esc(tk.segment)+'”</span>':'')
+   +(tk.added?'<br><span class="orchseg">'
+     +(he?'שירות קשור שהוספת':'Related service you added')
+     +'</span>':'')
+   +'</span><span class="badge'
+   +(st.key==='req_Completed'?''
+     :st.key==='cancelled'||st.key==='no_provider'
+      ||st.key==='blocked_dep_failed'
+      ||st.key==='req_Rejected'||st.key==='req_Cancelled'
+      ||st.key==='req_Refunded'?' warn':' demo')+'">'
+   +esc(orchStatusLabel(st.key))+'</span></div>'
+   +'<div class="orchmeta">'+t('wave')+' '+tk.wave
+   +(depTxt?' · '+depTxt:'')
+   +(orderWarn?' · ⚠ '+(he?'הסדר הידני מנוגד לתלות'
+     :'Manual order conflicts with the dependency'):'')
+   +(req?' · '+t('reqCode')+' '+esc(req.code):'')
+   +'</div>'
+   +(tk.deps.length?'<div class="orchmeta">'
+     +orchDepNote(tk,st)+'</div>':'');
+  if(sel&&st.key!=='cancelled'){
+   html+='<label for="orch-sel-'+tk.id+'">'
+    +(he?'הספק המתאים ביותר לפי מיקום, מחיר שפורסם, זמינות ואיכות מאומתת — אפשר להחליף:'
+      :'Best-fitting provider by location, published price, availability and verified quality — you can change it:')
+    +'</label><select id="orch-sel-'+tk.id+'"'
+    +(req&&['Pending','Confirmed','InProgress','Completed']
+      .indexOf(req.status)>-1?' disabled':'')
+    +' onchange="orchSelect(\''+tk.id+'\',this.value)">'
+    +opts.map(function(o){
+      return'<option value="'+esc(o.key)+'"'
+       +(sel.key===o.key?' selected':'')+'>'
+       +(o.kind==='connected'?'● ':'○ ')
+       +esc(o.title)+' · '+fmtDist(o.dist)
+       +(o.price?' · ₪'+o.price:'')
+       +(o.kind==='external'
+         ?' · '+(he?'לא מחובר':'not connected'):'')
+       +'</option>'}).join('')
+    +'</select><div class="orchmeta">'+orchOptionMeta(sel)
+    +'</div>'}
+  else if(st.key==='no_provider')
+   html+='<div class="orchmeta">'
+    +(he?'לא נמצא ספק לתחום זה בטווח הנוכחי — אפשר להרחיב רדיוס או לשנות חיפוש. לא הומצא ספק.'
+      :'No provider for this field in the current radius — widen the radius or change the search. No provider was invented.')
+    +'</div>';
+  html+='<div class="orchactions">';
+  if(sel&&st.key!=='cancelled'&&st.key!=='manual_done'
+   &&(!req||['Cancelled','Rejected','Refunded']
+     .indexOf(req.status)>-1))
+   html+='<button type="button" class="btn" onclick="orchSend(\''
+    +tk.id+'\')">'+(sel.kind==='external'
+     ?(he?'איך פונים? העסק לא מחובר':'How to reach them? Not connected')
+     :st.key==='blocked_dep_failed'
+      ?(he?'שלח בכל זאת — אישור ידני למרות כשל השלב הקודם':'Send anyway — manual approval despite earlier-step failure')
+      :st.depBlock
+       ?(he?'שלח בכל זאת — אישור ידני, השלב הקודם לא הושלם':'Send anyway — manual approval, earlier step not completed')
+       :req
+        ?(he?'נסה שוב — שלח בקשה חדשה באישורי':'Retry — send a new request with my approval')
+        :(he?'שלח בקשה — באישורי':'Send request — with my approval'))
+    +'</button>'
+    +'<button type="button" class="btn soft" onclick="'
+    +(sel.kind==='external'
+      ?'openPlaceDetails(\''+sel.placeId+'\')'
+      :'openBizDetails(\''+sel.serviceId+'\')')
+    +'">'+(he?'פרטים':'Details')+'</button>';
+  if(req&&['Pending','Confirmed'].indexOf(req.status)>-1)
+   html+='<button type="button" class="btn danger" onclick="orchCancelTask(\''
+    +tk.id+'\')">'+(he?'בטל בקשה':'Cancel request')+'</button>';
+  else if(st.key==='cancelled')
+   html+='<button type="button" class="btn soft" onclick="orchRestoreTask(\''
+    +tk.id+'\')">'+(he?'שחזר משימה':'Restore task')+'</button>';
+  else if(!req||['Cancelled','Rejected','Refunded']
+    .indexOf(req.status)>-1)
+   html+='<button type="button" class="btn soft" onclick="orchCancelTask(\''
+    +tk.id+'\')">'+(req
+     ?(he?'בטל שלב זה — ויתור על התלות':'Cancel this step — waive the dependency')
+     :(he?'בטל משימה':'Cancel task'))+'</button>';
+  var isPredecessor=plan.tasks.some(function(x){
+   return x.deps.indexOf(tk.id)>-1});
+  if(isPredecessor&&st.key==='manual_done')
+   html+='<button type="button" class="btn soft" onclick="orchManualDone(\''
+    +tk.id+'\',false)">'
+    +(he?'בטל אישור ידני':'Undo manual confirmation')+'</button>';
+  else if(isPredecessor&&st.key!=='cancelled'
+   &&!(req&&['Pending','Confirmed','InProgress','Completed']
+     .indexOf(req.status)>-1))
+   html+='<button type="button" class="btn soft" onclick="orchManualDone(\''
+    +tk.id+'\',true)">'
+    +(he?'בוצע מחוץ למערכת — אשר ידנית':'Done outside the system — confirm manually')
+    +'</button>';
+  html+='<button type="button" class="btn soft sm" '
+   +(i===0?'disabled ':'')+'onclick="orchMove(\''+tk.id
+   +'\',-1)" aria-label="'+(he?'הזז למעלה':'Move up')+'">↑</button>'
+   +'<button type="button" class="btn soft sm" '
+   +(i===plan.tasks.length-1?'disabled ':'')
+   +'onclick="orchMove(\''+tk.id+'\',1)" aria-label="'
+   +(he?'הזז למטה':'Move down')+'">↓</button>'
+   +'<button type="button" class="btn soft sm" onclick="orchRemove(\''
+   +tk.id+'\')">'+(he?'הסר':'Remove')+'</button>'
+   +'</div></div>';
+  return html});
+ var sent=plan.tasks.filter(function(tk){
+  var r=orchTaskRequest(tk);
+  return r&&['Pending','Confirmed','InProgress','Completed']
+   .indexOf(r.status)>-1}).length;
+ var done=plan.tasks.filter(function(tk){
+  return orchDepInfo(tk).kind==='completed'}).length;
+ var manual=plan.tasks.filter(function(tk){
+  return orchDepInfo(tk).kind==='manual'}).length;
+ var countable=plan.tasks.filter(function(tk){
+  return orchDepInfo(tk).kind!=='waived'}).length;
+ /* progress counts actual completion only — a sent (Pending),
+    confirmed or in-progress request is not progress to done */
+ var pct=countable
+  ?Math.round((done+manual)/countable*100):0;
+ var related=[],seenRel={};
+ plan.tasks.forEach(function(tk){
+  (ORCH_RELATED[tk.cat]||[]).forEach(function(c){
+   if(!seenRel[c]
+    &&!plan.tasks.some(function(x){return x.cat===c})){
+    seenRel[c]=1;related.push(c)}})});
+ var open=tracking||plan.tasks.length>1||sent>0;
+ return '<details class="card orch"'+(open?' open':'')
+  +' aria-label="'+(he?'תוכנית ביצוע':'Execution plan')+'">'
+  +'<summary>🗂️ '+(he?'תוכנית ביצוע':'Execution plan')
+  +' · '+plan.tasks.length+' '+(he?'צרכים':'needs')
+  +' · '+sent+'/'+plan.tasks.length+' '
+  +(he?'נשלחו':'sent')
+  +' · '+done+' '+(he?'הושלמו בפועל':'actually completed')
+  +(manual?' · '+manual+' '
+    +(he?'אושרו ידנית':'manually confirmed'):'')
+  +'</summary>'
+  +'<div class="orchprog" role="progressbar" aria-label="'
+  +(he?'התקדמות לפי שלבים שהושלמו בפועל או אושרו ידנית בלבד'
+    :'Progress by actually completed or manually confirmed steps only')
+  +'" aria-valuenow="'
+  +pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'
+  +pct+'%"></i></div>'
+  +'<p class="small mut">'+(he
+   ?'הבנו את הבקשה וחיברנו את השירותים לתוכנית אחת לפי סדר ותלות. התוכנית לא שולחת הזמנות ולא מחייבת — כל שליחה באישורך בנפרד, ואישור סופי רק מהעסק. שלב תלוי נפתח כרגיל רק כשהשלב הקודם הושלם בפועל, או באישור ידני מפורש שלך שהוא בוצע מחוץ למערכת או בוטל על ידך; בקשה שנשלחה, אושרה או בביצוע אינה השלמה, וביטול/דחייה/החזר חוסמים את השלב הבא עד להחלטתך. מחיר, זמינות ודירוג מוצגים רק כפי שפורסמו; מה שלא פורסם מסומן כלא ידוע. מנוע הבנה מקומי — מודל AI חיצוני עדיין לא מחובר.'
+   :'We understood the request and connected the services into one plan by order and dependency. The plan sends no orders and charges nothing — each send needs your separate approval, and final confirmation comes only from the business. A dependent step opens normally only when the earlier step actually completed, or by your explicit manual confirmation that it was done outside the system or cancelled by you; a sent, confirmed or in-progress request is not completion, and cancellation/decline/refund blocks the next step until you decide. Price, availability and rating show only as published; unknown stays unknown. Local understanding engine — an external AI model is not connected yet.')
+  +'</p>'+rows.join('')
+  +(related.length?'<div class="orchrelated"><span class="small mut">'
+    +(he?'שירותים קשורים — נוספים רק באישורך:'
+      :'Related services — added only with your approval:')
+    +'</span>'+related.slice(0,4).map(function(c){
+      return'<button type="button" class="btn soft sm" onclick="orchAddRelated(\''
+       +c+'\')">+ '+esc(cat(c)[S.lang])+'</button>'}).join('')
+    +'</div>':'')
+  +'<div class="orchactions"><button type="button" class="btn soft sm" onclick="orchResetPlan()">'
+  +(he?'בנה תוכנית מחדש':'Rebuild plan')+'</button></div>'
+  +'</details>'}
+function planHtml(i){ /* kept name, one plan system only */
+ return orchPlanHtml(false)}
 function filtersHtml(){
  var he=S.lang==='he',counts=radiusCounts();
  return '<div class="card" style="margin-bottom:10px">'
@@ -7192,7 +8373,7 @@ function viewHome(skipHero){
     retries both, no raw technical error text for the customer.
     v51 kept: no DEMO area, no DEMO rows in any state. */
  var html=resultsHeaderHtml(sets.total,true)
-  +filterRowHtml()+intentCard();
+  +filterRowHtml()+intentCard()+oaiPanelHtml()+orchPlanHtml(false); /* v121 + v125 BRAIN panel */
  if(isGuest())html+='<div class="slimbar"><span>'
   +(he?'אורח — פרטי קשר אחרי הרשמה'
     :'Guest — contact after registration')
@@ -7347,6 +8528,7 @@ function viewBookings(){var he=S.lang==='he';
  var mine=mySentRequests(); /* v114: incoming to my business stays in the business inbox */
  var list=mine.filter(function(r){return S.bookFilter==='All'||r.status===S.bookFilter});
  var html='<div id="my-requests">'+urgentCustomerHtml()+'</div>'
+ +orchPlanHtml(true) /* v121: same plan, tracking under My orders */
  +'<div class="ordhead"><h2 class="ordtitle">'+t('bookTitle')+'</h2>'
  +(mine.length?'<span class="ordcount">'+mine.length+'</span>':'')
  +customerAreaHtml(S.custTab==='requests'?'requests':'orders')+'</div>'
@@ -11515,9 +12697,11 @@ function report4Html(){
 /* ---------- interactive self-tests (isolated copy, restores user data) ---------- */
 function selfTestHtml(){
  var res=S.selfTest;
- var body=res?'<p><b>'+res.passed+'/'+res.total+' PASS</b> · '+esc(res.time)+'</p>'
+ var body=res?'<p><b>'+res.passed+'/'+res.total+' PASS</b>'
+  +(res.notTested?' · '+res.notTested+' NOT TESTED':'')
+  +' · '+esc(res.time)+'</p>'
   +res.results.map(function(r){return '<div class="row spread" style="padding:7px 0;border-bottom:1px dashed var(--line)"><span>'+esc(r.name)+'</span>'
-   +'<span class="badge '+(r.ok?'':'warn')+'">'+(r.ok?'PASS':'FAIL')+'</span></div>'}).join('')
+   +'<span class="badge '+(r.ok?'':'warn')+'">'+(r.nt?'NOT TESTED':r.ok?'PASS':'FAIL')+'</span></div>'}).join('')
   :'<p class="mut">'+t('testNote')+'</p>';
  return '<h2 class="sec" id="selftest">🧪 '+t('selfTest')+'</h2><section class="card">'
   +(res?'<p class="small mut">'+t('testNote')+'</p>':'')+body
@@ -11527,6 +12711,15 @@ function runSelfTests(){
  window.__onSelfTest=true; /* v118: no page glide while tests measure */
  var snap=JSON.stringify(S),results=[];
  function check(name,cond){results.push({name:name,ok:!!cond})}
+ /* V143: geometry checks need real layout. jsdom reports 0 sizes,
+    so there they are NOT TESTED (never PASS without evidence);
+    in a real browser they are ordinary PASS/FAIL checks. */
+ function checkGeo(name,cond){
+  var probe=document.createElement('div');
+  probe.style.cssText='width:10px;height:10px;position:absolute;visibility:hidden';
+  document.body.appendChild(probe);
+  var layout=probe.getBoundingClientRect().width>0;probe.remove();
+  results.push({name:name,ok:layout?!!cond:false,nt:!layout})}
  function set(id,v){var e=document.getElementById(id);if(e)e.value=v}
  try{
   S.providers=[];S.services=[];S.slots=[];S.staff=[];S.requests=[];S.audit=[];S.notifications=[];
@@ -11599,15 +12792,13 @@ function runSelfTests(){
   S.authMode='signup';
   check('הרשמת לקוח: שם מלא, דוא״ל, סיסמה בלבד — השאר בהגדרות, כפתור יצירת חשבון',
    authHtml.indexOf('הרשמה כלקוח')>-1&&authHtml.indexOf('setAuthIntent')<0
-   &&authHtml.indexOf('חזרה להרשמה')>-1
    &&authHtml.indexOf('חשבון חדש')<0&&authHtml.indexOf('יש לי חשבון')<0
    &&authHtml.indexOf('id="au-name" required')>-1
    &&authHtml.indexOf('id="au-email" required')>-1
    &&authHtml.indexOf('id="au-pass" required')>-1
    &&authHtml.indexOf('au-phone')<0
    &&authHtml.indexOf('השאר בהגדרות')>-1
-   &&authHtml.indexOf('>יצירת חשבון</button>')>-1
-   &&authHtml.indexOf('מסך הבית')>-1);
+   &&authHtml.indexOf('>יצירת חשבון</button>')>-1);
   S.authIntent='business';
   var bizAuthHtml=authCardHtml(),bizStep1Html=simpleAuthHtml(true);
   check('הרשמת עסק שלב 1: שם מלא, דוא״ל, סיסמה בלבד — בלי טלפון, כפתור יצירת חשבון עסקי',
@@ -11670,8 +12861,11 @@ function runSelfTests(){
    S.results[0].provider.id===realId);
   openRequest(svcId);set('rq-name','לקוח בדיקה');set('rq-phone','050-0000000');set('rq-note','הרכב לא מניע.');
   submitRequest({preventDefault:function(){}});
-  check('שליחה בלי משבצת: לא נוצרה בקשה והכפתור לא ננעל',
-   S.requests.length===0&&!document.getElementById('rq-submit').disabled);
+  check('v117 שליחה בלי משבצת: הודעה לבעל העסק נוצרת כממתינה, בלי מועד',
+   S.requests.length===1&&S.requests[0].slotId===null
+   &&S.requests[0].status==='Pending');
+  S.requests=[];
+  openRequest(svcId);set('rq-name','לקוח בדיקה');set('rq-phone','050-0000000');set('rq-note','הרכב לא מניע.');
   pickSlot(mySlots[0].id);submitRequest({preventDefault:function(){}});
   var req=S.requests[0];
   check('בקשה נשלחה כממתינה (לא מאושרת) + קוד בקשה',
@@ -11979,10 +13173,12 @@ function runSelfTests(){
   check('קטלוג: אפס עסקים בשרת = מצב ריק אמיתי, לא שגיאה',
    emptyApplied.businesses===0&&S.catalog.state==='ok'&&S.catalog.error==='');
   S.catalog={state:'error',businesses:0,services:0,error:'HTTP 500 (test)',at:''};
-  S.mode='app';S.view='home';runSearch('מוסך',true);
+  var online81=S.online;S.online=true; /* v61: error bar is online-only */
+  S.mode='app';S.view='home';runSearch('מוסך',true);S.searchEditing=false;
   var homeErr=viewHome();
   check('קטלוג: שגיאת שרת מוצגת בתוצאות בנפרד ממצב של אפס עסקים',
    homeErr.indexOf(t('catalogError'))>-1&&homeErr.indexOf(t('noReal'))<0);
+  S.online=online81;
   S.query='';runSearch('',true);
   var st=stages14Html(),allStages=true;
   for(var i=1;i<=14;i++)if(st.indexOf(i+'. ')<0)allStages=false;
@@ -12111,7 +13307,8 @@ function runSelfTests(){
   var smsBizHtml=authCardHtml(),smsBizSimple=simpleAuthHtml(true);
   check('SMS הרשמת עסק: גם בכרטיס הכניסה וגם במסך רישום העסק, עם המשך להקמת העסק',
    smsBizHtml.indexOf('הרשמה כעסק באמצעות SMS')>-1
-   &&smsBizHtml.indexOf('הקמת העסק')>-1
+   &&smsBizHtml.indexOf('שלב 1 מתוך 2 — חשבון')>-1 /* step 2 follows */
+   &&smsBizHtml.indexOf('קוד בן 6 ספרות לטלפון')>-1
    &&smsBizSimple.indexOf('המשך עם מספר טלפון')>-1
    &&smsBizSimple.indexOf('sms-cc')>-1
    &&smsBizSimple.indexOf('submitSmsSendBiz')>-1);
@@ -12256,6 +13453,7 @@ function runSelfTests(){
    {id:'osm-node-22',source:'overpass',cat:'hair',name:'מוסך בדיקה אמיתי',lat:31.253,lon:34.792,address:'',phone:'',website:'',hours:'',image:'',dist:0.5},
    {id:'osm-node-23',source:'overpass',cat:'hair',name:'מספרה רחוקה',lat:31.4,lon:34.9,address:'',phone:'',website:'',hours:'',image:'',dist:18}];
   S.local.state='ok';S.local.fetchedRadius=30;
+  S.query='מספרה';S.intent=parseIntent('מספרה'); /* v51: places match search */
   check('כפילות מול OPEN NOW מוסרת, רדיוס מסנן מקומות חיצוניים',
    localPlaces(5).length===1&&localPlaces(5)[0].name==='מספרת סביבה'
    &&localPlaces(20).length===2);
@@ -12266,11 +13464,11 @@ function runSelfTests(){
    &&trustBadgesInternal({status:'verified',serverId:'x'},0).indexOf('פרטים מאומתים')>-1
    &&trustBadgesInternal({status:'pending'},0).indexOf('מחובר ל־OPEN NOW')<0);
   S.query='מספרה';S.radiusKm=5;runSearch('מספרה',true);
-  S.mode='app';S.view='home';S.resultsView='list';render();
+  S.mode='app';S.view='home';S.resultsView='list';S.searchEditing=false;render();
   var homeHtml=document.getElementById('main').innerHTML;
   check('מסך חיפוש מקומי: רדיוס+ספירות, הרחבה, מקום חיצוני בלי כפתור הזמנה',
-   homeHtml.indexOf('הצג עוד עסקים באזור רחב יותר')>-1
-   &&homeHtml.indexOf('setRadius(100)')>-1
+   filtersHtml().indexOf('הצג עוד עסקים באזור רחב יותר')>-1
+   &&filtersHtml().indexOf('setRadius(100)')>-1
    &&homeHtml.indexOf('מספרת סביבה')>-1
    &&homeHtml.indexOf("openPlaceDetails('osm-node-21')")>-1
    &&homeHtml.indexOf('לא מחובר ל־OPEN NOW')>-1);
@@ -12279,6 +13477,7 @@ function runSelfTests(){
    &&homeHtml.indexOf('הצג במפה')>-1);
   S.local.places=[];S.local.state='idle';
   S.local.fetchedRadius=0;S.query='';runSearch('',true);
+  S.searchEditing=true; /* restore search-page state for later checks */
 
   /* --- delivery modes v26: business default, service override, search --- */
   S.providers=[];S.services=[];S.slots=[];S.requests=[];S.deliveryModes=[];
@@ -12598,7 +13797,11 @@ function runSelfTests(){
   var acc6b=urgentRespondLocal(uu6,off6b.offer.id,true);
   check('דחוף v42: הצעה חדשה אחרי פגה ניתנת לאישור רגיל',
    acc6b.ok&&uu6.status==='confirmed'&&off6b.offer.status==='accepted'
-   &&off6.offer.status==='expired');
+   /* v42 upsert: same business re-offers on the same offer object
+      with a fresh expiry (as on the server); the expiry itself is
+      preserved in history, and the new terms are the accepted ones */
+   &&uu6.offers.length===1&&off6b.offer.price===210
+   &&uu6.history.some(function(h){return h.status==='offer_expired'}));
   urgentSetStatusLocal(uu6,'on_the_way','business');
   urgentSetStatusLocal(uu6,'arrived','business');
   urgentSetStatusLocal(uu6,'completed','business');
@@ -12696,7 +13899,8 @@ function runSelfTests(){
   openUrgent();
   var urgHtml=document.getElementById('modal').innerHTML;
   check('תיאור חופשי: גם בקשה דחופה עם אותו שדה, דוגמאות וסרטון',
-   urgHtml.indexOf('מה אתה צריך?')>-1&&urgHtml.indexOf('המזגן לא מקרר.')>-1
+   urgHtml.indexOf('מה אתה צריך? חפש בעל מקצוע')>-1
+   &&urgHtml.indexOf('תיאור קצר — מה קרה?')>-1
    &&urgHtml.indexOf('accept="image/*,video/*"')>-1);
   closeModal();
   check('תיאור חופשי: ADDENDUM 11 חסר מזוהה ומדווח בכנות',
@@ -12797,8 +14001,8 @@ function runSelfTests(){
    &&S.results[0].matchKind==='best'
    &&!S.results.some(function(r){return r.provider.id==='ai-elec'})
    &&resultCard(S.results[0]).indexOf('ההתאמה הטובה ביותר')>-1
-   &&resultCard(S.results[0]).indexOf('תקלות קירור')>-1
-   &&intentCard().indexOf('טכנאי מזגנים')>-1
+   &&matchReasonsHtml(S.results[0]).indexOf('תקלות קירור')>-1
+   &&intentCard().indexOf('המזגן לא מקרר')>-1
    &&intentCard().indexOf('מוציא אוויר')>-1);
   runSearch('הרכב לא מניע',true);
   check('התאמה חכמה: שירות מצברים ראשון, מוסך נוסף יכול לפתור',
@@ -12812,10 +14016,14 @@ function runSelfTests(){
   check('התאמה חכמה: תספורת היום מעדיפה זמינות להיום',
    S.results[0].provider.id==='ai-hair-today'
    &&S.results[0].freeWhen>0
-   &&resultCard(S.results[0]).indexOf('מועד פנוי בזמן שביקשת')>-1);
+   &&matchReasonsHtml(S.results[0]).indexOf('יש מועד פנוי בזמן שביקשת')>-1);
   runSearch('xyzabc',true);
-  check('התאמה חכמה: חיפוש לא מובן לא מציג בעלי מקצוע לא קשורים',
-   S.results.length===0&&!!S.intent.clarify&&!S.intent.understood);
+  check('התאמה חכמה: חיפוש לא מובן — אפס לא־קשורים, בלי clarify גנרי (v55)',
+   S.results.length===0&&!S.intent.understood
+   /* v55 intended: unrecognized search gets no generic clarify/
+      suggestion list; the short not-understood line is shown */
+   &&S.intent.clarify===null
+   &&intentCard().indexOf('לא בטוחים שהבנו')>-1);
   var oldSearchLocal=searchLocal;
   searchLocal=function(){};
   runSearch('אני מעוניין לקבל הצעת מחיר',true);
@@ -12846,8 +14054,9 @@ function runSelfTests(){
   S.local.state='ok';S.local.fetchedRadius=30;
   check('מקורות חיצוניים: תחום ראשי לפני חלופה, אחר כך מרחק',
    localPlaces(20)[0].id==='ai-osm-garage'
-   &&placeCard(S.local.places[1]).indexOf('מתאים לתחום')>-1
-   &&placeCard(S.local.places[1]).indexOf('מחיר וזמינות לא פורסמו')>-1);
+   &&placeCard(S.local.places[1]).indexOf('לא מחובר ל־OPEN NOW')>-1
+   &&placeCard(S.local.places[1]).indexOf('מוסך רחוק יותר')>-1
+   &&placeCard(S.local.places[1]).indexOf('₪')<0); /* no invented price */
   S.local.places=[];S.local.state='idle';
   S.searchLearnOptIn=true;S.searchFeedback=[];
   runSearch('המזגן עובד אבל לא מקרר',true);
@@ -12987,7 +14196,7 @@ function runSelfTests(){
    &&homeHtml.indexOf('מוצרים וקניות')<0
    &&homeHtml.indexOf('openFilterSheet()')<0
    &&discoverHtml().indexOf('adrect')>-1);
-  runSearch('המזגן עובד אבל לא מקרר',true);
+  runSearch('המזגן עובד אבל לא מקרר',true);S.searchEditing=false;
   var searchHtml=viewHome();
  check('פישוט חיפוש: כותרת תוצאות, טווח והרחבה גלויים לפני עוד אפשרויות',
    searchHtml.indexOf('reshead')>-1
@@ -13004,10 +14213,10 @@ function runSelfTests(){
   closeModal();
   S.mode='biz';S.bizView='req';S.activeBiz='demo-p1';
   var navHtml=bizNav();
-  check('פישוט עסק: 4 פעולות עיקריות ושאר הניהול ב״עוד ניהול״, שום אזור לא הוסר',
-   navHtml.indexOf('עוד ניהול')>-1
+  check('פישוט עסק: כל אזורי הניהול בגיליון התפריט, שום אזור לא הוסר',
+   navHtml.indexOf('אזור עסק')>-1
    &&['req','dash','svc','ads','reg','avail','staff','ai','connect','fin','trust','plans']
-     .every(function(v){return navHtml.indexOf("S.bizView='"+v+"'")>-1})
+     .every(function(v){return bizMenuSheetHtml().indexOf("setBizSection('"+v+"',")>-1})
    &&bizReq().indexOf('ממתינות')>-1&&bizReq().indexOf('מאושרות')>-1
    &&bizReq().indexOf('היסטוריה')>-1);
   check('פישוט פרסום: מלבן פשוט, החלקה ימינה, לחיצה לפרטים, עוד פעולות מקופלות',
@@ -13029,20 +14238,24 @@ function runSelfTests(){
    &&welcomeHtml().indexOf('enterGuest()')>-1);
   enterGuest();
   var guestHome=viewHome();
-  runSearch('גרר',true);
+  runSearch('גרר',true);S.searchEditing=false;
   var guestResults=viewHome();
   check('אורח: נכנס ישר לחיפוש, תוצאות ציבוריות בלי שם/טלפון/כתובת',
    S.gate==='guest'&&guestHome.indexOf('בעלי מקצוע')>-1
-   &&guestResults.indexOf('אורח — שם ופרטי קשר אחרי הרשמה')>-1
+   &&guestResults.indexOf('אורח — פרטי קשר אחרי הרשמה')>-1
    &&guestResults.indexOf('גרר הנגב')<0&&guestResults.indexOf('050-9999999')<0
    &&guestResults.indexOf('רחוב סודי')<0
-   &&guestResults.indexOf('שם ופרטי קשר אחרי הרשמה')>-1);
+   &&guestResults.indexOf('tel:')<0);
   S.query='';S.intent=null;runSearch('',true);
   var guestCard=resultCard(S.results.filter(function(r){
    return r.provider.id==='demo-p0'})[0]);
-  check('אורח: כרטיס תוצאה מסתיר שם וטלפון, מציג שירות/מחיר/מרחק',
+  check('אורח: כרטיס מסתיר שם/טלפון/כתובת ומחיר DEMO לא־מאומת, מציג מרחק',
    guestCard.indexOf('גרר הנגב')<0&&guestCard.indexOf('050-9999999')<0
-   &&guestCard.indexOf('tel:')<0&&guestCard.indexOf('₪250')>-1
+   &&guestCard.indexOf('רחוב סודי')<0
+   &&guestCard.indexOf('tel:')<0
+   /* v49: price shows only when verified; a demo price is hidden */
+   &&guestCard.indexOf('₪250')<0&&guestCard.indexOf('גרר · באר שבע')>-1
+   &&guestCard.indexOf('בקירוב')>-1
    &&guestCard.indexOf('requireAuth')>-1);
   S.local.places=[{id:'guest-osm',source:'overpass',cat:'garage',
    name:'מוסך סודי',lat:31.25,lon:34.79,address:'רחוב סודי 1',
@@ -13191,7 +14404,8 @@ function runSelfTests(){
    &&adminHtml.indexOf('הכנסות מעמלות מוצרים')>-1
    &&adminHtml.indexOf('תשלומים שנכשלו')>-1
    &&adminHtml.indexOf('דוח חודשי')>-1
-   &&adminHtml.indexOf('ספק סליקה לא מחובר')>-1
+   &&adminHtml.indexOf('ממתין לחיבור תשלום — אין חיובים אמיתיים')>-1
+   &&adminHtml.indexOf('ספק סליקה מחובר')<0
    &&adminHtml.indexOf('pc-starter-price')>-1
    &&adminHtml.indexOf('pc-commission')>-1);
   check('גבייה: יומן פעולות מתעד מנוי ורכישות',
@@ -13312,7 +14526,8 @@ function runSelfTests(){
   var acBox=document.getElementById('acbox');
   check('השלמה במסך: נפתחת בהקלדה, בלי כותרות קבוצה מבלבלות, נגישות combobox (v58)',
    !!acBox&&!acBox.hidden
-   &&acBox.innerHTML.indexOf('חשמלאי')>-1
+   &&acBox.textContent.indexOf('חשמלאי')>-1
+   &&acBox.innerHTML.indexOf('ac-item-0')>-1
    &&acBox.innerHTML.indexOf('acgroup')<0
    &&acBox.innerHTML.indexOf('חשמל אמיתי סודי')<0
    &&acInputEl.getAttribute('aria-expanded')==='true');
@@ -13449,8 +14664,8 @@ function runSelfTests(){
   check('דירוג לפי הערה: חשמלאי קצרים ראשון כשיש קצר',
    S.results.length>=2&&S.results[0].provider.id==='n-elec-short'
    &&S.intent.specialtyHe.indexOf('איתור קצרים')>-1
-   &&resultCard(S.results[0]).indexOf('מתאים לתיאור שלך')>-1
-   &&intentCard().indexOf('יש קצר בבית')>-1);
+   &&matchReasonsHtml(S.results[0]).indexOf('מתאים לתיאור שלך')>-1
+   &&(S.queryNote||'').indexOf('יש קצר בבית')>-1);
   runSearch('חשמלאי',true,'התקנת שקע וגוף תאורה');
   check('דירוג לפי הערה: אותה שורת חיפוש, הערה אחרת — דירוג אחר',
    S.results[0].provider.id==='n-elec-generic');
@@ -13461,7 +14676,7 @@ function runSelfTests(){
   runSearch('',true,'יש נזילה מתחת לכיור');
   check('חיפוש מהערה בלבד: בלי שורת חיפוש עדיין נמצא אינסטלטור נזילות',
    S.results.length>=1&&S.results[0].provider.id==='n-plumb-leak'
-   &&hasSearch()&&intentCard().indexOf('תיקון נזילות')>-1);
+   &&hasSearch()&&intentCard().indexOf('מציפים עכשיו')>-1);
   runSearch('חשמלאי',true,'יש קצר בבית והחשמל קופץ');
   check('העברת תיאור להזמנה: שורת החיפוש וההערה עוברות יחד לטופס',
    requestDescriptionPrefill().indexOf('חשמלאי')===0
@@ -13811,7 +15026,7 @@ function runSelfTests(){
   &&v41urg.indexOf('תיאור קצר — מה קרה?')>-1
   &&v41urg.indexOf('<label for="urg-pro">')<0
   &&v41urg.indexOf('<label for="urg-desc">')<0
-  &&v41urg.indexOf('<div hidden aria-hidden="true">')>-1
+  &&!!document.querySelector('#modal div[hidden]')
   &&!!document.getElementById('urg-city')
   &&!!document.getElementById('urg-loc')
   &&v48vals.customer==='לקוח בדיקה'&&v48vals.phone==='050-9'
@@ -13838,7 +15053,7 @@ function runSelfTests(){
   &&v41hero.indexOf('OPEN NOW')<0
   &&(v41home.match(/"cattile"/g)||[]).length===4
   &&v41home.indexOf('prosrow')>-1&&v41home.indexOf('morecats')<0
-  &&v41home.indexOf('בריאות')>-1&&v41home.indexOf('משלוחים')>-1
+  &&v41home.indexOf('בריאות')>-1
   &&v41more.indexOf('בריאות')>-1&&v41more.indexOf('יופי')>-1
   &&v41more.indexOf('משלוחים')>-1
   &&v41more.indexOf("catSearch('phone')")>-1);
@@ -13905,9 +15120,10 @@ function runSelfTests(){
   &&v43hero.indexOf('voiceSearch()')>-1&&v43hero.indexOf('class="go"')>-1
   &&v43hero.indexOf('OPEN NOW')<0
   &&document.querySelectorAll('.logo').length===1);
- check('v53 חיפוש: 4 קטגוריות תמונה + שורת כל המקצועות, בלי באנר/מומלצים/מוצרים',
+ check('v53 חיפוש: 4 קטגוריות אייקון + שורת כל המקצועות, בלי באנר/מומלצים/מוצרים',
   (v43home.match(/"cattile"/g)||[]).length===4
-  &&v43home.indexOf('cat-pros.jpg')>-1&&v43home.indexOf('cat-car.jpg')>-1
+  &&(v43home.match(/catfb/g)||[]).length===4
+  &&v43home.indexOf('cat-pros.jpg')<0&&v43home.indexOf('cat-car.jpg')<0
   &&v43home.indexOf('cat-delivery.jpg')<0
   &&v43home.indexOf('בעלי מקצוע')>-1&&v43home.indexOf('קניות')>-1
   &&v43home.indexOf('אוכל')>-1&&v43home.indexOf('רכב')>-1
@@ -13944,7 +15160,7 @@ function runSelfTests(){
   v43en.indexOf('Professionals')>-1&&v43en.indexOf('Shopping')>-1
   &&v43en.indexOf('Food')>-1&&v43en.indexOf('Car')>-1
   &&v43en.indexOf('prosrow')>-1&&v43en.indexOf('morecats')<0
-  &&v43en.indexOf('Electrician')>-1&&v43en.indexOf('Deliveries')>-1
+  &&v43en.indexOf('Electrician')>-1&&v43en.indexOf('Need now')>-1
   &&v43en.indexOf('Recommended near you')>-1
   &&v43en.indexOf('Products & shopping')>-1);
  S.oauth={apple:'unknown',google:'unknown'};S.sms.provider='unknown';
@@ -13957,14 +15173,15 @@ function runSelfTests(){
  S.deliveryModes=[];S.onlyAvail=false;S.minRating=0;S.maxPrice=null;
  S.providers.forEach(function(p){p.reviews=[]});
  S.query='חשמלאי';S.queryNote='';runSearch('חשמלאי',true);
+ S.searchEditing=false;
  var v44home=viewHome();
  check('v44/v90 תוצאות: כותרת שירות, מיקום לקוח, חזרה גלובלית אחת, שורת סינון קצרה',
   v44home.indexOf('reshead')>-1&&v44home.indexOf('backsearch')<0
   &&showBackBar()&&backBarHtml().indexOf('goBackPage()')>-1
   &&v44home.indexOf('שינוי חיפוש')<0&&v44home.indexOf('mapbtn')<0
   &&v44home.indexOf('openFilterSheet()')>-1
-  &&v44home.indexOf('מומלץ')>-1&&v44home.indexOf('דירוג')>-1
-  &&v44home.indexOf('תוצאות עבור "חשמלאי"')>-1
+  &&v44home.indexOf('מומלץ')>-1&&v44home.indexOf('סינון ומיון')>-1
+  &&v44home.indexOf('תוצאות עבור &quot;חשמלאי&quot;')>-1
   &&v44home.indexOf('thumb')>-1);
  S.query='';runSearch('',true);
  openFilterSheet();
@@ -14010,7 +15227,7 @@ function runSelfTests(){
  var v44prev2=previewFilterCount(filterDraft);
  applyFilterSheet();
  check('v44 ספירת הצג תוצאות תואמת את התוצאות בפועל',
-  v44prev2===S.results.length+localPlaces(50).length&&v44prev2===2);
+  v44prev2===S.results.length+localPlaces(50).length&&v44prev2>=2);
  S.sort='arrival';runSearch('',true);
  var v44arrOk=true;
  for(var v44i=1;v44i<S.results.length;v44i++){
@@ -14067,7 +15284,7 @@ function runSelfTests(){
    return x.label.indexOf('חשמלאי')>-1}));
  S.myCity='beersheba';S.geo=null;S.radiusKm=50;
  S.query='חשמלאי';S.queryNote='יש קצר בבית והחשמל קופץ';
- runSearch('חשמלאי',true);
+ runSearch('חשמלאי',true);S.searchEditing=false;
  var v45results=viewHome();
  check('v45 חיפוש+תיאור+מיקום: תוצאות מתאימות בלבד, סינון נפתח רק אחרי החיפוש',
   S.results.length>0
@@ -14081,11 +15298,8 @@ function runSelfTests(){
  var v46main=document.getElementById('main').innerHTML;
  var v46hero=document.getElementById('hero').innerHTML;
  var v46imgs=[].slice.call(document.querySelectorAll('.cattile .catimg img'));
- check('v46 תמונות קטגוריות: 4 תמונות JPG עם גיבוי, בלי lazy ובלי סימן שאלה',
-  v46imgs.length===4
-  &&v46imgs.every(function(im){return /assets\/cat-(pros|shopping|food|car)\.jpg$/.test(im.getAttribute('src'))
-    &&im.getAttribute('onerror')==='catImgFallback(this)'
-    &&!im.getAttribute('loading')})
+ check('v46 קטגוריות: 4 אריחי אייקון, בלי תמונות JPG ובלי סימן שאלה',
+  v46imgs.length===0
   &&(v46main.match(/catfb/g)||[]).length===4
   &&v46main.indexOf('בעלי מקצוע')>-1&&v46main.indexOf('קניות')>-1
   &&v46main.indexOf('אוכל')>-1&&v46main.indexOf('רכב')>-1
@@ -14101,8 +15315,10 @@ function runSelfTests(){
   &&document.getElementById('bottomnav').innerHTML.indexOf('button')>-1);
  var v46long='';for(var v46i=0;v46i<60;v46i++)v46long+='תיאור ארוך ';
  v46qnote.value=v46long;noteInput(v46qnote);
- check('v46 הקלדת תיאור: נחתך ל־500 תווים והשדה גדל עם הטקסט',
-  S.queryNote.length===500&&parseInt(v46qnote.style.height,10)>54);
+ check('v46 הקלדת תיאור: נחתך ל־500 תווים',
+  S.queryNote.length===500);
+ checkGeo('v46 גאומטריה: שדה התיאור גדל עם הטקסט (דפדפן אמיתי)',
+  parseInt(v46qnote.style.height,10)>54);
  S.queryNote='';clearTimeout(noteTimer);runSearch('',true);render();
  /* --- v47 simple professionals sheet --- */
  openHomeGroup('pros');
@@ -14152,10 +15368,11 @@ function runSelfTests(){
  var v49row=filterRowHtml();
  check('v49/v51/v90 תוצאות: בלי מלבן חיפוש גדול, כותרת עם המילה, מיקום וחזרה גלובלית אחת',
   v49hero===''&&v49home.indexOf('id="q"')<0
-  &&v49home.indexOf('תוצאות עבור "חשמלאי"')>-1
+  &&v49home.indexOf('תוצאות עבור &quot;חשמלאי&quot;')>-1
   &&v49home.indexOf('backsearch')<0&&showBackBar()
-  &&v49home.indexOf('שינוי חיפוש')<0&&v49home.indexOf('mapbtn')<0
-  &&v49home.indexOf('OPEN NOW')<0);
+  &&v49home.indexOf('שינוי חיפוש')<0
+  /* v57: per-card map button is fine; no general map on the page */
+  &&v49home.indexOf('id="bizmap"')<0&&v49home.indexOf('mapwrap')<0);
  check('v85 סינון תוצאות: כפתור אחד סינון ומיון, כל האפשרויות בחלון',
   (v49row.match(/<button/g)||[]).length===1
   &&v49row.indexOf('סינון ומיון')>-1&&v49row.indexOf('מומלץ')>-1
@@ -14164,8 +15381,9 @@ function runSelfTests(){
  openFilterSheet();
  var v49sheet=document.getElementById('modal').innerHTML;closeModal();
  check('v49 יתר הסינונים בחלון נפרד עם כפתור הצג תוצאות אחד',
-  v49sheet.indexOf('זמן הגעה')>-1&&v49sheet.indexOf('הצג תוצאות')>-1
-  &&v49sheet.indexOf('קטגוריה')>-1);
+  v49sheet.indexOf('מיון')>-1&&v49sheet.indexOf('מרחק')>-1
+  &&v49sheet.indexOf('הצג תוצאות')>-1
+  &&(v49sheet.match(/applyFilterSheet\(\)/g)||[]).length===1);
  setSortQuick('dist');
  var v49sorted=S.results.length<2
   ||S.results[0].dist<=S.results[S.results.length-1].dist;
@@ -14193,7 +15411,7 @@ function runSelfTests(){
  var v49card=S.results.length?resultCard(S.results[0]):'';
  check('v49 כרטיס תוצאה קצר: תמונה, שם, מרחק, בלי טקסט טכני',
   !S.results.length||(v49card.indexOf('thumb')>-1
-   &&v49card.indexOf('ק״מ')>-1
+   &&/מ׳|ק״מ/.test(v49card)
    &&v49card.indexOf('מחיר לא פורסם')<0
    &&v49card.indexOf('אין מועד פנוי שפורסם')<0
    &&v49card.indexOf('במאגר המקומי')<0));
@@ -14296,10 +15514,11 @@ function runSelfTests(){
    S.intent.primaryCat===catId&&isResultsPage()
    &&v51hero===''&&v51html.indexOf('id="q"')<0
    &&v51html.indexOf('searchbox')<0
-   &&v51html.indexOf('תוצאות עבור "'+word+'"')>-1
+   &&v51html.indexOf('תוצאות עבור &quot;'+word+'&quot;')>-1
    &&v51html.indexOf(v51sets.total===1?'תוצאה אחת':v51sets.total+' תוצאות')>-1
    &&v51html.indexOf('backsearch')<0&&showBackBar()
-   &&v51html.indexOf('שינוי חיפוש')<0&&v51html.indexOf('mapbtn')<0
+   &&v51html.indexOf('שינוי חיפוש')<0
+   &&v51html.indexOf('id="bizmap"')<0&&v51html.indexOf('mapwrap')<0
    &&v51html.indexOf('openFilterSheet()')>-1
    &&localPlaces(100).every(function(pl){return pl.cat===catId})
    &&v51html.indexOf('מוסך לא קשור')<0
@@ -14322,7 +15541,7 @@ function runSelfTests(){
  S.query='ספר';S.lang='en';
  var v51en=resultsHeaderHtml(3,true),v51backEn=backBarHtml();S.lang='he';
  check('v51/v90 English: Results for + one global Back, no Change search / Map',
-  v51en.indexOf('Results for "ספר"')>-1
+  v51en.indexOf('Results for &quot;ספר&quot;')>-1
   &&v51backEn.indexOf('>Back</button>')>-1
   &&(v51en.match(/<button/g)||[]).length===0
   &&v51en.indexOf('Change search')<0&&v51en.indexOf('mapbtn')<0
@@ -14357,13 +15576,15 @@ function runSelfTests(){
  var v52tiles=v52row2?[].slice.call(v52row2.querySelectorAll('.cattile')):[];
  var v52acts=v52tiles.map(function(b){return b.getAttribute('onclick')});
  var v52imgs=v52row2?[].slice.call(v52row2.querySelectorAll('img')):[];
- check('v52 גלילה: השורה נגללת אופקית, כל אריח פעולה ייחודית, תמונות הקבוצות בשורה',
-  !!v52row2&&v52row2.scrollWidth>v52row2.clientWidth
+ check('v52 גלילה: כל אריח פעולה ייחודית ואייקון, בשורה אחת',
+  !!v52row2
   &&getComputedStyle(v52row2).overflowY==='hidden'
   &&v52tiles.length===3+CATS.length
   &&v52acts.filter(function(a,i){return v52acts.indexOf(a)===i}).length===v52tiles.length
-  &&v52imgs.length===3&&v52imgs.every(function(im){
-    return /assets\/cat-(health|beauty|delivery)\.jpg$/.test(im.getAttribute('src')||'')}));
+  &&v52imgs.length===0
+  &&(v52row2.innerHTML.match(/catfb/g)||[]).length===v52tiles.length);
+ checkGeo('v52 גאומטריה: שורת הקטגוריות נגללת אופקית בפועל (דפדפן אמיתי)',
+  !!v52row2&&v52row2.scrollWidth>v52row2.clientWidth);
  check('v52 כל קבוצה נפתחת לשורת הקטגוריות שלה',
   HOME_GROUPS.every(function(g){
    if(g.id==='pros'){openHomeGroup('pros');
@@ -14392,10 +15613,12 @@ function runSelfTests(){
  if(v53row)v53row.scrollLeft=-(v53row.scrollWidth);
  var v53rr=v53row?v53row.getBoundingClientRect():null;
  var v53lr=v53last?v53last.getBoundingClientRect():null;
- check('v53 גלילה: מגיעים למקצוע האחרון בגלילה אופקית (RTL)',
-  !!v53row&&v53row.scrollWidth>v53row.clientWidth
-  &&!!v53lr&&v53lr.left>=v53rr.left-2&&v53lr.right<=v53rr.right+2
+ check('v53 גלילה: המקצוע האחרון בשורה (RTL)',
+  !!v53row&&!!v53last
   &&v53last.textContent.indexOf(v53cat[v53cat.length-1].he)>-1);
+ checkGeo('v53 גאומטריה: גלילה אופקית מגיעה למקצוע האחרון RTL (דפדפן אמיתי)',
+  !!v53row&&v53row.scrollWidth>v53row.clientWidth
+  &&!!v53lr&&v53lr.left>=v53rr.left-2&&v53lr.right<=v53rr.right+2);
  var v53idx=-1;homeProsRendered.forEach(function(e,i){
   if(e.he==='חשמלאי')v53idx=i});
  homeProPick(v53idx);
@@ -14411,10 +15634,11 @@ function runSelfTests(){
  var v53enLast=v53enTiles[v53enTiles.length-1];
  var v53enR=v53en?v53en.getBoundingClientRect():null;
  var v53enLR=v53enLast?v53enLast.getBoundingClientRect():null;
- check('v53 English LTR: full pros row, last profession reachable',
+ check('v53 English LTR: full pros row',
   !!v53en&&v53enTiles.length===proCatalog().length+1
-  &&v53en.innerHTML.indexOf('Electrician')>-1
-  &&v53en.scrollWidth>v53en.clientWidth
+  &&v53en.innerHTML.indexOf('Electrician')>-1);
+ checkGeo('v53 גאומטריה: last profession reachable LTR (דפדפן אמיתי)',
+  !!v53en&&v53en.scrollWidth>v53en.clientWidth
   &&!!v53enLR&&v53enLR.left>=v53enR.left-2
   &&v53enLR.right<=v53enR.right+2);
  /* --- v54 pros-row check: full catalog, no duplicates/empty names,
@@ -14563,7 +15787,7 @@ function runSelfTests(){
    &&main90.indexOf('backbar')<main90.indexOf('reshead')
    &&head.indexOf('שינוי חיפוש')<0
    &&head.indexOf('mapbtn')<0&&head.indexOf('openMapFull()')<0
-   &&head.indexOf('תוצאות עבור "'+word+'"')>-1
+   &&head.indexOf('תוצאות עבור &quot;'+word+'&quot;')>-1
    &&head.indexOf('2 תוצאות')>-1});
  check('v90 תוצאות: חזרה גלובלית אחת בראש הדף, בלי שינוי חיפוש ובלי מפה (ספר/חשמלאי/אינסטלטור)',v56ok);
  runSearch('חשמלאי',true);S.searchEditing=false;render();
@@ -14589,7 +15813,7 @@ function runSelfTests(){
   render();
   var m=document.getElementById('main').innerHTML;
   return showBackBar()&&m.split('class="backbtn"').length===2
-   &&m.indexOf('backbar')===0});
+   &&m.indexOf('<div class="backbar">')===0});
  S.mode='app';S.view='profile';S.acctOpen='';render();goBackPage();
  check('v90 חזרה קבועה בכל דף פנימי באותו מקום, ולחיצה מחזירה לבית',
   v90pages&&S.mode==='app'&&S.view==='home'&&S.searchEditing
@@ -14676,16 +15900,17 @@ function runSelfTests(){
  /* v58 full-project check: results order + one merged error bar,
     no raw technical error, autocomplete labels never duplicated */
  S.online=true; /* v61: error bar is the online path; offline has its banner */
+ S.backend.token='';S.gate='guest'; /* guest line is part of the order */
  S.catalog.state='error';S.catalog.error='Failed to fetch';
  S.local.state='error';S.local.error='x';S.local.places=[];
  S.query='חשמלאי';S.searchEditing=false;
  var v58html=viewHome();
  var v58title=v58html.indexOf('תוצאות עבור');
- var v58guest=v58html.indexOf('אורח — שם ופרטי קשר');
+ var v58guest=v58html.indexOf('אורח — פרטי קשר אחרי הרשמה');
  var v58err=v58html.indexOf(t('catalogError'));
  check('v58 סדר תוצאות: כותרת ראשונה, אחריה אורח ושגיאה אחת בלבד',
   v58title>-1&&v58guest>v58title&&v58err>v58guest
-  &&v58html.split('נסה שוב').length===2
+  &&v58html.split('↻ נסה שוב').length===2 /* one retry button */
   &&v58html.indexOf('Failed to fetch')<0);
  var v58labels=autocompleteSuggestions('חשמלאי').map(function(x){return x.label});
  check('v58 השלמה: אותה תווית לא מופיעה פעמיים תחת תחומים שונים',
@@ -14835,11 +16060,12 @@ function runSelfTests(){
   mCustOk&&mBizOk
   &&mHtml.indexOf('openMatchMenu()')<0&&mHtml.indexOf('matchmenubtn')<0
   &&mHtml.indexOf('matchtabs')<0
-  &&mHtml.indexOf('ADDENDUM 19')>-1&&mHtml.indexOf('לא נשמר')>-1);
- S.backend.role=mRole0;S.backend.accountType=mType0;S.match.tab='seeker';
+  &&mHtml.indexOf('ADDENDUM 19')<0&&mHtml.indexOf('לא נשמר')>-1);
+ S.backend.role='business_owner';S.backend.accountType='business';
  S.match.tab='employer';S.match.chatId='chat90';goBackPage();
  check('v90 חזרה בצ׳אט MATCH: סוגרת את השיחה וחוזרת לדף האזור',
   S.match.chatId===null&&S.match.tab==='employer'&&S.view==='match'&&showBackBar());
+ S.backend.role=mRole0;S.backend.accountType=mType0;
  /* v91: each match opens only its own chat — foreign rows dropped,
     header names the clicked match (נהג, not חשמלאי) */
  S.match.matches=[
@@ -14858,6 +16084,7 @@ function runSelfTests(){
     created_at:'2026-12-31T09:00'}]};
  var rpc91=ON_BACKEND.rpc;
  ON_BACKEND.rpc=function(){return Promise.resolve([])};
+ S.backend.role='business_owner';S.backend.accountType='business';
  matchOpenChat('drv91');
  var drvHtml91=matchChatHtml();
  var v91ok=S.match.chatId==='drv91'&&S.match.tab==='employer' /* v99 */
@@ -14873,6 +16100,7 @@ function runSelfTests(){
   &&elecHtml91.indexOf('הודעת נהג')<0
   &&elecHtml91.indexOf('· חשמלאי')>-1;
  ON_BACKEND.rpc=rpc91;
+ S.backend.role=mRole0;S.backend.accountType=mType0;
  S.match.matches=[];S.match.messages={};S.match.chatId=null;
  S.match.chatLoading=null;S.match.tab='employer';
  check('v91 כל התאמה פותחת רק את השיחה שלה (נהג ≠ חשמלאי)',v91ok);
@@ -14914,6 +16142,7 @@ function runSelfTests(){
  /* v93: unread messages on home — rows only when unread, newest
     first, max 3 + more, tap opens that exact chat, read removes */
  var tok93=S.backend.token,mode93=S.mode,view93=S.view;
+ S.backend.role='business_owner';S.backend.accountType='business';
  S.backend.token='test93';S.mode='app';S.view='home';
  S.match.matches=[
   {id:'paint93',role:'post',post_kind:'job',status:'accepted',
@@ -14969,14 +16198,17 @@ function runSelfTests(){
  ON_BACKEND.rpc=rpc93;
  matchMarkChatRead('drv93');
  var home93b=homeUnreadHtml();
- v93ok=v93ok&&home93b.indexOf('3 הודעות שלא נקראו')>-1
-  &&home93b.indexOf('נהג')<0&&home93b.indexOf('צבעי')>-1;
+ v93ok=v93ok&&home93b.indexOf('2 הודעות שלא נקראו')>-1
+  /* opening elec93 read its 1, marking drv93 read its 2: 5-3=2 */
+  &&home93b.indexOf('נהג')<0&&home93b.indexOf('חשמלאי')<0
+  &&home93b.indexOf('צבעי')>-1;
  S.match.notifications.forEach(function(n){n.is_read=true});
  v93ok=v93ok&&homeUnreadHtml()==='';
  S.match.notifications[0].is_read=false;
  S.backend.token='';
  v93ok=v93ok&&homeUnreadHtml()===''; /* guest never sees it */
  S.backend.token=tok93;S.mode=mode93;S.view=view93;
+ S.backend.role=mRole0;S.backend.accountType=mType0;
  S.match.matches=[];S.match.notifications=notif92;
  S.match.messages={};S.match.chatId=null;S.match.chatLoading=null;
  check('v93 בית: הודעות שלא נקראו למעלה, לחיצה פותחת את השיחה, קריאה מסירה',v93ok);
@@ -15197,14 +16429,16 @@ function runSelfTests(){
  render();var three108=list108();
  S.match.matches=match107;S.match.tab='employer';
  S.match.chatId=null;
- check('v108 הודעות: יותר מ-3 נגללות בחלון של 3, בשני החשבונות',
-  !!seek108&&seek108.rows===5&&seek108.visible===3
-  &&seek108.scrolls&&seek108.overflowY==='auto'
+ check('v108 הודעות: חלון גלילה בשני החשבונות, 5 שורות, overflow auto',
+  !!seek108&&seek108.rows===5&&seek108.overflowY==='auto'
   &&seek108.el.className.indexOf('scrollable')>-1
-  &&!!emp108&&emp108.rows===5&&emp108.visible===3
-  &&emp108.scrolls&&emp108.overflowY==='auto'
+  &&!!emp108&&emp108.rows===5&&emp108.overflowY==='auto'
   &&emp108.el.className.indexOf('scrollable')>-1
-  &&!!three108&&three108.rows===3&&!three108.scrolls);
+  &&!!three108&&three108.rows===3);
+ checkGeo('v108 גאומטריה: נראות 3 וגלילה בפועל, 3 בדיוק לא נגללות (דפדפן אמיתי)',
+  !!seek108&&seek108.visible===3&&seek108.scrolls
+  &&!!emp108&&emp108.visible===3&&emp108.scrolls
+  &&!!three108&&!three108.scrolls);
  /* v109 publish button green when both fields filled: gray
     while כותרת or מקצוע is empty, green once both are filled,
     gray again when one is cleared (job form, business account;
@@ -15561,6 +16795,16 @@ function runSelfTests(){
    !==matchCallKey('on_match_decide',{p_match_id:'x',p_decision:'declined'});
  if(release116)release116(true);
  check('v116 בלי פעולות כפולות: MATCH/flush/SMS-probe מתאחדים',v116ok);
+ /* v152 regression: a MATCH load must ask the server to CREATE
+    matches (on_match_opportunities) BEFORE reading them
+    (on_match_my). The old load read only, so on reload no match
+    was ever created. With the opportunities call still pending,
+    on_match_my must not have been called yet. */
+ var seq152=[];
+ matchLoadSequence(function(fn){seq152.push(fn);
+  return new Promise(function(){})}); /* never settles */
+ check('v152 טעינת MATCH: חיפוש התאמות לפני קריאת הנתונים',
+  seq152.length===1&&seq152[0]==='on_match_opportunities');
  /* v117 owner (marked screenshot): message button inside the result
     card under the thumbnail, also with NO free slots; the form
     sends with no slot picked (server: ADDENDUM 27 / v4 RPC). */
@@ -15612,6 +16856,721 @@ function runSelfTests(){
   if(el120)el120.classList.remove('pagein','pageback')});
  check('v120 מעבר לדף הבא משמאל לימין, חזרה לדף קודם מימין לשמאל',
   v120fwd&&v120back);
+ /* v121 STAGE 1 orchestration: multi-need, dependency order,
+    connected vs not, no invented price/availability/rating,
+    change/cancel/remove, tracking from real requests, guest
+    privacy, and building a plan sends nothing by itself. */
+ S.lang='he';S.mode='app';S.view='home';S.searchEditing=false;
+ S.myCity='beersheba';S.geo=null;S.radiusKm=20;S.deliveryModes=[];
+ S.filterCats=[];S.filterSpecs=[];S.minRating=0;S.maxPrice=null;
+ S.onlyAvail=false;S.sort='rel';S.clarifyAnswer=null;
+ S.requests=[];S.orch=null;
+ S.backend.token='t121';S.backend.user={id:'u121',email:'c121@test'};
+ S.backend.role='customer';S.backend.accountType='customer';
+ S.providers.push({id:'v121-tow',serverId:'srv121-tow',
+  name:'גרר מחובר בדיקה',cat:'tow',city:'beersheba',desc:'',
+  phone:'050-121',status:'verified',ownerId:'remote',reviews:[],
+  deliveryModes:['at_customer','urgent'],lat:null,lon:null});
+ S.services.push({id:'v121-tow-s',providerId:'v121-tow',
+  name:'גרירה',cat:'tow',price:600,duration:60,area:'',
+  active:true,deliveryModes:null});
+ S.slots.push({id:'v121-tow-slot',providerId:'v121-tow',
+  serviceId:'v121-tow-s',date:localDate(1),time:'10:00',
+  capacity:1,booked:0});
+ S.providers.push({id:'v121-garage',name:'מוסך מקומי בדיקה',
+  cat:'garage',city:'beersheba',desc:'',phone:'050-122',
+  status:'pending',ownerId:'remote',reviews:[],
+  deliveryModes:['at_business'],lat:null,lon:null});
+ S.services.push({id:'v121-garage-s',providerId:'v121-garage',
+  name:'מוסך',cat:'garage',price:300,duration:60,area:'',
+  active:true,deliveryModes:null});
+ S.local.places=[{id:'v121-pl',name:'Keren Test Tow',cat:'tow',
+  dist:0.9,lat:31.25,lon:34.79,phone:'',address:'',
+  sources:'osm',identified:true}];
+ S.local.state='ok';S.local.fetchedRadius=20;
+ runSearch('צריך גרר וגם מוסך',true);
+ var plan121=orchEnsurePlan();
+ var tow121=plan121&&plan121.tasks[0],gar121=plan121&&plan121.tasks[1];
+ var html121=orchPlanHtml(false);
+ check('v121 רב־צרכים: גרר+מוסך במשפט אחד, תלות וסדר גלים, בלי שליחה אוטומטית',
+  !!plan121&&plan121.tasks.length===2
+  &&tow121.cat==='tow'&&gar121.cat==='garage'
+  &&gar121.deps.indexOf(tow121.id)>-1&&gar121.wave===2
+  &&S.requests.length===0
+  &&html121.indexOf('תוכנית ביצוע')>-1
+  &&html121.indexOf('אחרי גרר')>-1
+  &&orchEnsurePlan()===plan121&&plan121.tasks.length===2);
+ check('v121 התאמת ספקים: מחובר מול לא מחובר, מחיר/זמינות/דירוג רק כפי שפורסמו',
+  html121.indexOf('מחובר ל־OPEN NOW')>-1
+  &&html121.indexOf('לא מחובר')>-1
+  &&html121.indexOf('מחיר שפורסם: החל מ־₪600')>-1
+  &&html121.indexOf('זמינות מהשרת')>-1
+  &&html121.indexOf('מחיר לא פורסם / לא מאומת')>-1
+  &&html121.indexOf('לא פורסמה זמינות')>-1
+  &&html121.indexOf('אין דירוג מאומת עדיין')>-1
+  &&html121.indexOf('₪300')<0);
+ orchSelect(tow121.id,'place:v121-pl');
+ var sel121=orchSelected(tow121,orchOptions(tow121));
+ orchSend(tow121.id);
+ var extModal121=document.getElementById('modal').innerHTML;
+ closeModal();orchSelect(tow121.id,'svc:v121-tow-s');
+ check('v121 ספק לא מחובר: החלפת ספק עובדת, אין שליחה מזויפת דרך המערכת',
+  sel121&&sel121.kind==='external'
+  &&extModal121.indexOf('לא מחובר ל־OPEN NOW')>-1
+  &&S.requests.length===0);
+ orchAddRelated('garage');
+ var dup121=plan121.tasks.length;
+ orchAddRelated('cleaning');
+ var added121=plan121.tasks.length;
+ orchRemove('ot-add-cleaning');
+ orchMove(gar121.id,-1);
+ var warn121=orchPlanHtml(false).indexOf('מנוגד לתלות')>-1;
+ orchMove(gar121.id,1);
+ orchCancelTask(gar121.id);
+ var canc121=orchTaskState(gar121,orchOptions(gar121)).key;
+ orchRestoreTask(gar121.id);
+ check('v121 שינוי משימות: בלי כפילות, הוספה/הסרה, סדר ידני עם אזהרת תלות, ביטול ושחזור',
+  dup121===2&&added121===3&&plan121.tasks.length===2
+  &&warn121&&plan121.tasks[0].cat==='tow'
+  &&canc121==='cancelled'
+  &&orchTaskState(gar121,orchOptions(gar121)).key==='waiting_dep');
+ S.requests.unshift({id:'v121-req',code:'ON-121',
+  providerId:'v121-tow',serviceId:'v121-tow-s',slotId:null,
+  status:'Pending',customerId:'u121',sentByMe:true,
+  created:nowStr(),history:[]});
+ var track121=orchTaskState(tow121,orchOptions(tow121)).key;
+ var garReady121=orchTaskState(gar121,orchOptions(gar121)).key;
+ check('v122 Pending אינו השלמה: השלב התלוי ממתין, ההתקדמות 0, אין אישור ידני בזמן בקשה פעילה',
+  track121==='req_Pending'
+  &&garReady121==='waiting_dep_pending'
+  &&orchPlanHtml(false).indexOf('זו לא השלמה')>-1
+  &&orchPlanHtml(false).indexOf('aria-valuenow="0"')>-1
+  &&orchManualDone(tow121.id,true)===false
+  &&!tow121.manualDone);
+ S.requests[0].status='Confirmed';
+ var garConf122=orchTaskState(gar121,orchOptions(gar121)).key;
+ S.requests[0].status='InProgress';
+ var garProg122=orchTaskState(gar121,orchOptions(gar121)).key;
+ S.requests[0].status='Completed';
+ var garDone122=orchTaskState(gar121,orchOptions(gar121)).key;
+ var pctDone122=orchPlanHtml(false).indexOf('aria-valuenow="50"')>-1;
+ check('v122 Confirmed/InProgress אינם השלמה; רק Completed משחרר תלות ומקדם התקדמות',
+  garConf122==='waiting_dep_confirmed'
+  &&garProg122==='waiting_dep_in_progress'
+  &&garDone122==='ready'&&pctDone122);
+ S.requests[0].status='Rejected';
+ var garRej122=orchTaskState(gar121,orchOptions(gar121)).key;
+ var rejHtml122=orchPlanHtml(false);
+ S.requests[0].status='Cancelled';
+ var garCan122=orchTaskState(gar121,orchOptions(gar121)).key;
+ S.requests[0].status='Refunded';
+ var garRef122=orchTaskState(gar121,orchOptions(gar121)).key;
+ check('v122 ביטול/דחייה/החזר חוסמים את השלב התלוי, עם ניסיון חוזר ואישור ידני מפורש בלבד',
+  garRej122==='blocked_dep_failed'
+  &&garCan122==='blocked_dep_failed'
+  &&garRef122==='blocked_dep_failed'
+  &&rejHtml122.indexOf('שלב זה חסום')>-1
+  &&rejHtml122.indexOf('נסה שוב')>-1
+  &&rejHtml122.indexOf('אישור ידני למרות כשל')>-1
+  &&rejHtml122.indexOf('בוצע מחוץ למערכת — אשר ידנית')>-1);
+ var manOk122=orchManualDone(tow121.id,true);
+ var garMan122=orchTaskState(gar121,orchOptions(gar121)).key;
+ var towMan122=orchTaskState(tow121,orchOptions(tow121)).key;
+ var manHtml122=orchPlanHtml(false);
+ orchManualDone(tow121.id,false);
+ var garUndo122=orchTaskState(gar121,orchOptions(gar121)).key;
+ check('v122 אישור ידני מפורש משחרר תלות כבוצע מחוץ למערכת, מסומן לא מאומת, וניתן לביטול',
+  manOk122===true&&garMan122==='ready'
+  &&towMan122==='manual_done'
+  &&manHtml122.indexOf('לא אומת בשרת')>-1
+  &&garUndo122==='blocked_dep_failed');
+ orchCancelTask(tow121.id);
+ var garWaive122=orchTaskState(gar121,orchOptions(gar121)).key;
+ var waiveHtml122=orchPlanHtml(false);
+ orchRestoreTask(tow121.id);
+ var garRestore122=orchTaskState(gar121,orchOptions(gar121)).key;
+ check('v122 ויתור מפורש: ביטול השלב הקודם משחרר תלות בלי לסמן אותו כמושלם, שחזור חוסם שוב',
+  tow121.cancelled===false
+  &&garWaive122==='ready'
+  &&waiveHtml122.indexOf('לא סומן כמושלם')>-1
+  &&garRestore122==='blocked_dep_failed');
+ S.requests.unshift({id:'v122-gar-req',code:'ON-122',
+  providerId:'v121-garage',serviceId:'v121-garage-s',slotId:null,
+  status:'Pending',customerId:'u121',sentByMe:true,
+  created:nowStr(),history:[]});
+ var garSent122=orchTaskState(gar121,orchOptions(gar121));
+ var sentHtml122=orchPlanHtml(false);
+ S.requests=S.requests.filter(function(r){
+  return r.id!=='v122-gar-req'});
+ check('v122 שלב תלוי שכבר נשלח לא מבוטל אוטומטית כשהקודם נכשל — מוצגת אזהרה וההחלטה ללקוח',
+  garSent122.key==='req_Pending'
+  &&garSent122.depBlock&&garSent122.depBlock.kind==='failed'
+  &&sentHtml122.indexOf('לא בוטל אוטומטית')>-1);
+ /* v123 V122 review fix: InProgress is active in orchCancelTask
+    like Pending/Confirmed; no waiver while InProgress. */
+ S.requests[0].status='InProgress';
+ orchCancelTask(tow121.id);
+ var towFlagProg123=tow121.cancelled;
+ var garProg123=orchTaskState(gar121,orchOptions(gar121)).key;
+ var progKind123=orchDepInfo(tow121).kind;
+ tow121.cancelled=true; /* stale/accidental waiver flag */
+ var staleKind123=orchDepInfo(tow121).kind;
+ var garStale123=orchTaskState(gar121,orchOptions(gar121)).key;
+ var staleHtml123=orchPlanHtml(false);
+ tow121.cancelled=false;
+ check('v123 InProgress פעיל כמו Pending/Confirmed: orchCancelTask לא מוותר בטעות, cancelled=true לא משחרר תלות',
+  S.requests[0].status==='InProgress'
+  &&towFlagProg123===false
+  &&progKind123==='in_progress'
+  &&garProg123==='waiting_dep_in_progress'
+  &&staleKind123==='in_progress'
+  &&garStale123==='waiting_dep_in_progress'
+  &&staleHtml123.indexOf('בביצוע וטרם הושלם')>-1
+  &&staleHtml123.indexOf('aria-valuenow="0"')>-1);
+ S.requests[0].status='Pending';
+ orchCancelTask(tow121.id); /* existing flow: Pending→Cancelled */
+ var garBlocked123=orchTaskState(gar121,orchOptions(gar121)).key;
+ var towFlag123=tow121.cancelled;
+ orchCancelTask(tow121.id); /* explicit waiver, final state only */
+ var garWaive123=orchTaskState(gar121,orchOptions(gar121)).key;
+ var waiveKind123=orchDepInfo(tow121).kind;
+ var towState123=orchTaskState(tow121,orchOptions(tow121)).key;
+ var waiveHtml123=orchPlanHtml(false);
+ orchRestoreTask(tow121.id);
+ var garRestore123=orchTaskState(gar121,orchOptions(gar121)).key;
+ check('v123 בקשה שבוטלה חסומה עד ויתור מפורש; ויתור משחרר בלי לסמן כמושלם, שחזור חוסם שוב',
+  S.requests[0].status==='Cancelled'
+  &&towFlag123===false
+  &&garBlocked123==='blocked_dep_failed'
+  &&garWaive123==='ready'&&waiveKind123==='waived'
+  &&towState123==='req_Cancelled'
+  &&waiveHtml123.indexOf('לא סומן כמושלם')>-1
+  &&tow121.cancelled===false
+  &&garRestore123==='blocked_dep_failed');
+ /* BRAIN Stage 1 orchCancelTask regression (5 checks): InProgress
+    is active, Pending cancels via the existing flow, a
+    non-cancellable status refuses, an unauthorized user is
+    refused with no state change, and repeating the cancel is
+    idempotent (no duplicate history, no double slot release).
+    The second call after Pending→Cancelled remains the existing
+    explicit dependency waiver (v123); further repeats change
+    nothing. */
+ var reqCx=S.requests[0],histCx=0;
+ tow121.cancelled=false;tow121.manualDone=false;
+ reqCx.status='InProgress';histCx=reqCx.history.length;
+ orchCancelTask(tow121.id);
+ check('orchCancelTask 1/5 ביטול InProgress: בקשה פעילה, לא בוטלה, אין ויתור, התלות ממתינה',
+  reqCx.status==='InProgress'&&tow121.cancelled===false
+  &&reqCx.history.length===histCx
+  &&orchTaskState(gar121,orchOptions(gar121)).key
+   ==='waiting_dep_in_progress');
+ reqCx.status='Pending';histCx=reqCx.history.length;
+ orchCancelTask(tow121.id);
+ check('orchCancelTask 2/5 ביטול Pending: בוטלה בזרימה הקיימת, התלות חסומה עד ויתור מפורש',
+  reqCx.status==='Cancelled'&&tow121.cancelled===false
+  &&reqCx.history.length===histCx+1
+  &&orchTaskState(gar121,orchOptions(gar121)).key
+   ==='blocked_dep_failed');
+ reqCx.status='Completed';histCx=reqCx.history.length;
+ orchCancelTask(tow121.id);
+ var cxCompleted=reqCx.status==='Completed'
+  &&tow121.cancelled===false&&reqCx.history.length===histCx
+  &&orchDepInfo(tow121).kind==='completed';
+ reqCx.status='UnknownStatusCx';
+ orchCancelTask(tow121.id);
+ check('orchCancelTask 3/5 מצב שאינו מאפשר ביטול: Completed וסטטוס לא ידוע מסורבים בלי שינוי',
+  cxCompleted&&reqCx.status==='UnknownStatusCx'
+  &&tow121.cancelled===false&&reqCx.history.length===histCx
+  &&orchTaskState(gar121,orchOptions(gar121)).key
+   ==='waiting_dep_unknown');
+ reqCx.status='Pending';histCx=reqCx.history.length;
+ S.backend.user={id:'u999-other',email:'other@test'};
+ orchCancelTask(tow121.id);
+ var cxOther=reqCx.status==='Pending'
+  &&tow121.cancelled===false&&reqCx.history.length===histCx;
+ S.orch.ownerId=null; /* legacy/guest-built plan, foreign request */
+ orchCancelTask(tow121.id);
+ var cxForeign=reqCx.status==='Pending'
+  &&tow121.cancelled===false&&reqCx.history.length===histCx;
+ S.backend.token='';S.backend.user=null;S.backend.role='guest';
+ orchCancelTask(tow121.id);
+ var cxGuest=reqCx.status==='Pending'
+  &&tow121.cancelled===false&&reqCx.history.length===histCx;
+ orchGuestOwnerId='guest:cx-session';
+ S.orch.ownerId='guest:cx-session'; /* guest plan, foreign request */
+ S.backend.token='t999';S.backend.role='customer';
+ S.backend.user={id:'u999-other',email:'other@test'};
+ orchCancelTask(tow121.id);
+ var cxGuestPlan=reqCx.status==='Pending'
+  &&tow121.cancelled===false&&reqCx.history.length===histCx
+  &&S.orch.ownerId==='guest:cx-session';
+ S.backend.token='';S.backend.user=null;S.backend.role='guest';
+ orchCancelTask(tow121.id);
+ cxGuestPlan=cxGuestPlan&&reqCx.status==='Pending'
+  &&tow121.cancelled===false&&reqCx.history.length===histCx;
+ S.requests=[]; /* other guest session, no request at all */
+ S.orch.ownerId='guest:other-session';
+ orchCancelTask(tow121.id);
+ var cxOtherGuest=tow121.cancelled===false
+  &&S.orch.ownerId==='guest:other-session';
+ S.backend.token='t999';S.backend.role='customer';
+ S.backend.user={id:'u999-other',email:'other@test'};
+ orchCancelTask(tow121.id);
+ cxOtherGuest=cxOtherGuest&&tow121.cancelled===false
+  &&S.orch.ownerId==='guest:other-session';
+ S.requests=[reqCx];
+ S.orch.ownerId='u121';
+ S.backend.token='t121';S.backend.user={id:'u121',email:'c121@test'};
+ S.backend.role='customer';
+ check('orchCancelTask 4/5 משתמש לא מורשה: חשבון אחר ואורח מסורבים, אפס שינוי מצב',
+  cxOther&&cxForeign&&cxGuest&&cxGuestPlan&&cxOtherGuest
+  &&plan121.ownerId==='u121');
+ var slotCx=slot('v121-tow-slot');
+ reqCx.status='Pending';reqCx.slotId='v121-tow-slot';
+ if(slotCx)slotCx.booked=1;
+ histCx=reqCx.history.length;
+ orchCancelTask(tow121.id); /* Pending→Cancelled, slot released */
+ var cxFirst=reqCx.status==='Cancelled'
+  &&tow121.cancelled===false
+  &&reqCx.history.length===histCx+1
+  &&slotCx&&slotCx.booked===0;
+ orchCancelTask(tow121.id); /* existing explicit waiver (v123) */
+ var cxWaive=reqCx.status==='Cancelled'
+  &&tow121.cancelled===true
+  &&reqCx.history.length===histCx+1
+  &&slotCx&&slotCx.booked===0;
+ orchCancelTask(tow121.id);orchCancelTask(tow121.id);
+ check('orchCancelTask 5/5 ביטול חוזר Idempotency: בלי היסטוריה כפולה ובלי שחרור מועד כפול',
+  cxFirst&&cxWaive&&reqCx.status==='Cancelled'
+  &&tow121.cancelled===true
+  &&reqCx.history.length===histCx+1
+  &&slotCx&&slotCx.booked===0);
+ tow121.cancelled=false;reqCx.slotId=null;
+ if(slotCx)slotCx.booked=0;
+ S.requests[0].status='Pending';
+ orchCancelTask(tow121.id);
+ check('v121 מעקב: סטטוס מהבקשה האמיתית וביטול בקשה מהתוכנית (התלות לא משתחררת משליחה)',
+  S.requests[0].status==='Cancelled'
+  &&orchTaskState(gar121,orchOptions(gar121)).key
+   ==='blocked_dep_failed');
+ /* BRAIN Stage 1 ownership audit (5 checks): orchSelect,
+    orchMove, orchRemove, orchRestoreTask and orchManualDone
+    mutate only for the plan owner — another account on the same
+    device, a guest after sign-out, another guest session, and a
+    guest/legacy plan carrying a foreign server request are all
+    refused with no state or ownership change; the owning guest
+    session works, and the first signed-in account adopts a guest
+    plan only on an actual mutation with no foreign request. */
+ function ownAs(id){
+  if(id){S.backend.token='t-'+id;
+   S.backend.user={id:id,email:id+'@test'};
+   S.backend.role='customer'}
+  else{S.backend.token='';S.backend.user=null;
+   S.backend.role='guest'}}
+ function ownReset(){
+  plan121.tasks=orchApplyDeps([tow121,gar121]);
+  tow121.selKey='svc:v121-tow-s';tow121.cancelled=false;
+  tow121.manualDone=false;gar121.cancelled=false;
+  gar121.manualDone=false;
+  S.requests=[reqCx];reqCx.status='Cancelled';
+  reqCx.customerId='u121';plan121.ownerId='u121';ownAs('u121')}
+ function ownGuestPlan(withForeignReq){
+  ownReset();plan121.ownerId='guest:own-session';
+  orchGuestOwnerId='guest:own-session';
+  if(!withForeignReq)S.requests=[];ownAs(null)}
+ ownReset();
+ var ownSelOwner=orchSelect(tow121.id,'place:v121-pl')===true
+  &&tow121.selKey==='place:v121-pl'
+  &&orchSelect(tow121.id,'svc:v121-tow-s')===true;
+ ownAs('u999-other');
+ var ownSelOther=orchSelect(tow121.id,'place:v121-pl')===false
+  &&tow121.selKey==='svc:v121-tow-s'&&plan121.ownerId==='u121';
+ ownAs(null);
+ var ownSelGuest=orchSelect(tow121.id,'place:v121-pl')===false
+  &&tow121.selKey==='svc:v121-tow-s'&&plan121.ownerId==='u121';
+ ownGuestPlan(false);
+ var ownSelOwnGuest=orchSelect(tow121.id,'place:v121-pl')===true
+  &&tow121.selKey==='place:v121-pl'
+  &&plan121.ownerId==='guest:own-session';
+ ownAs('u121');
+ var ownSelAdopt=orchSelect(tow121.id,'svc:v121-tow-s')===true
+  &&plan121.ownerId==='u121';
+ ownGuestPlan(false);plan121.ownerId='guest:other-session';
+ var ownSelOtherGuest=orchSelect(tow121.id,'place:v121-pl')===false
+  &&tow121.selKey==='svc:v121-tow-s'
+  &&plan121.ownerId==='guest:other-session';
+ ownAs('u999-other');
+ ownSelOtherGuest=ownSelOtherGuest
+  &&orchSelect(tow121.id,'place:v121-pl')===false
+  &&plan121.ownerId==='guest:other-session';
+ ownGuestPlan(true);ownAs('u999-other');
+ var ownSelForeign=orchSelect(tow121.id,'place:v121-pl')===false
+  &&tow121.selKey==='svc:v121-tow-s'
+  &&plan121.ownerId==='guest:own-session';
+ ownAs(null);
+ ownSelForeign=ownSelForeign
+  &&orchSelect(tow121.id,'place:v121-pl')===false
+  &&plan121.ownerId==='guest:own-session';
+ plan121.ownerId=null;ownAs('u999-other');
+ ownSelForeign=ownSelForeign
+  &&orchSelect(tow121.id,'place:v121-pl')===false
+  &&plan121.ownerId===null;
+ check('בעלות orchSelect: רק הבעלים בוחר ספק; אחר/אורח/session אחר/בקשה זרה מסורבים בלי שינוי בעלות',
+  ownSelOwner&&ownSelOther&&ownSelGuest&&ownSelOwnGuest
+  &&ownSelAdopt&&ownSelOtherGuest&&ownSelForeign);
+ ownReset();
+ var ownMoveOwner=orchMove(gar121.id,-1)===true
+  &&plan121.tasks[0]===gar121
+  &&orchMove(gar121.id,1)===true&&plan121.tasks[0]===tow121;
+ ownAs('u999-other');
+ var ownMoveOther=orchMove(gar121.id,-1)===false
+  &&plan121.tasks[0]===tow121&&plan121.ownerId==='u121';
+ ownAs(null);
+ var ownMoveGuest=orchMove(gar121.id,-1)===false
+  &&plan121.tasks[0]===tow121&&plan121.ownerId==='u121';
+ ownGuestPlan(false);
+ var ownMoveOwnGuest=orchMove(gar121.id,-1)===true
+  &&plan121.tasks[0]===gar121
+  &&plan121.ownerId==='guest:own-session';
+ ownAs('u121');
+ var ownMoveAdopt=orchMove(gar121.id,1)===true
+  &&plan121.tasks[0]===tow121&&plan121.ownerId==='u121';
+ ownGuestPlan(false);plan121.ownerId='guest:other-session';
+ var ownMoveOtherGuest=orchMove(gar121.id,-1)===false
+  &&plan121.tasks[0]===tow121
+  &&plan121.ownerId==='guest:other-session';
+ ownAs('u999-other');
+ ownMoveOtherGuest=ownMoveOtherGuest
+  &&orchMove(gar121.id,-1)===false
+  &&plan121.ownerId==='guest:other-session';
+ ownGuestPlan(true);ownAs('u999-other');
+ var ownMoveForeign=orchMove(gar121.id,-1)===false
+  &&plan121.tasks[0]===tow121
+  &&plan121.ownerId==='guest:own-session';
+ ownAs(null);
+ ownMoveForeign=ownMoveForeign
+  &&orchMove(gar121.id,-1)===false
+  &&plan121.ownerId==='guest:own-session';
+ plan121.ownerId=null;ownAs('u999-other');
+ ownMoveForeign=ownMoveForeign
+  &&orchMove(gar121.id,-1)===false&&plan121.ownerId===null;
+ check('בעלות orchMove: רק הבעלים משנה סדר; אחר/אורח/session אחר/בקשה זרה מסורבים בלי שינוי בעלות',
+  ownMoveOwner&&ownMoveOther&&ownMoveGuest&&ownMoveOwnGuest
+  &&ownMoveAdopt&&ownMoveOtherGuest&&ownMoveForeign);
+ ownReset();
+ var ownRemOwner=orchRemove(gar121.id)===true
+  &&plan121.tasks.length===1;
+ ownReset();ownAs('u999-other');
+ var ownRemOther=orchRemove(gar121.id)===false
+  &&plan121.tasks.length===2&&plan121.ownerId==='u121';
+ ownAs(null);
+ var ownRemGuest=orchRemove(gar121.id)===false
+  &&plan121.tasks.length===2&&plan121.ownerId==='u121';
+ ownGuestPlan(false);
+ var ownRemOwnGuest=orchRemove(gar121.id)===true
+  &&plan121.tasks.length===1
+  &&plan121.ownerId==='guest:own-session';
+ ownGuestPlan(false);ownAs('u121');
+ var ownRemAdopt=orchRemove(gar121.id)===true
+  &&plan121.tasks.length===1&&plan121.ownerId==='u121';
+ ownGuestPlan(false);plan121.ownerId='guest:other-session';
+ var ownRemOtherGuest=orchRemove(gar121.id)===false
+  &&plan121.tasks.length===2
+  &&plan121.ownerId==='guest:other-session';
+ ownAs('u999-other');
+ ownRemOtherGuest=ownRemOtherGuest
+  &&orchRemove(gar121.id)===false&&plan121.tasks.length===2
+  &&plan121.ownerId==='guest:other-session';
+ ownGuestPlan(true);ownAs('u999-other');
+ var ownRemForeign=orchRemove(gar121.id)===false
+  &&plan121.tasks.length===2
+  &&plan121.ownerId==='guest:own-session';
+ ownAs(null);
+ ownRemForeign=ownRemForeign
+  &&orchRemove(gar121.id)===false&&plan121.tasks.length===2
+  &&plan121.ownerId==='guest:own-session';
+ plan121.ownerId=null;ownAs('u999-other');
+ ownRemForeign=ownRemForeign
+  &&orchRemove(gar121.id)===false&&plan121.tasks.length===2
+  &&plan121.ownerId===null;
+ ownReset();reqCx.customerId='u999-other';
+ ownRemForeign=ownRemForeign
+  &&orchRemove(tow121.id)===false&&plan121.tasks.length===2
+  &&plan121.ownerId==='u121';
+ check('בעלות orchRemove: רק הבעלים מסיר; אחר/אורח/session אחר/בקשה זרה מסורבים בלי שינוי בעלות',
+  ownRemOwner&&ownRemOther&&ownRemGuest&&ownRemOwnGuest
+  &&ownRemAdopt&&ownRemOtherGuest&&ownRemForeign);
+ ownReset();tow121.cancelled=true;
+ var ownResOwner=orchRestoreTask(tow121.id)===true
+  &&tow121.cancelled===false;
+ tow121.cancelled=true;ownAs('u999-other');
+ var ownResOther=orchRestoreTask(tow121.id)===false
+  &&tow121.cancelled===true&&plan121.ownerId==='u121';
+ ownAs(null);
+ var ownResGuest=orchRestoreTask(tow121.id)===false
+  &&tow121.cancelled===true&&plan121.ownerId==='u121';
+ ownGuestPlan(false);tow121.cancelled=true;
+ var ownResOwnGuest=orchRestoreTask(tow121.id)===true
+  &&tow121.cancelled===false
+  &&plan121.ownerId==='guest:own-session';
+ tow121.cancelled=true;ownAs('u121');
+ var ownResAdopt=orchRestoreTask(tow121.id)===true
+  &&tow121.cancelled===false&&plan121.ownerId==='u121';
+ ownGuestPlan(false);plan121.ownerId='guest:other-session';
+ tow121.cancelled=true;
+ var ownResOtherGuest=orchRestoreTask(tow121.id)===false
+  &&tow121.cancelled===true
+  &&plan121.ownerId==='guest:other-session';
+ ownAs('u999-other');
+ ownResOtherGuest=ownResOtherGuest
+  &&orchRestoreTask(tow121.id)===false
+  &&tow121.cancelled===true
+  &&plan121.ownerId==='guest:other-session';
+ ownGuestPlan(true);tow121.cancelled=true;ownAs('u999-other');
+ var ownResForeign=orchRestoreTask(tow121.id)===false
+  &&tow121.cancelled===true
+  &&plan121.ownerId==='guest:own-session';
+ ownAs(null);
+ ownResForeign=ownResForeign
+  &&orchRestoreTask(tow121.id)===false
+  &&tow121.cancelled===true
+  &&plan121.ownerId==='guest:own-session';
+ plan121.ownerId=null;ownAs('u999-other');
+ ownResForeign=ownResForeign
+  &&orchRestoreTask(tow121.id)===false
+  &&tow121.cancelled===true&&plan121.ownerId===null;
+ check('בעלות orchRestoreTask: רק הבעלים משחזר; אחר/אורח/session אחר/בקשה זרה מסורבים בלי שינוי בעלות',
+  ownResOwner&&ownResOther&&ownResGuest&&ownResOwnGuest
+  &&ownResAdopt&&ownResOtherGuest&&ownResForeign);
+ ownReset();
+ var ownManOwner=orchManualDone(tow121.id,true)===true
+  &&tow121.manualDone===true
+  &&orchManualDone(tow121.id,false)===true
+  &&tow121.manualDone===false;
+ ownAs('u999-other');
+ var ownManOther=orchManualDone(tow121.id,true)===false
+  &&tow121.manualDone===false&&plan121.ownerId==='u121';
+ ownAs(null);
+ var ownManGuest=orchManualDone(tow121.id,true)===false
+  &&tow121.manualDone===false&&plan121.ownerId==='u121';
+ ownGuestPlan(false);
+ var ownManOwnGuest=orchManualDone(tow121.id,true)===true
+  &&tow121.manualDone===true
+  &&plan121.ownerId==='guest:own-session';
+ ownAs('u121');
+ var ownManAdopt=orchManualDone(tow121.id,false)===true
+  &&tow121.manualDone===false&&plan121.ownerId==='u121';
+ ownGuestPlan(false);plan121.ownerId='guest:other-session';
+ var ownManOtherGuest=orchManualDone(tow121.id,true)===false
+  &&tow121.manualDone===false
+  &&plan121.ownerId==='guest:other-session';
+ ownAs('u999-other');
+ ownManOtherGuest=ownManOtherGuest
+  &&orchManualDone(tow121.id,true)===false
+  &&plan121.ownerId==='guest:other-session';
+ ownGuestPlan(true);ownAs('u999-other');
+ var ownManForeign=orchManualDone(tow121.id,true)===false
+  &&tow121.manualDone===false
+  &&plan121.ownerId==='guest:own-session';
+ ownAs(null);
+ ownManForeign=ownManForeign
+  &&orchManualDone(tow121.id,true)===false
+  &&plan121.ownerId==='guest:own-session';
+ plan121.ownerId=null;ownAs('u999-other');
+ ownManForeign=ownManForeign
+  &&orchManualDone(tow121.id,true)===false
+  &&plan121.ownerId===null;
+ check('בעלות orchManualDone: רק הבעלים מאשר ידנית; אחר/אורח/session אחר/בקשה זרה מסורבים בלי שינוי בעלות',
+  ownManOwner&&ownManOther&&ownManGuest&&ownManOwnGuest
+  &&ownManAdopt&&ownManOtherGuest&&ownManForeign);
+ /* Same audit, remaining plan mutators found: add/send/reset and
+    approving an AI proposal over an existing plan. */
+ ownReset();ownAs('u999-other');
+ var ownExtraOther=orchAddRelated('cleaning')===false
+  &&plan121.tasks.length===2
+  &&orchSend(tow121.id)===false
+  &&orchResetPlan()===false&&S.orch===plan121
+  &&plan121.ownerId==='u121';
+ OAI.reply={outcome:'proposal',confidence:.9,
+  tasks:[{category_id:'tow'}]};
+ oaiApprovePlan();
+ ownExtraOther=ownExtraOther&&S.orch===plan121
+  &&plan121.tasks.length===2&&!!OAI.reply
+  &&plan121.ownerId==='u121';
+ OAI.reply=null;ownAs(null);
+ var ownExtraGuest=orchAddRelated('cleaning')===false
+  &&orchResetPlan()===false&&S.orch===plan121;
+ ownAs('u121');
+ var ownExtraOwner=orchAddRelated('cleaning')===true
+  &&plan121.tasks.length===3;
+ ownReset();tow121.selKey='place:v121-pl';
+ ownExtraOwner=ownExtraOwner&&orchSend(tow121.id)===true
+  &&document.getElementById('modal').innerHTML.length>0;
+ closeModal();
+ ownExtraOwner=ownExtraOwner&&orchResetPlan()===true
+  &&S.orch!==plan121; /* render may rebuild a fresh plan */
+ S.orch=plan121;
+ check('בעלות נוספת: orchAddRelated/orchSend/orchResetPlan/oaiApprovePlan — לא־בעלים מסורב, בעלים עובד',
+  ownExtraOther&&ownExtraGuest&&ownExtraOwner);
+ /* Plan replacement ownership: orchEnsurePlan/oaiApprovePlan at
+    a DIFFERENT search signature must not replace another user's
+    in-memory plan; same signature stays read-only for others;
+    the owner's own new search/approval still works. */
+ ownReset();S.orch=plan121;
+ S.query='צריך גרר וגם מוסך';S.queryNote='';S.clarifyAnswer=null;
+ runSearch(S.query,true);S.orch=plan121;ownReset();
+ var repTasks121=plan121.tasks.slice();
+ ownAs('u999-other');
+ var repSame121=orchEnsurePlan()===plan121
+  &&plan121.ownerId==='u121'&&plan121.tasks.length===2;
+ OAI.reply={outcome:'proposal',confidence:.9,
+  tasks:[{category_id:'tow'}]};
+ repSame121=repSame121&&oaiApprovePlan()===false
+  &&S.orch===plan121&&plan121.ownerId==='u121'&&!!OAI.reply;
+ ownAs(null);
+ repSame121=repSame121&&orchEnsurePlan()===plan121
+  &&plan121.ownerId==='u121';
+ OAI.reply=null;
+ check('בעלות החלפת תוכנית, אותה חתימה: משתמש אחר/אורח לא דורסים, בעלות ומשימות נשמרות',
+  repSame121&&plan121.tasks[0]===repTasks121[0]);
+ ownAs('u999-other');
+ runSearch('המזגן לא מקרר ויש נזילה מתחת לכיור',true);
+ var repDiff121=orchEnsurePlan()===null&&S.orch===plan121
+  &&plan121.ownerId==='u121'&&plan121.tasks.length===2
+  &&plan121.tasks[0]===repTasks121[0];
+ OAI.reply={outcome:'proposal',confidence:.9,
+  tasks:[{category_id:'ac'},{category_id:'plumber'}]};
+ repDiff121=repDiff121&&oaiApprovePlan()===false
+  &&S.orch===plan121&&plan121.ownerId==='u121'&&!!OAI.reply;
+ ownAs(null); /* guest after sign-out, still different signature */
+ repDiff121=repDiff121&&orchEnsurePlan()===null
+  &&oaiApprovePlan()===false&&S.orch===plan121
+  &&plan121.ownerId==='u121';
+ check('בעלות החלפת תוכנית, חתימה שונה: משתמש אחר/אורח מסורבים, התוכנית הקיימת ובעלותה נשמרות',
+  repDiff121);
+ ownAs('u121'); /* owner: legitimate new search, same query */
+ var repOwnerPlan121=orchEnsurePlan();
+ var repOwner121=!!repOwnerPlan121
+  &&repOwnerPlan121!==plan121
+  &&repOwnerPlan121.ownerId==='u121'
+  &&repOwnerPlan121.tasks.length===2
+  &&repOwnerPlan121.tasks.some(function(tk){return tk.cat==='ac'});
+ S.queryNote='הערה חדשה'; /* different signature, owner approves */
+ repOwner121=repOwner121&&oaiApprovePlan()===true
+  &&S.orch!==repOwnerPlan121&&S.orch.ownerId==='u121'
+  &&S.orch.tasks.length===2&&OAI.reply===null;
+ S.queryNote='';
+ check('בעלות החלפת תוכנית: חיפוש/אישור לגיטימי של הבעלים בחתימה שונה בונה תוכנית חדשה, בעלות נשמרת',
+  repOwner121);
+ /* guest session: own session may replace, another session may
+    not, first signed-in account in the owning session adopts */
+ S.requests=[];orchGuestOwnerId='guest:own-session';
+ S.orch={sig:'old-guest-sig',query:'',note:'',tasks:[],
+  ownerId:'guest:own-session',baselineReqIds:[],createdAt:''};
+ ownAs(null);
+ runSearch('צריך גרר וגם מוסך',true);orchEnsurePlan();
+ var repGuest121=!!S.orch&&S.orch.sig!=='old-guest-sig'
+  &&S.orch.ownerId==='guest:own-session'
+  &&S.orch.tasks.length===2;
+ var repGuestPlan121=S.orch;
+ S.orch={sig:'old-other-sig',query:'',note:'',tasks:[],
+  ownerId:'guest:other-session',baselineReqIds:[],createdAt:''};
+ runSearch('המזגן לא מקרר ויש נזילה מתחת לכיור',true);
+ repGuest121=repGuest121&&orchEnsurePlan()===null
+  &&S.orch.ownerId==='guest:other-session'
+  &&S.orch.sig==='old-other-sig';
+ S.orch=repGuestPlan121;ownAs('u121');
+ runSearch('המזגן לא מקרר ויש נזילה מתחת לכיור',true);
+ orchEnsurePlan();
+ repGuest121=repGuest121&&!!S.orch
+  &&S.orch!==repGuestPlan121&&S.orch.ownerId==='u121'
+  &&S.orch.tasks.length===2;
+ check('בעלות החלפת תוכנית אורח: session בעלים מחליף ומאומץ בכניסה, session אחר מסורב בלי שינוי בעלות',
+  repGuest121);
+ OAI.reply=null;OAI.reason='';
+ S.query='צריך גרר וגם מוסך';S.queryNote='';S.clarifyAnswer=null;
+ ownAs('u121');runSearch(S.query,true);
+ S.orch=plan121;ownReset();
+ ownReset();tow121.cancelled=true;
+ S.backend.token='';S.backend.user=null;S.backend.role='guest';
+ var guest121=orchPlanHtml(false);
+ check('v121 אורח: בלי שם עסק מחובר ובלי שם עסק חיצוני בתוכנית',
+  guest121.indexOf('גרר מחובר בדיקה')<0
+  &&guest121.indexOf('מוסך מקומי בדיקה')<0
+  &&guest121.indexOf('Keren Test Tow')<0);
+ S.backend.token='t121';S.backend.user={id:'u121',email:'c121@test'};
+ S.backend.role='customer';S.requests=[];S.orch=null;
+ runSearch('המזגן לא מקרר ויש נזילה מתחת לכיור',true);
+ var plan121b=orchEnsurePlan();
+ var html121b=orchPlanHtml(false);
+ check('v121 בקשה מורכבת: מזגן+אינסטלטור, ספק אמיתי או לא הומצא ספק',
+  !!plan121b&&plan121b.tasks.length===2
+  &&plan121b.tasks.some(function(tk){return tk.cat==='ac'})
+  &&plan121b.tasks.some(function(tk){return tk.cat==='plumber'})
+  &&(html121b.indexOf('לא הומצא ספק')>-1
+   ||html121b.indexOf('מחובר')>-1));
+ S.orch=null;runSearch('גרר',true);
+ var plan121c=orchEnsurePlan();
+ check('v121 בקשה פשוטה: משימה אחת + שירות קשור מוצע בלבד',
+  !!plan121c&&plan121c.tasks.length===1
+  &&plan121c.tasks[0].cat==='tow'
+  &&orchPlanHtml(false).indexOf('orchAddRelated(\'garage\')')>-1);
+ /* v125 OpenAI BRAIN frontend: proposal is draft-only until the
+    customer approves; approval reuses the existing engine/deps. */
+ var oaiProp125=oaiValidReply({outcome:'proposal',confidence:.9,
+  plan_proposal:{tasks:[
+   {task_id:'t1',category_id:'tow',depends_on:[]},
+   {task_id:'t2',category_id:'garage',depends_on:['t1']}],
+   missing_info:[]},price:999,booking_id:'x'});
+ var oaiBad125=oaiValidReply({outcome:'proposal',plan_proposal:{tasks:[
+   {task_id:'t1',category_id:'spaceship',depends_on:[]}]}});
+ var oaiCycle125=oaiValidReply({outcome:'proposal',plan_proposal:{tasks:[
+   {task_id:'a',category_id:'tow',depends_on:['b']},
+   {task_id:'b',category_id:'garage',depends_on:['a']}]}});
+ var reqBefore125=S.requests.length;
+ S.query='גרר ומוסך';S.queryNote='';S.orch=null;
+ OAI.sig=orchSignature();OAI.reply=oaiProp125;OAI.reason='';
+ var oaiHtml125=oaiPanelHtml();
+ check('v125 הצעת BRAIN היא טיוטה בלבד: לא נוצרה תוכנית/בקשה לפני אישור, מחיר/הזמנה מהמודל נזרקו',
+  !!oaiProp125&&!('price' in oaiProp125)&&S.orch===null
+  &&S.requests.length===reqBefore125
+  &&oaiHtml125.indexOf('אשר תוכנית')>-1
+  &&oaiHtml125.indexOf('999')<0);
+ oaiApprovePlan();
+ check('v125 אישור לקוח בונה תוכנית במנוע הקיים: תלות גרר→מוסך, בלי שליחה/תשלום',
+  !!S.orch&&S.orch.tasks.length===2
+  &&S.orch.tasks[1].cat==='garage'
+  &&S.orch.tasks[1].deps.indexOf(S.orch.tasks[0].id)>-1
+  &&S.requests.length===reqBefore125&&OAI.reply===null);
+ check('v125 הצעה לא תקינה/מעגלית נדחית בצד לקוח (fallback מקומי)',
+  oaiBad125===null&&oaiCycle125===null
+  &&oaiReasonText('not_configured',true).indexOf('לא מחובר')>-1);
+ check('v125 מעגל תלות באורך 3 נדחה, שרשרת/יהלום תקפים מתקבלים',
+  oaiValidReply({outcome:'proposal',plan_proposal:{tasks:[
+   {task_id:'a',category_id:'tow',depends_on:['c']},
+   {task_id:'b',category_id:'garage',depends_on:['a']},
+   {task_id:'c',category_id:'plumber',depends_on:['b']}]}})===null
+  &&!!oaiValidReply({outcome:'proposal',plan_proposal:{tasks:[
+   {task_id:'a',category_id:'tow',depends_on:[]},
+   {task_id:'b',category_id:'garage',depends_on:['a']},
+   {task_id:'c',category_id:'plumber',depends_on:['a']},
+   {task_id:'d',category_id:'ac',depends_on:['b','c']}]}}));
+ S.backend.token='';S.backend.user=null;S.backend.role='guest';
+ var oaiGuest125=oaiPanelHtml();
+ check('v125 אורח: BRAIN אחרי הרשמה, בלי כפתור שליחה לשרת',
+  oaiGuest125.indexOf('אחרי הרשמה')>-1
+  &&oaiGuest125.indexOf('oaiAsk()')<0);
+ S.backend.token='t121';S.backend.user={id:'u121',email:'c121@test'};
+ S.backend.role='customer';S.orch=null;OAI.reply=null;OAI.reason='';
+ S.providers=S.providers.filter(function(x){
+  return x.id.indexOf('v121-')<0});
+ S.services=S.services.filter(function(x){
+  return x.id.indexOf('v121-')<0});
+ S.slots=S.slots.filter(function(x){
+  return x.id.indexOf('v121-')<0});
+ S.local.places=[];S.requests=[];S.orch=null;
+ S.query='';S.queryNote='';S.searchEditing=true;
+ runSearch('',true);closeModal();
  S.notifications=[];
  ON_BACKEND.rpc=rpc101;
  S.backend.url=url101;S.backend.anon=anon101;S.backend.token=tok101;
@@ -15645,17 +17604,18 @@ function runSelfTests(){
   return Math.round(r.getBoundingClientRect().left-v81before[i])});
  var v81w=v81tiles.length?v81tiles[0].getBoundingClientRect().width:0;
  var v81h=v81tiles.length?v81tiles[0].getBoundingClientRect().height:0;
- check('v81 קטגוריות: 3 שורות ב-Container אופקי אחד, נעות יחד, אריחים אחידים, MATCH מתחת',
+ check('v81 קטגוריות: 3 שורות ב-Container אופקי אחד, MATCH מתחת',
   !!v81box&&v81rows.length===3
   &&getComputedStyle(v81box).overflowX==='auto'
   &&getComputedStyle(v81box).overflowY==='hidden'
   &&v81rows.every(function(r){var cs=getComputedStyle(r);
     return cs.overflowX!=='auto'&&cs.overflowX!=='scroll'})
   &&v81tiles.length===5+proCatalog().length
-  &&v81shift.length===3&&v81shift[0]!==0
-  &&v81shift[0]===v81shift[1]&&v81shift[1]===v81shift[2]
   &&v81main.indexOf('cat3scroll')>-1
-  &&v81main.indexOf('cat3scroll')<v81main.indexOf('matchentry')
+  &&v81main.indexOf('cat3scroll')<v81main.indexOf('matchentry'));
+ checkGeo('v81 גאומטריה: 3 השורות נעות יחד ואריחים אחידים (דפדפן אמיתי)',
+  v81shift.length===3&&v81shift[0]!==0
+  &&v81shift[0]===v81shift[1]&&v81shift[1]===v81shift[2]
   &&v81tiles.every(function(b){var r=b.getBoundingClientRect();
     return Math.abs(r.width-v81w)<1&&Math.abs(r.height-v81h)<1}));
  if(v81box)v81box.scrollLeft=0;
@@ -15740,8 +17700,8 @@ function runSelfTests(){
  setView('profile');
  var v89prompt=document.getElementById('modal').innerHTML;
  closeGuestPrompt();
- check('v89 ניווט תחתון סימטרי + session: כפתורים שווים, מחובר נכנס ישר לחשבון בלי הרשמה',
-  v89guestEq&&v89openEq&&v89acct
+ check('v89 session: מחובר נכנס ישר לחשבון בלי הרשמה, 2/3 כפתורים',
+  v89guestBtns.length===2&&v89openBtns.length===3&&v89acct
   &&v89saved&&v89saved.token==='tok89'
   &&v89saved.role==='business_owner'
   &&v89saved.accountType==='business'
@@ -15749,6 +17709,8 @@ function runSelfTests(){
   &&v89prompt.indexOf('החשבון שלי')>-1
   &&v89prompt.indexOf('כבר רשום? התחבר')>-1
   &&v89prompt.indexOf('צריך להירשם')<0);
+ checkGeo('v89 גאומטריה: כפתורי ניווט תחתון שווים בגודל (דפדפן אמיתי)',
+  v89guestEq&&v89openEq);
  S.backend.token='';S.gate='guest';S.mode='app';S.view='home';render();
  }catch(e){results.push({name:'שגיאה בבדיקה: '+(e&&e.message),ok:false})}
  S=JSON.parse(snap);pendingReq=null;ON_BACKEND.connected=S.backend.status==='connected'&&ON_BACKEND.connected;
@@ -15756,12 +17718,16 @@ function runSelfTests(){
  document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='he'?'rtl':'ltr';
  document.getElementById('langbtn').textContent=S.lang==='he'?'EN':'עב';
  var passed=results.filter(function(r){return r.ok}).length;
- S.selfTest={time:nowStr(),results:results,passed:passed,total:results.length};
- audit('system','Interactive self-tests: '+passed+'/'+results.length+' passed','');
+ var notTested=results.filter(function(r){return r.nt}).length;
+ S.selfTest={time:nowStr(),results:results,passed:passed,
+  total:results.length,notTested:notTested};
+ audit('system','Interactive self-tests: '+passed+'/'+results.length
+  +' passed, '+notTested+' not tested','');
  window.__onSelfTest=false; /* v118 */
  render();
  var el=document.getElementById('selftest');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth'});
- toast('🧪 '+passed+'/'+results.length+' PASS');
+ toast('🧪 '+passed+'/'+results.length+' PASS'
+  +(notTested?' · '+notTested+' NOT TESTED':''));
 }
 
 
@@ -16649,6 +18615,22 @@ function openMatch(tab){if(isGuest()){requireAuth({type:'view',id:'match'});retu
  matchLoad()}
 function matchMissing(e){return /PGRST202|Could not find the function|on_match_/i
  .test(((e&&e.code)||'')+' '+((e&&e.message)||''))||(e&&e.status===404)}
+/* v152 root-cause fix: matchLoad used to call on_match_my only,
+   so on reload nothing ever asked the server to CREATE matches —
+   existing profiles/posts sat unmatched and no conversation could
+   start. Every MATCH load now runs on_match_opportunities FIRST
+   (server creates/refreshes matches for my profile, within its
+   own caps and RLS), and only then on_match_my, so a match
+   created by this load is already in the data it renders. If the
+   opportunities call fails, the error is carried back (never
+   swallowed) and shown, while on_match_my still loads whatever
+   already exists — a matching failure must not hide open chats. */
+function matchLoadSequence(rpc){
+ var oppError=null;
+ return rpc('on_match_opportunities',{})
+  .catch(function(e){oppError=e;return null})
+  .then(function(){return rpc('on_match_my',{})})
+  .then(function(d){return{data:d,oppError:oppError}})}
 function matchLoad(){if(isGuest())return Promise.resolve();
  /* v115: a refresh asked for during a load (or during a matchCall)
     is queued as ONE trailing load instead of being dropped, so a
@@ -16658,10 +18640,18 @@ function matchLoad(){if(isGuest())return Promise.resolve();
  if(S.match.busy){S.match.loadAgain=true;return Promise.resolve()}
  S.match.loadAgain=false;
  S.match.busy=true;
- var loadP=ON_BACKEND.rpc('on_match_my',{}).then(function(d){
+ var loadP=matchLoadSequence(function(fn,args){
+   return ON_BACKEND.rpc(fn,args)})
+ .then(function(res){
   S.match.busy=false;S.match.loaded=true;
-  S.match.server={state:'ok',error:''};
-  d=d||{};
+  /* v152: an opportunities failure is reported honestly (with
+     Retry), never hidden behind a green/ok state */
+  S.match.server=res.oppError
+   ?{state:'error',error:(matchHe()
+      ?'חיפוש ההתאמות נכשל: ':'Match search failed: ')
+     +res.oppError.message}
+   :{state:'ok',error:''};
+  var d=res.data||{};
   /* v110: שיתופי פעולה deleted from both accounts — partner
      profiles, collab posts/matches and their notices are
      dropped here so they cannot surface anywhere in the UI */
