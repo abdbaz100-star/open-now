@@ -1901,7 +1901,7 @@ table th{color:var(--mut);font-size:12.5px;letter-spacing:.03em;font-weight:800}
 <div id="netbar"></div><div id="hero"></div>
 <main class="wrap" id="main"><section class="card" id="bootcard" style="margin-top:22px;text-align:center;padding:34px 18px">
 <h2 style="margin:10px 0 6px">בודק התחברות…</h2>
-<p class="mut small" style="margin:8px 0 0">גרסה v153</p></section></main>
+<p class="mut small" style="margin:8px 0 0">גרסה v155</p></section></main>
 <nav class="bottomnav" id="bottomnav"></nav>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1919,7 +1919,7 @@ window.__onBooted=false;window.__onBootError='';
    carrying an old ?v=vNNN build param self-corrects to the current
    build (fresh fetch, auth hash preserved) instead of silently
    running stale code. No param / timestamp param = no redirect. */
-window.ON_BUILD='v153';
+window.ON_BUILD='v155';
 function onStaleBuildParam(search,build){
  var m=/[?&]v=(v\d+)(?:&|$)/.exec(search||'');
  return !!m&&m[1]!==build}
@@ -1935,7 +1935,7 @@ function onRecoveryHtml(msg){
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
  +'<button class="btn" onclick="onHardReload()">רענן עכשיו</button>'
  +'<button class="btn soft" onclick="onClearSavedReload()">נקה כניסה שמורה ורענן</button></div>'
- +'<p class="mut small" style="margin:14px 0 0">גרסה v153</p></section>'}
+ +'<p class="mut small" style="margin:14px 0 0">גרסה v155</p></section>'}
 function onHardReload(){
  try{if(/github\.io$/.test(location.hostname)){
   location.replace(location.pathname+'?v='+Date.now());return}}catch(e){}
@@ -16834,6 +16834,63 @@ function runSelfTests(){
   &&onStaleBuildParam('?v=1798808422174',window.ON_BUILD)===false
   &&onStaleBuildParam('',window.ON_BUILD)===false
   &&seq153.length===1&&seq153[0]==='on_match_opportunities');
+ /* v154 regression (owner: "אם מאשרים התאמה הבהוב התאמה חדשה
+    צריך להתכבות"): a match I already approved must not blink
+    just because its new_match notice is still unread — the live
+    screenshot showed "אישרת — ממתין לצד השני" with the bar
+    still blinking. Blink stays only for a match still waiting
+    for my decision, or an unread message in an open chat. */
+ var match154=S.match.matches,notif154=S.match.notifications;
+ var mk154=function(id,status,mine,other){return{id:id,
+  role:'profile',post_kind:'job',profile_id:'r154',
+  status:status,my_decision:mine,other_decision:other}};
+ var nt154=function(id,kind){return{id:'n'+id,match_id:id,
+  kind:kind,is_read:false,created_at:'2027-01-01T12:00:00'}};
+ S.match.matches=[mk154('a154','pending','accepted','pending')];
+ S.match.notifications=[nt154('a154','new_match')];
+ var approved154=matchReqAlert('profile','r154').alerts.length===0;
+ S.match.matches=[mk154('b154','pending','pending','accepted')];
+ S.match.notifications=[nt154('b154','new_match')];
+ var waiting154=matchReqAlert('profile','r154').alerts.length===1;
+ S.match.matches=[mk154('c154','accepted','accepted','accepted')];
+ S.match.notifications=[nt154('c154','new_message')];
+ var unread154=matchReqAlert('profile','r154').alerts.length===1;
+ S.match.notifications=[nt154('c154','match_accepted')];
+ var accepted154=matchReqAlert('profile','r154').alerts.length===0;
+ S.match.matches=[mk154('d154','declined','declined','pending')];
+ S.match.notifications=[nt154('d154','new_match')];
+ var declined154=matchReqAlert('profile','r154').alerts.length===0;
+ S.match.matches=match154;S.match.notifications=notif154;
+ check('v154 אישור התאמה מכבה את הבהוב התאמה חדשה',
+  approved154&&waiting154&&unread154&&accepted154&&declined154);
+ /* v155 regression (owner, marked screenshot: "למחוק"): the
+    static "MATCH / מחפש עבודה" bar under the OPEN NOW MATCH
+    heading is gone in BOTH accounts, while the heading,
+    ההודעות שלי and the request heading below stay. */
+ var role155=S.backend.role,type155=S.backend.accountType,
+  tab155=S.match.tab,chat155=S.match.chatId,
+  srv155=S.match.server,loaded155=S.match.loaded,
+  opp155=S.match.lastOpp;
+ S.match.server={state:'ok',error:''};S.match.loaded=true;
+ S.match.lastOpp=null;S.match.chatId=null;S.match.menuOpen=false;
+ S.backend.role='customer';S.backend.accountType='customer';
+ S.match.tab='seeker';var page155c=viewMatch();
+ S.backend.role='business_owner';S.backend.accountType='business';
+ S.match.tab='employer';var page155b=viewMatch();
+ S.backend.role=role155;S.backend.accountType=type155;
+ S.match.tab=tab155;S.match.chatId=chat155;
+ S.match.server=srv155;S.match.loaded=loaded155;
+ S.match.lastOpp=opp155;
+ check('v155 סרגל MATCH/מחפש עבודה נמחק משני החשבונות',
+  page155c.indexOf('matchmenuwrap')<0
+  &&page155b.indexOf('matchmenuwrap')<0
+  &&page155c.indexOf('<small>MATCH</small>')<0
+  &&page155b.indexOf('<small>MATCH</small>')<0
+  &&page155c.indexOf('OPEN NOW MATCH')>-1
+  &&page155c.indexOf('ההודעות שלי')>-1
+  &&page155c.indexOf('מחפש עבודה בתור:')>-1
+  &&page155b.indexOf('ההודעות שלי')>-1
+  &&page155b.indexOf('מחפש עובדים:')>-1);
  /* v117 owner (marked screenshot): message button inside the result
     card under the thumbnail, also with NO free slots; the form
     sends with no slot picked (server: ADDENDUM 27 / v4 RPC). */
@@ -19039,11 +19096,17 @@ function matchFind(kind){var he=matchHe();
 /* v111 request bars (owner request, BOTH accounts): every
    request is its own bar — seeker requests under "מחפש עבודה
    בתור:", business job posts under "מחפש עובדים:". A bar
-   blinks "התאמה חדשה" while a match for THAT request waits:
-   a pending match not yet approved by me, or any unread
-   notice about its matches. Tapping a blinking bar jumps to
-   that match (chat when open, decision card otherwise);
-   tapping a quiet bar — or the pencil — edits the request. */
+   blinks "התאמה חדשה" while a match for THAT request waits
+   for MY decision, or an open chat has an unread message.
+   v154 (owner: "אם מאשרים התאמה הבהוב התאמה חדשה צריך
+   להתכבות"): approving a match turns its blink OFF — the old
+   rule also blinked on any unread notice, so the new_match
+   notice kept the bar blinking after "אישרת — ממתין לצד
+   השני". A match/acceptance notice alone never blinks once I
+   decided; only a still-undecided match or an unread message
+   in an open chat does. Tapping a blinking bar jumps to that
+   match (chat when open, decision card otherwise); tapping a
+   quiet bar — or the pencil — edits the request. */
 function matchReqMatches(role,reqId){
  return (S.match.matches||[]).filter(function(m){
   return m.post_kind==='job'&&m.role===role
@@ -19051,10 +19114,13 @@ function matchReqMatches(role,reqId){
 function matchReqAlert(role,reqId){
  var list=matchReqMatches(role,reqId),alerts=[];
  list.forEach(function(m){
-  var unread=(S.match.notifications||[]).some(function(n){
-   return n.match_id===m.id&&!n.is_read});
-  if(unread||(m.status==='pending'&&m.my_decision!=='accepted'))
-   alerts.push(m)});
+  var needsDecision=m.status==='pending'
+   &&m.my_decision!=='accepted'&&m.my_decision!=='declined';
+  var unreadMsg=matchCanChat(m)
+   &&(S.match.notifications||[]).some(function(n){
+    return n.match_id===m.id&&!n.is_read
+     &&n.kind==='new_message'});
+  if(needsDecision||unreadMsg)alerts.push(m)});
  return{total:list.length,alerts:alerts}}
 function matchReqRow(role,req){var he=matchHe();
  var a=matchReqAlert(role,req.id);
@@ -19439,31 +19505,12 @@ function viewMatch(){var he=matchHe();
  /* v102/v107: employer + seeker pages show ההודעות שלי on top
     with the action below and no "מצא התאמות".
     v110: שיתופי פעולה deleted from both accounts — exactly one
-    area per account, so the MATCH bar is a static label with
-    no dropdown arrow and no menu. */
- var unread=bellUnreadCount();
- var tabs=matchTabs(); /* v90/v110: only this account's one area */
- var cur=tabs.filter(function(t){return t[0]===tab})[0]||tabs[0]
-  ||['','',he?'עבודה':'Jobs']; /* role not known yet */
- var menuOpen=tabs.length>1&&!!S.match.menuOpen;
- var barLabel='<span class="ofmain"><small>MATCH</small><b>'+cur[2]
-  +(unread?' · '+unread+' '+(he?'הודעות חדשות':'new messages'):'')
-  +'</b></span>';
- var barIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"'
-  +' stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
- var html='<div class="matchwrap"><h2 class="sec">OPEN NOW MATCH</h2>'
- +'<div class="matchmenuwrap'+(menuOpen?' open':'')+'" id="matchmenuwrap">'
- +(tabs.length>1
-  ?'<div class="ordbar"><button type="button" class="ordfilter" id="matchmenubtn"'
-   +' onclick="openMatchMenu()" aria-haspopup="menu"'
-   +' aria-expanded="'+(menuOpen?'true':'false')+'"'
-   +' aria-controls="matchmenudrop" aria-label="MATCH">'
-   +barIcon+barLabel
-   +'<span class="ofchev" aria-hidden="true">▾</span></button></div>'
-   +(menuOpen?matchMenuSheetHtml():'')
-  :'<div class="ordbar"><div class="ordfilter" style="cursor:default"'
-   +' aria-label="MATCH">'+barIcon+barLabel+'</div></div>')
- +'</div>';
+    area per account.
+    v155 (owner, marked screenshot: "למחוק"): the static
+    "MATCH / מחפש עבודה" bar under the heading is deleted in
+    both accounts — the heading, ההודעות שלי and the request
+    bars below stay exactly as they were. */
+ var html='<div class="matchwrap"><h2 class="sec">OPEN NOW MATCH</h2>';
  if(S.match.server.state==='pending')
   html+='<div class="slimbar"><b>'+(he
    ?'MATCH ממתין להפעלה בשרת — עדיין לא נשמר ולא נשלח.'
